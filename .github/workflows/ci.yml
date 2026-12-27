@@ -25,7 +25,8 @@ jobs:
         image: postgres:18-alpine
         env:
           POSTGRES_USER: bed_platform
-          POSTGRES_PASSWORD: ci-only
+          # Temporary database with no data, only inside the CI machine.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: bed_platform
         ports: ["5433:5432"]
         options: >-
@@ -34,7 +35,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://bed_platform:ci-only@127.0.0.1:5433/bed_platform
+      DATABASE_URL: postgresql+psycopg://bed_platform@127.0.0.1:5433/bed_platform
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,7 +43,8 @@ jobs:
           persist-credentials: false
       - &uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
+      # Dependencies come ready to use: none may run its own setup code.
+      - run: uv sync --locked --no-install-project --no-build
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
@@ -63,7 +65,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/gateway/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -81,7 +83,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -94,8 +96,9 @@ jobs:
     services:
       postgres: *postgres
     env:
-      DATABASE_URL: postgresql+psycopg://bed_platform:ci-only@127.0.0.1:5433/bed_platform
+      DATABASE_URL: postgresql+psycopg://bed_platform@127.0.0.1:5433/bed_platform
       BED_SERVICE_URL: http://127.0.0.1:8001
+      PYTHONPATH: ${{ github.workspace }}/apps/bed-service/src
     steps:
       - *checkout
       - *uv
@@ -104,8 +107,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/gateway/package-lock.json
-      - run: uv sync --locked --no-dev --directory apps/bed-service
-      - run: npm ci --omit=dev --prefix apps/gateway
+      - run: uv sync --locked --no-dev --no-install-project --no-build --directory apps/bed-service
+      - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
       - run: scripts/smoke.sh
 
   repository:
@@ -117,9 +120,17 @@ jobs:
       - name: Documentation links
         run: python3 scripts/check_docs.py
       - name: Workflow syntax
-        run: uvx --from actionlint-py==1.7.12.25 actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          file="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$file" "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "$SHA256  $file" | sha256sum --check
+          tar -xzf "$file" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
       - name: Workflow security
-        run: uvx zizmor==1.33.1 --offline .github
+        run: uvx --no-build zizmor==1.33.1 --offline .github
 
   # Blocks a pull request that adds a dependency with a known vulnerability.
   dependencies:

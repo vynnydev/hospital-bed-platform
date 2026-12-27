@@ -10,7 +10,7 @@ stop() {
   status=$?
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   wait "${pids[@]}" 2>/dev/null || true
-  [ "$status" -eq 0 ] || tail -n 40 "$logs"/*.log 2>/dev/null || true
+  [[ "$status" -eq 0 ]] || tail -n 40 "$logs"/*.log 2>/dev/null || true
   rm -r "$logs"
 }
 trap stop EXIT
