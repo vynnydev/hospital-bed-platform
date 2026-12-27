@@ -12,7 +12,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 ## Código
 
 - `apps/gateway`: TypeScript e GraphQL, única porta de entrada da web. Junta e traduz dados: sem regra de negócio, sem banco. Fala REST com os serviços. Condições em `docs/adr/0002-graphql-gateway.md`.
-- `apps/bed-service`: leitos, internações e transferências, que mudam na mesma transação. Módulos em `src/bed_service/modules/<módulo>/{domain,application,infrastructure,presentation}`. Dependências apontam para dentro; `tests/architecture` confere.
+- `apps/bed-service`: leitos, internações, transferências, limpeza e histórico, que mudam na mesma transação. Módulos em `src/bed_service/modules/<módulo>/{domain,application,infrastructure,presentation}`. Dependências apontam para dentro; `tests/architecture` confere.
 - Serviço novo só com funcionalidade real e dados próprios. Motivos em `docs/adr/0001-gateway-and-services.md`.
 - `apps/web`: regras e acesso à API fora dos componentes. O nome do produto fica só em `src/config/product.ts`.
 - Interface só na fronteira externa ou com mais de uma implementação. Camada que só repassa dados é removida.

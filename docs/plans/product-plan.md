@@ -70,7 +70,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 
 | Decisão | Motivo | Quando rever |
 |---|---|---|
-| [Gateway e serviços separados por transação](../adr/0001-gateway-and-services.md) | Leito, internação e transferência mudam juntos | Quando outro módulo tiver função e dados próprios |
+| [Gateway e serviços separados por transação](../adr/0001-gateway-and-services.md) | Leito, internação, transferência, limpeza e histórico mudam juntos | Quando outro módulo tiver função e dados próprios |
 | [Gateway em TypeScript com GraphQL](../adr/0002-graphql-gateway.md) | A web pede só o que precisa, em uma chamada | Se houver uma tela só e poucos dados |
 | Ocupação única garantida pelo PostgreSQL | A regra vale mesmo com erro no código | Não prevista |
 | [Branches curtas e uma esteira única](../adr/0003-delivery-pipeline.md) | Problema aparece antes do merge | Se outra pessoa entrar no projeto |

@@ -121,6 +121,7 @@ A look at the future: each room opens a module, such as exams, prescriptions, Wh
 
 - A reservation is optional, and a bed can also be `blocked`, for example for maintenance.
 - Other flows: [problems](docs/diagrams/bpmn/bed-cycle-problems.png) and [transfer](docs/diagrams/bpmn/bed-transfer.png).
+- Planned flows: [discharge with pending items](docs/diagrams/bpmn/planned-discharge.png), [requests between hospitals](docs/diagrams/bpmn/inter-hospital-request.png), [public queue slots](docs/diagrams/bpmn/sus-queue-offer.png) and the [clinical AI study](docs/diagrams/bpmn/clinical-ai-review.png).
 - All the rules are in [bed-states.md](docs/domain/bed-states.md).
 
 **Main goal of phase 1:** 50 simultaneous requests for the same bed must end in exactly one admission, proven by a test.
@@ -132,7 +133,7 @@ What runs today:
 ![Architecture today: web talks GraphQL to the gateway, which talks REST to the bed service, which uses PostgreSQL](docs/diagrams/architecture/current-services.png)
 
 - **The web app knows only the gateway.** The gateway joins and translates data. It has no database and no business rules.
-- **Beds, admissions and transfers stay in one service**, because they change in the same transaction. That is what will keep two patients out of the same bed.
+- **Beds, admissions, transfers and cleaning stay in one service**, because they change in the same transaction. That is what will keep two patients out of the same bed.
 - **A new service appears only with a real feature and its own data.**
 
 What is planned (solid lines already exist, dashed lines are the future):

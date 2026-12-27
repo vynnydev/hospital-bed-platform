@@ -263,6 +263,8 @@ Se algo muda:
 
 ### REG-01: pedir vaga a outro hospital, com prazo de resposta
 
+Fluxo desenhado: [pedido de vaga entre hospitais](../diagrams/bpmn/inter-hospital-request.png).
+
 - **Quem:** Gestor de leitos
 - **Antes:** O paciente precisa de um recurso que o hospital não tem ou não tem livre.
 - **Pronto quando:** Todo pedido termina com resposta, horário e motivo registrados.

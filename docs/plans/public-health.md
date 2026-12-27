@@ -33,6 +33,8 @@ Decidido em 27 de dezembro de 2026: um hospital particular pode ter **leitos con
 | Cadastros para conferir | Aponta pedido repetido ou telefone antigo | Uma pessoa decide antes de mudar a fila |
 | Quanto tempo a fila leva | Compara a vaga perdida com a vaga oferecida de novo | Usa vagas e pedidos simulados |
 
+![Fluxo da vaga liberada até a próxima pessoa da ordem](../diagrams/bpmn/sus-queue-offer.png)
+
 ## Regras
 
 1. As filas do SUS aparecem só em hospital público, também quando a gestão é privada. O particular com leitos contratados recebe pedidos da regulação, mas não administra a fila.

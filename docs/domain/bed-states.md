@@ -37,7 +37,7 @@ Um leito está sempre em exatamente um estado.
 | Livre, Aguardando limpeza, Em limpeza ou Aguardando liberação | Bloqueado | Bloquear | Gestor de leitos | Registra o motivo e cancela a tarefa de limpeza aberta |
 | Bloqueado | Aguardando limpeza | Desbloquear | Gestor de leitos | Encerra o bloqueio e cria a tarefa de limpeza |
 
-Fluxos desenhados: [ciclo normal](../diagrams/bpmn/bed-cycle.png), [problemas](../diagrams/bpmn/bed-cycle-problems.png) e [transferência](../diagrams/bpmn/bed-transfer.png).
+Fluxos desenhados: [ciclo normal](../diagrams/bpmn/bed-cycle.png), [problemas](../diagrams/bpmn/bed-cycle-problems.png), [transferência](../diagrams/bpmn/bed-transfer.png) e, para a fase 2, [alta com pendências](../diagrams/bpmn/planned-discharge.png).
 
 Toda mudança grava também um evento de auditoria. Se a auditoria falhar, a mudança não acontece.
 
