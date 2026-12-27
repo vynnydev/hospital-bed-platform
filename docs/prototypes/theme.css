@@ -139,10 +139,10 @@ select, textarea { background: var(--field); border-radius: 12px; border-color: 
 }
 @media (max-width: 620px) { .view { padding: 16px 12px 20px; } .pin { font-size: .8572rem; } }
 /* The green stays below the text also when the open menu makes the header taller. */
-@media (max-width: 1240px) { header { background: linear-gradient(to bottom, var(--band-from) 80%, var(--band-to)); } }
+@media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 80%, var(--band-to)); } }
 
 /* The bed card starts at the same height as the rooms: it skips the line of text and the name of the area. */
-@media (min-width: 1201px) { .layout > aside { margin-top: calc(3.2813rem + 26px); } }
+@media (min-width: 1201px) { .layout > aside { margin-top: calc(1.7813rem + 66px); } }
 
 /* Light theme: each state brings a little of its own colour. */
 [data-theme=light] .state[style*="--c"] { background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
@@ -162,23 +162,3 @@ main { position: relative; z-index: 1; } /* the first card overlaps the header *
 .glow { --line: var(--grid-lit); position: absolute; left: 0; top: 0; width: 300px; height: 300px; opacity: 0; transition: opacity .3s; mask-image: radial-gradient(circle, #000, transparent 70%); }
 .dot { position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--dot) 30%, transparent); opacity: 0; transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .3s; }
 .grid.on .glow { opacity: 1; } .grid.on .dot { opacity: .6; }
-
-/* The hospital in the light theme: same drawing, lighter walls and ground. */
-:root[data-theme=light] main polygon[fill="#1b2a3d"] { fill: #c6e2d5; }
-:root[data-theme=light] main polygon[fill="#131e2d"] { fill: #a3cab9; }
-:root[data-theme=light] main polygon[fill="#0c1420"] { fill: #8fb9a7; }
-:root[data-theme=light] main polygon[fill="#2e3d52"] { fill: #b9c5d3; }
-:root[data-theme=light] main polygon[fill="#43566f"] { fill: #cbd6e2; }
-:root[data-theme=light] main polygon[fill="#4a6285"] { fill: #a9bbd2; }
-:root[data-theme=light] main polygon[fill="#3a5273"] { fill: #b4c5da; }
-:root[data-theme=light] main polygon[fill="#2b3f5b"] { fill: #97abc5; }
-:root[data-theme=light] main polygon[fill="#6d87ad"] { fill: #d3deea; }
-:root[data-theme=light] main polygon[fill="#566f94"] { fill: #bccbdd; }
-:root[data-theme=light] main polygon[fill="#3f557a"] { fill: #9db0c9; }
-:root[data-theme=light] main polygon[fill="#5a7397"] { fill: #c3d0e0; }
-:root[data-theme=light] main polygon[fill="#40577a"] { fill: #90a6c2; }
-:root[data-theme=light] main polygon[fill="#22314a"] { fill: #d3dde8; }
-:root[data-theme=light] main polygon[fill="#3b5070"] { fill: #e4ebf3; }
-:root[data-theme=light] main polygon[fill="#33475f"] { fill: #c2cfde; }
-:root[data-theme=light] main polygon[fill="#3d5472"] { fill: #ced9e5; }
-:root[data-theme=light] main polygon[fill="#1b2a3d"].door { fill: #1b2a3d; }

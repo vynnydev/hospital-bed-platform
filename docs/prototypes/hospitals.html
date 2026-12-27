@@ -57,7 +57,7 @@
   .menu.open .toggle svg { transform: rotate(180deg); }
   .notice { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .9375rem; }
   .notice:empty { display: none; }
-  @media (max-width: 1240px) {
+  @media (max-width: 1310px) {
     .top { grid-template-columns: 1fr auto; }
     .menu { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   }
@@ -71,7 +71,7 @@
     .menu.open .toggle svg { transform: rotate(-90deg); }
   }
   /* Narrow screens: the green goes to the bottom, away from the text. */
-  @media (max-width: 1240px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
+  @media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
   @media (prefers-reduced-motion: reduce) { .more, .toggle svg { transition: none; } }
   h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
   .scene { display: grid; grid-template-columns: minmax(0, 1fr) 350px; margin-top: -60px; background: #0f1926; border-radius: 10px; overflow: hidden; }
@@ -79,6 +79,9 @@
   .canvas { position: relative; margin: 0 auto; }
   .canvas svg { display: block; width: 100%; height: auto; }
   .hint { margin: 0; color: var(--muted); }
+
+  .canvas .city { position: absolute; inset: 0; will-change: transform; mask: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent) intersect, linear-gradient(transparent, #000 16%, #000 88%, transparent); }
+  #building { position: relative; }
 
   /* Isometric building: plain SVG polygons, no 3D library. */
   .lift { transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
@@ -130,8 +133,27 @@
   /* When the current page lives behind the arrow, it stays visible with the menu closed. */
   .menu:not(.open) .more:has([aria-current]) { max-width: 460px; opacity: 1; visibility: visible; }
   .menu:not(.open) .more:has([aria-current]) .page:not([aria-current]) { display: none; }
+
+  /* Colours of the drawing: night in the dark theme, day in the light one. */
+  :root {
+    --wall-top: #5a7397; --wall-left: #5d779c; --wall-right: #364c6c; --roof: #40577a; --trim-left: #8aa2c4; --trim-right: #5f789d; --frame: #16233a;
+    --inside: #2b3d58; --corridor: #4a6285; --room-left: #4c658a; --room-right: #3b5070;
+    --grass: #1c3233; --curb-top: #35414f; --curb-left: #28323e; --curb-right: #1d252f; --path: #4a5868; --road: #222b36; --paint: #8696a8; --shade: #060a1173; --post: #7b8a9c; --lamp: .3;
+    --stone-top: #3e4b5b; --stone-left: #374352; --stone-right: #27313d; --steel-top: #34475c; --steel-left: #2e4054; --steel-right: #202e3e; --pane: #1a2430; --pane-lit: #a9bdd3b3;
+    --leaf: #1c6350; --leaf-lit: #3aa582;
+    --white-top: #dfe7f0; --white-left: #c2cedb; --white-right: #8d9bab; --blue-top: #4f7db3; --blue-left: #40699a; --blue-right: #2b4a70; --gray-top: #7d8b9b; --gray-left: #687686; --gray-right: #47525f;
+  }
+  :root[data-theme=light] {
+    --wall-top: #dfe8f2; --wall-left: #f4f8fc; --wall-right: #b5c6da; --roof: #8fa6c3; --trim-left: #ffffff; --trim-right: #cfdbe8; --frame: #41597a;
+    --inside: #dbe5f0; --corridor: #f1f5fa; --room-left: #cddae8; --room-right: #b7c8db;
+    --grass: #b5dcc3; --curb-top: #e3e8ee; --curb-left: #c5ced8; --curb-right: #a9b5c2; --path: #eef1f5; --road: #a7b4c3; --paint: #f8fafc; --shade: #1b2d4838; --post: #6b7c90; --lamp: 0;
+    --stone-top: #ebe9e6; --stone-left: #dedbd6; --stone-right: #b7b8bd; --steel-top: #d5e0ec; --steel-left: #c4d2e1; --steel-right: #9cafc4; --pane: #7f98b5; --pane-lit: #cfe0f0;
+    --leaf: #3f9a72; --leaf-lit: #7fcea3;
+    --white-top: #ffffff; --white-left: #eef3f8; --white-right: #c0ccd9; --gray-top: #75859a; --gray-left: #64748a; --gray-right: #48566a;
+  }
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="shell.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -143,13 +165,16 @@
         <div class="pages">
           <a class="page" href="bed-map.html">Mapa</a>
           <a class="page" href="dashboard.html">Painel</a>
-          <button type="button" class="page">Limpeza</button>
-          <button type="button" class="page">Transferências</button>
+          <a class="page" href="city.html">Cidade</a>
+          <a class="page" href="clinic.html">Clínica</a>
+          <a class="page" href="hospitals.html" aria-current="page">Hospitais</a>
+          <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
+            <button type="button" class="page">Limpeza</button>
+            <button type="button" class="page">Transferências</button>
             <button type="button" class="page">Histórico</button>
-            <button type="button" class="page">Cadastro</button>
+            <a class="page" href="city.html#configurar">Cadastro</a>
             <button type="button" class="page">AIDA</button>
-            <a class="page" href="hospitals.html" aria-current="page">Hospitais</a>
           </div>
         </div>
         <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
@@ -160,14 +185,29 @@
       <p class="notice" id="notice" role="status"></p>
     </div>
     <h1>Hospitais</h1>
-    <p>Rede fictícia com quatro unidades</p>
+    <p>Hospitais de uma rede fictícia</p>
   </div>
 </header>
+<!-- Shared by every drawing of the page: materials with light and shade, and the tree. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11cc99"/><stop offset="1" stop-color="#2e5489"/></linearGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".7" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="roof" x1="0" y1="0" x2="1" y2="0"><stop stop-color="var(--trim-right)"/><stop offset="1" stop-color="var(--roof)"/></linearGradient>
+  <radialGradient id="lamp"><stop stop-color="#e6f1ff" stop-opacity="var(--lamp)"/><stop offset="1" stop-color="#e6f1ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="leaf" cx=".35" cy=".3" r=".8"><stop stop-color="var(--leaf-lit)"/><stop offset="1" stop-color="var(--leaf)"/></radialGradient>
+  <linearGradient id="wall-left" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--wall-left)"/><stop offset="1" stop-color="color-mix(in srgb, var(--wall-left) 72%, #0b1420)"/></linearGradient>
+  <linearGradient id="wall-right" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--wall-right)"/><stop offset="1" stop-color="color-mix(in srgb, var(--wall-right) 72%, #0b1420)"/></linearGradient>
+  <linearGradient id="stone-left" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--stone-left)"/><stop offset="1" stop-color="color-mix(in srgb, var(--stone-left) 72%, #0b1420)"/></linearGradient>
+  <linearGradient id="stone-right" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--stone-right)"/><stop offset="1" stop-color="color-mix(in srgb, var(--stone-right) 72%, #0b1420)"/></linearGradient>
+  <linearGradient id="steel-left" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--steel-left)"/><stop offset="1" stop-color="color-mix(in srgb, var(--steel-left) 72%, #0b1420)"/></linearGradient>
+  <linearGradient id="steel-right" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--steel-right)"/><stop offset="1" stop-color="color-mix(in srgb, var(--steel-right) 72%, #0b1420)"/></linearGradient>
+  <g id="tree"><ellipse cx="9" cy="-1" rx="16" ry="6" fill="var(--shade)"/><path d="M-1.6 0V-16h3.2V0z" fill="#5b4a3a"/><circle cx="6" cy="-19" r="9" fill="var(--leaf)"/><circle cx="-6" cy="-20" r="9" fill="url(#leaf)"/><circle cx="1" cy="-29" r="10" fill="url(#leaf)"/></g>
+</defs></svg>
 <main class="wrap">
   <section class="scene" aria-labelledby="unit-name">
     <div class="view">
       <p class="hint" id="hint" role="status"></p>
-      <div class="canvas" id="canvas"></div>
+      <div class="canvas" id="canvas"><svg class="city" id="city" aria-hidden="true"></svg><div id="building"></div></div>
       <div class="filters" id="filters" role="group" aria-label="Destacar um estado"></div>
     </div>
     <div class="panel">
@@ -181,53 +221,14 @@
     <div class="units" id="units"></div>
   </section>
 </main>
+<script src="network.js"></script>
+<script src="people.js"></script>
+<script src="iso.js"></script>
 <script>
-const STATES = {
-  available: { label: "Livre", plural: "livres", icon: '<path d="M5 13l4 4L19 7"/>', next: ["Gestor de leitos", "Internar ou reservar"] },
-  reserved: { label: "Reservado", plural: "reservados", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', next: ["Gestor de leitos", "Internar o paciente ou cancelar a reserva"] },
-  occupied: { label: "Ocupado", plural: "ocupados", icon: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8"/>', next: ["Enfermagem", "Confirmar a saída, quando o paciente deixar o leito"] },
-  awaiting_cleaning: { label: "Aguardando limpeza", short: "Aguarda limpeza", plural: "aguardando limpeza", icon: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>', next: ["Limpeza", "Iniciar a limpeza"] },
-  cleaning: { label: "Em limpeza", plural: "em limpeza", icon: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>', next: ["Limpeza", "Concluir a limpeza"] },
-  awaiting_release: { label: "Aguardando liberação", short: "Aguarda liberação", plural: "aguardando liberação", icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6M9 13l2 2 4-4"/>', next: ["Enfermagem", "Conferir e liberar, ou reprovar a limpeza"] },
-  blocked: { label: "Bloqueado", plural: "bloqueados", icon: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', next: ["Gestor de leitos", "Desbloquear quando o motivo acabar"] },
-};
-const CODE = { L: "available", R: "reserved", O: "occupied", H: "occupied", D: "occupied", A: "awaiting_cleaning", C: "cleaning", F: "awaiting_release", B: "blocked", I: "blocked" };
+const HOSPITALS = UNITS.filter((u) => u.type === "hospital");
 
-/* One string per room, one letter per bed. The order is the position in the corridor.
-   H = discharge expected today, D = discharge ordered, I = blocked by isolation. */
-const FLOORS = [
-  { id: 1, name: "1º", areas: [
-    { name: "Observação", left: { 101: "OL", 103: "OO", 105: "AL" }, right: { 102: "HO", 104: "LC", 106: "OO" } } ] },
-  { id: 2, name: "2º", areas: [
-    { name: "UTI", left: { 201: "O", 203: "O", 205: "L", 207: "D", 209: "O" }, right: { 202: "O", 204: "B", 206: "R", 208: "O", 210: "C" } },
-    { name: "Enfermaria clínica", left: { 211: "OH", 213: "LO", 215: "OI", 217: "AO" }, right: { 212: "OO", 214: "FL", 216: "RO", 218: "DO" } } ] },
-  { id: 3, name: "3º", areas: [
-    { name: "Enfermaria cirúrgica", left: { 301: "OO", 303: "HO", 305: "LL", 307: "OA" }, right: { 302: "RO", 304: "OO", 306: "CO", 308: "BB" } },
-    { name: "Pediatria", left: { 311: "OL", 313: "LO", 315: "OO" }, right: { 312: "LL", 314: "OF", 316: "HO" } } ] },
-];
-function bedsOf(area) {
-  return ["left", "right"].flatMap((side) => Object.entries(area[side]).flatMap(([room, codes]) =>
-    [...codes].map((code, i) => ({ id: codes.length > 1 ? `${room}-${"AB"[i]}` : room, letter: codes.length > 1 ? "AB"[i] : "Único",
-      room, side, code, area: area.name, state: CODE[code] }))));
-}
-
-/* Other units: simulated registries in the same format. The seed is fixed. */
-function simulateUnit(seed, plan) {
-  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  const letter = () => "OOOOOOLLLRACFBHD"[Math.floor(random() * 16)];
-  return plan.map((areas, i) => ({ id: i + 1, name: `${i + 1}º`, areas: areas.map(([name, rooms, beds], a) => {
-    const side = (first) => Object.fromEntries(Array.from({ length: rooms }, (_, r) => [(i + 1) * 100 + a * 10 + first + r * 2, Array.from({ length: beds }, letter).join("")]));
-    return { name, left: side(1), right: side(2) };
-  }) }));
-}
-const UNITS = [
-  { name: "Hospital Modelo", floors: FLOORS, hasMap: true },
-  { name: "Unidade Norte", floors: simulateUnit(7, [[["Observação", 5, 2]], [["UTI", 7, 1]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 5, 2]], [["Maternidade", 4, 2]]]) },
-  { name: "Unidade Lago", floors: simulateUnit(21, [[["Enfermaria clínica", 4, 2]], [["UTI", 3, 1], ["Enfermaria cirúrgica", 3, 2]]]) },
-  { name: "Unidade Serra", floors: simulateUnit(99, [[["Observação", 4, 2]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 4, 2]], [["Pediatria", 5, 2]]]) },
-];
-
-const view = { unit: 0, floor: null, state: null };
+const view = { unit: HOSPITALS.indexOf(currentUnit("hospital")), floor: null, state: null };
+const narrow = matchMedia("(max-width: 620px)");
 const $ = (id) => document.getElementById(id);
 const icon = (s) => `<svg class="icon" style="--c:var(--${s})" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
 const bedsOfFloor = (f) => f.areas.flatMap(bedsOf);
@@ -235,81 +236,157 @@ const bedsOfUnit = (u) => u.floors.flatMap(bedsOfFloor);
 const count = (beds, state) => beds.filter((b) => b.state === state).length;
 const free = (beds) => { const n = count(beds, "available"); return `${n} ${n === 1 ? "livre" : "livres"}`; };
 
-/* Isometric drawing. The building is a 16 x 16 block; z goes up; one unit is 18 px. */
-const U = 18, SIZE = 16, STOREY = 3.2, HEIGHT = 3;
-const at = (x, y, z = 0) => [+((x - y) * 0.866 * U).toFixed(1), +((x + y) * 0.5 * U - z * U).toFixed(1)];
-const shape = (points, fill, extra = "") => `<polygon points="${points.map((p) => at(...p).join()).join(" ")}" fill="${fill}" ${extra}/>`;
-const top_ = (x0, y0, x1, y1, z, fill, extra) => shape([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], fill, extra);
-const leftFace = (x0, x1, y, z0, z1, fill, extra) => shape([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], fill, extra);
-const rightFace = (y0, y1, x, z0, z1, fill, extra) => shape([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], fill, extra);
-const block = (x0, y0, x1, y1, z0, z1, [a, b, c]) => top_(x0, y0, x1, y1, z1, a) + leftFace(x0, x1, y1, z0, z1, b) + rightFace(y0, y1, x1, z0, z1, c);
+/* The building is a 16 x 16 block. The drawing helpers are in iso.js. */
+const SIZE = 16, STOREY = 3.2, HEIGHT = 3;
+/* Many small windows in a single path, so a whole façade costs one element. */
+const panes = (cells, fill) => cells.length ? `<path d="${cells.map((c) => `M${c.map((p) => at(...p).join()).join("L")}Z`).join("")}" fill="${fill}"/>` : "";
 
 /* Beds spread along one façade, with a wider gap between rooms. */
 function slots(beds) {
   const rooms = new Set(beds.map((b) => b.room)).size, unit = 12.4 / (beds.length + rooms * 0.35);
   let position = 0.6, room = beds[0]?.room;
   return beds.map((bed) => {
-    if (bed.room !== room) { position += unit * 0.35; room = bed.room; }
-    const slot = { bed, from: position + unit * 0.08, to: position + unit * 0.92 };
+    const wall = bed.room !== room ? position + unit * 0.175 : null;
+    if (wall) { position += unit * 0.35; room = bed.room; }
+    const slot = { bed, wall, from: position + unit * 0.08, to: position + unit * 0.92 };
     position += unit;
     return slot;
   });
 }
 const mark = (bed) => `class="bed3 ${bed.state === "occupied" ? "quiet" : ""} ${view.state && view.state !== bed.state ? "off" : ""}"`;
 
-function drawFloor(floor, z) {
+function drawFloor(floor, z, mini) {
   const beds = bedsOfFloor(floor), left = slots(beds.filter((b) => b.side === "left")), right = slots(beds.filter((b) => b.side === "right"));
   const colour = (b) => `var(--${b.state})`;
-  const wall = z + HEIGHT;
-  const closed = block(0, 0, SIZE, SIZE, z, wall, ["#4a6285", "#3a5273", "#2b3f5b"])
-    + leftFace(13.6, SIZE, SIZE, z, wall, "url(#glass)") + rightFace(13.6, SIZE, SIZE, z, wall, "url(#glass)")
-    + left.map((s) => leftFace(s.from, s.to, SIZE, z + 0.7, z + 2.4, colour(s.bed), mark(s.bed))).join("")
-    + right.map((s) => rightFace(s.from, s.to, SIZE, z + 0.7, z + 2.4, colour(s.bed), mark(s.bed))).join("")
-    + leftFace(-0.2, SIZE + 0.2, SIZE + 0.2, wall - 0.05, wall + 0.2, "#6d87ad") + rightFace(-0.2, SIZE + 0.2, SIZE + 0.2, wall - 0.05, wall + 0.2, "#566f94");
-  const bed = (x0, y0, x1, y1, b, pillow) => `<g ${mark(b).replace("quiet", "")}><title>Leito ${b.id}: ${STATES[b.state].label.toLowerCase()}</title>${block(x0, y0, x1, y1, z + 0.2, z + 0.75, [colour(b), colour(b), colour(b)])}${leftFace(x0, x1, y1, z + 0.2, z + 0.75, "#0004")}${rightFace(y0, y1, x1, z + 0.2, z + 0.75, "#0006")}${top_(...pillow, z + 0.76, "#f1f5f9")}</g>`;
-  const opened = block(-0.2, -0.2, SIZE + 0.2, SIZE + 0.2, z - 0.1, z + 0.15, ["#22314a", "#6d87ad", "#566f94"])
-    + shape([[0, 0, z], [0, SIZE, z], [0, SIZE, z + 1.6], [0, 0, z + 1.6]], "#33475f") + shape([[0, 0, z], [SIZE, 0, z], [SIZE, 0, z + 1.6], [0, 0, z + 1.6]], "#3d5472")
-    + top_(0, 10, 12.4, 12.4, z + 0.16, "#3b5070") + top_(10, 0, 12.4, 12.4, z + 0.16, "#3b5070")
-    + block(1.5, 1.5, 8.5, 8.5, z + 0.15, z + 1.5, ["#4a6285", "#3a5273", "#2b3f5b"])
-    + right.map((s) => bed(13.1, s.from, 15.6, s.to, s.bed, [15, s.from + 0.08, 15.5, s.to - 0.08])).join("")
-    + left.map((s) => bed(s.from, 13.1, s.to, 15.6, s.bed, [s.from + 0.08, 15, s.to - 0.08, 15.5])).join("")
-    + leftFace(0, SIZE, SIZE, z, z + 0.45, "#3a5273", 'opacity=".75"') + rightFace(0, SIZE, SIZE, z, z + 0.45, "#2b3f5b", 'opacity=".75"');
+  const wall = z + HEIGHT, low = z + 0.7, high = z + 2.4;
+  /* A window: dark frame, coloured glass, a reflection and a sill. */
+  const window_ = (face, s) => (mini ? "" : face(s.from - 0.08, s.to + 0.08, SIZE, low - 0.08, high + 0.08, "var(--frame)"))
+    + `<g ${mark(s.bed)}>${face(s.from, s.to, SIZE, low, high, colour(s.bed))}${mini ? "" : face(s.from, s.to, SIZE, low + 0.95, high, "url(#shine)")}</g>`
+    + (mini ? "" : face(s.from - 0.12, s.to + 0.12, SIZE, low - 0.2, low - 0.08, "var(--trim-left)"));
+  const mullions = (face) => mini ? "" : [14.4, 15.2].map((p) => face(p, p + 0.06, SIZE, z, wall, "#ffffff40")).join("") + face(13.6, SIZE, SIZE, z + 1.5, z + 1.56, "#ffffff40");
+  const closed = block(0, 0, SIZE, SIZE, z, wall, ["var(--roof)", "url(#wall-left)", "url(#wall-right)"])
+    + leftFace(13.6, SIZE, SIZE, z, wall, "url(#glass)") + rightFace(13.6, SIZE, SIZE, z, wall, "url(#glass)") + mullions(leftFace) + mullions(rightFace)
+    + left.map((s) => window_(leftFace, s)).join("") + right.map((s) => window_(rightFace, s)).join("")
+    + leftFace(0, SIZE, SIZE, wall - 0.3, wall - 0.05, "#0003") + rightFace(0, SIZE, SIZE, wall - 0.3, wall - 0.05, "#0003")
+    + leftFace(-0.2, SIZE + 0.2, SIZE + 0.2, wall - 0.05, wall + 0.2, "var(--trim-left)") + rightFace(-0.2, SIZE + 0.2, SIZE + 0.2, wall - 0.05, wall + 0.2, "var(--trim-right)");
+  if (mini) return `<g class="closed">${closed}</g>`;
+  const bed = (x0, y0, x1, y1, b, pillow) => `<g ${mark(b).replace("quiet", "")}><title>Leito ${b.id}: ${STATES[b.state].label.toLowerCase()}</title>${block(x0, y0, x1, y1, z + 0.2, z + 0.42, ["#e8eef6", "#c9d5e3", "#9fb0c4"])}${block(x0, y0, x1, y1, z + 0.42, z + 0.78, [colour(b), colour(b), colour(b)])}${leftFace(x0, x1, y1, z + 0.42, z + 0.78, "#0003")}${rightFace(y0, y1, x1, z + 0.42, z + 0.78, "#0006")}${top_(...pillow, z + 0.79, "#f8fafc")}</g>`;
+  const glassWall = (x0, y0, x1, y1) => `<g opacity=".8">${block(x0, y0, x1, y1, z + 0.15, z + 1.25, ["var(--trim-left)", "var(--room-left)", "var(--room-right)"])}</g>`;
+  const opened = block(-0.2, -0.2, SIZE + 0.2, SIZE + 0.2, z - 0.1, z + 0.15, ["var(--inside)", "var(--trim-left)", "var(--trim-right)"])
+    + shape([[0, 0, z], [0, SIZE, z], [0, SIZE, z + 1.6], [0, 0, z + 1.6]], "var(--room-right)") + shape([[0, 0, z], [SIZE, 0, z], [SIZE, 0, z + 1.6], [0, 0, z + 1.6]], "var(--room-left)")
+    + top_(0, 10, 12.4, 12.4, z + 0.16, "var(--corridor)") + top_(10, 0, 12.4, 12.4, z + 0.16, "var(--corridor)")
+    + shape([[1.5, 8.5, z + 0.17], [8.5, 8.5, z + 0.17], [8.5, 1.5, z + 0.17], [9.4, 1.2, z + 0.17], [9.4, 8.2, z + 0.17], [8.5, 9, z + 0.17], [1.5, 9, z + 0.17]], "var(--shade)")
+    + block(1.5, 1.5, 8.5, 8.5, z + 0.15, z + 1.5, ["var(--roof)", "url(#wall-left)", "url(#wall-right)"])
+    + right.map((s) => (s.wall ? glassWall(12.8, s.wall - 0.06, 15.9, s.wall + 0.06) : "") + bed(13.1, s.from, 15.6, s.to, s.bed, [15, s.from + 0.08, 15.5, s.to - 0.08])).join("")
+    + left.map((s) => (s.wall ? glassWall(s.wall - 0.06, 12.8, s.wall + 0.06, 15.9) : "") + bed(s.from, 13.1, s.to, 15.6, s.bed, [s.from + 0.08, 15, s.to - 0.08, 15.5])).join("")
+    + leftFace(0, SIZE, SIZE, z, z + 0.45, "url(#wall-left)", 'opacity=".75"') + rightFace(0, SIZE, SIZE, z, z + 0.45, "url(#wall-right)", 'opacity=".75"');
   return `<g class="closed">${closed}</g><g class="opened">${opened}</g>`;
 }
 
-const tree = (x, y) => { const [cx, cy] = at(x, y); return `<ellipse cx="${cx}" cy="${cy}" rx="11" ry="5" fill="#0006"/><rect x="${cx - 1.5}" y="${cy - 12}" width="3" height="12" fill="#5b4a3a"/><circle cx="${cx}" cy="${cy - 20}" r="11" fill="#1f8f6e"/><circle cx="${cx - 3}" cy="${cy - 23}" r="6" fill="#35b38c"/>`; };
+/* ---------- The neighbourhood: fictional, always the same, in quiet colours. ---------- */
+const tree = (x, y, size = 1) => { const [cx, cy] = at(x, y); return `<use href="#tree" transform="translate(${cx} ${cy}) scale(${size})"/>`; };
+const wheel = (x, y) => shape(Array.from({ length: 12 }, (_, i) => [x, y + 0.36 * Math.cos(i / 6 * Math.PI), 0.36 + 0.36 * Math.sin(i / 6 * Math.PI)]), "#0b1118");
+/* Cars follow one of the two street directions. */
+function car(x, y, paint, along = "y") {
+  const [w, l] = along === "y" ? [1.3, 2.7] : [2.7, 1.3], [a, b] = along === "y" ? [0.12, 0.6] : [0.6, 0.12];
+  return shadow(x, y, x + w, y + l, 1.1) + block(x, y, x + w, y + l, 0.2, 0.72, material(paint))
+    + block(x + a, y + b, x + w - a, y + l - b, 0.72, 1.15, [`var(--${paint}-top)`, "#22344a", "#152334"])
+    + (along === "y" ? wheel(x + w + 0.01, y + 0.6) + wheel(x + w + 0.01, y + 2.1) + leftFace(x + 0.1, x + 1.2, y + l + 0.01, 0.4, 0.55, "#f5f9ff")
+      : rightFace(y + 0.1, y + 1.2, x + w + 0.01, 0.4, 0.55, "#f5f9ff"));
+}
+function lamp(x, y) {
+  const [cx, cy] = at(x, y);
+  return `<ellipse cx="${cx}" cy="${cy}" rx="34" ry="17" fill="url(#lamp)"/><path d="M${cx} ${cy}v-34h7" fill="none" stroke="var(--post)" stroke-width="1.6"/><circle cx="${cx + 7}" cy="${cy - 33}" r="2" fill="#f5f9ff"/>`;
+}
+/* x, y, width, depth, height, colour. Kept low near the camera, so nothing covers the hospital. */
+const HOUSES = [
+  [-29, -29, 7, 7, 11, "stone"], [-20, -29, 6, 7, 7, "steel"], [-29, -20, 7, 6, 8, "steel"], [-19.5, -19.5, 7, 7, 9, "stone"],
+  [-5, -21, 6, 8, 8, "stone"], [3, -20, 5, 7, 11, "steel"], [10, -18, 6, 5, 6, "stone"], [-5, -29, 9, 6, 9, "steel"], [6, -29, 8, 6, 7, "stone"],
+  [-21, -5, 8, 6, 9, "steel"], [-20, 3, 7, 5, 6, "stone"], [-18, 10, 5, 7, 8, "steel"], [-29, -5, 6, 9, 7, "stone"], [-29, 6, 7, 6, 5, "steel"],
+  [25, -5, 6, 5, 5, "stone"], [25, 2, 5, 6, 3.6, "steel"], [25, 10.5, 6, 6, 2.8, "stone"], [32, -5, 6, 7, 5, "steel"], [32, 5, 5, 9, 3, "stone"],
+  [-5, 26.5, 5, 6, 4, "steel"], [-5, 34, 6, 5, 3, "stone"],
+];
+const PARK = [[3, 26.5], [6, 27.6], [9.4, 26.4], [12.6, 27.6], [15.6, 26.5], [2.4, 30], [5.2, 32], [9, 33], [13, 31.5], [16.5, 30]];
+
+function house([x, y, w, d, h, paint], seed) {
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const dark = [], lit = [];
+  for (let z = 0.8; z + 1.1 < h; z += 1.7) {
+    for (let p = 0.6; p + 0.8 < w; p += 1.35) (random() < 0.2 ? lit : dark).push([[x + p, y + d, z], [x + p + 0.8, y + d, z], [x + p + 0.8, y + d, z + 1], [x + p, y + d, z + 1]]);
+    for (let p = 0.6; p + 0.8 < d; p += 1.35) (random() < 0.2 ? lit : dark).push([[x + w, y + p, z], [x + w, y + p + 0.8, z], [x + w, y + p + 0.8, z + 1], [x + w, y + p, z + 1]]);
+  }
+  return block(x, y, x + w, y + d, 0, h, [`var(--${paint}-top)`, `url(#${paint}-left)`, `url(#${paint}-right)`]) + panes(dark, "var(--pane)") + panes(lit, "var(--pane-lit)")
+    + top_(x + 0.4, y + 0.4, x + w - 0.4, y + d - 0.4, h + 0.01, "#0002")
+    + block(x + 1, y + 1, x + 2.4, y + 2.6, h, h + 0.8, material(paint));
+}
+
+const FAR = 46;
+function drawCity() {
+  const across = [[-10, -6.6], [19.2, 22.8]]; // both street directions use the same two positions
+  const plots = [[-FAR, -10.8], [-5.8, 18.4], [23.6, FAR]];
+  const streets = across.map(([a, b]) => top_(a, -FAR, b, FAR, 0, "var(--road)") + top_(-FAR, a, FAR, b, 0, "var(--road)")).join("");
+  const dashes = [], stripes = [];
+  for (const [a, b] of across) { const m = (a + b) / 2;
+    for (let p = -34; p < 40; p += 2.6) if (!across.some(([c, d]) => p + 1.3 > c - 2 && p < d + 2)) dashes.push([[m - 0.07, p], [m + 0.07, p], [m + 0.07, p + 1.3], [m - 0.07, p + 1.3]], [[p, m - 0.07], [p + 1.3, m - 0.07], [p + 1.3, m + 0.07], [p, m + 0.07]]); }
+  /* Zebra crossings at the corner closest to the reader. */
+  for (let i = 0; i < 5; i++) { const p = 19.5 + i * 0.66; stripes.push([[p, 16.9], [p + 0.34, 16.9], [p + 0.34, 18.5], [p, 18.5]], [[16.9, p], [18.5, p], [18.5, p + 0.34], [16.9, p + 0.34]]); }
+  const pavements = plots.flatMap(([x0, x1]) => plots.map(([y0, y1]) => block(x0, y0, x1, y1, 0, 0.12, material("curb")) + top_(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0.13, "var(--grass)"))).join("");
+  const things = [...HOUSES.map((h, i) => [h[0] + h[1] + (h[2] + h[3]) / 2, house(h, i * 97 + 5)]),
+    ...[[-12, -12], [-12, 0.5], [-12, 9], [-12, 17.5], [0.6, -12.2], [9, -12], [16.8, -12], [17.3, -17], [-13, 14.5], [24.6, 8.8], [24.6, 17.6], [30, 18], [1, 25], [-5, 25.2], ...PARK]
+      .map(([x, y], i) => [x + y, tree(x, y, 0.8 + (i * 7 % 5) * 0.09)]),
+    ...[[-11.4, 4], [4.8, -11.4], [24.1, 0], [24.1, 14], [2, 24.1], [12, 24.1]].map(([x, y]) => [x + y, lamp(x, y)]),
+    ...[[19.6, -3.2, "white"], [19.6, 27, "blue"], [-8, 6, "gray"], [-9.7, 14, "white"]].map(([x, y, c]) => [x + y + 2, car(x, y, c)]),
+    ...[[-3, 21.2, "gray"], [12.6, 19.6, "blue"], [26, 21.2, "white"], [12, -8, "white"], [-1, -9.7, "gray"]].map(([x, y, c]) => [x + y + 2, car(x, y, c, "x")])];
+  return streets + panes(dashes, "var(--paint)") + pavements + panes(stripes, "var(--paint)")
+    + top_(-1, 28.5, 17.5, 29.4, 0.14, "var(--path)")
+    + HOUSES.map(([x, y, w, d, h]) => shadow(x, y, x + w, y + d, h)).join("") + things.sort((a, b) => a[0] - b[0]).map(([, svg]) => svg).join("");
+}
 
 function drawUnit(unit, mini) {
   const floors = unit.floors, roof = STOREY * (floors.length + 1);
   const selected = mini ? -1 : floors.findIndex((f) => f.id === view.floor);
   const up = (i) => selected >= 0 && i > selected ? "up" : "";
-  const ground = mini ? "" : top_(-3, -3, 23, 23, 0, "#1b2a3d") + leftFace(-3, 23, 23, -0.6, 0, "#131e2d") + rightFace(-3, 23, 23, -0.6, 0, "#0c1420")
-    + top_(18, -3, 21.5, 23, 0.01, "#2e3d52") + top_(5.2, 16, 8.8, 23, 0.01, "#43566f")
-    + Array.from({ length: 7 }, (_, i) => top_(19.6, -2 + i * 3.7, 19.9, -0.4 + i * 3.7, 0.02, "#8fa3bd")).join("");
-  const base = block(0, 0, SIZE, SIZE, 0, HEIGHT, ["#4a6285", "#566f94", "#3f557a"])
-    + leftFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".55"') + rightFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".55"')
-    + leftFace(5.4, 8.6, SIZE, 0, 2.7, "#f1f5f9") + leftFace(5.7, 6.9, SIZE, 0, 2.4, "#1f3a5c") + leftFace(7.1, 8.3, SIZE, 0, 2.4, "#1f3a5c")
-    + rightFace(4.8, 9.2, SIZE, 0, 2.7, "#b3202c") + rightFace(5.1, 8.9, SIZE, 0, 2.3, "#1b2a3d", 'class="door"')
+  const ground = mini ? "" : top_(-1.2, -1.2, 17.2, 17.2, 0.14, "var(--path)") + top_(5.2, 16, 8.8, 19.2, 0.14, "var(--path)") + top_(16, 3.8, 19.2, 15.8, 0.14, "var(--road)")
+    + shadow(0, 0, SIZE, SIZE, roof);
+  const lobby = (face, end) => Array.from({ length: 9 }, (_, i) => 1.9 + i * 1.3).filter((p) => p < end[0] - 0.1 || p > end[1]).map((p) => face(p, p + 0.07, SIZE, 0.4, 2.5, "#ffffff38")).join("");
+  const base = block(0, 0, SIZE, SIZE, 0, HEIGHT, ["var(--roof)", "url(#wall-left)", "url(#wall-right)"])
+    + leftFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".7"') + rightFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".7"')
+    + (mini ? "" : leftFace(0.8, 13, SIZE, 1.5, 2.5, "url(#shine)") + rightFace(0.8, 13, SIZE, 1.5, 2.5, "url(#shine)") + lobby(leftFace, [5.4, 8.6]) + lobby(rightFace, [4.8, 9.2]))
+    + leftFace(5.4, 8.6, SIZE, 0, 2.7, "#f1f5f9") + leftFace(5.7, 6.9, SIZE, 0, 2.4, "#24496f") + leftFace(7.1, 8.3, SIZE, 0, 2.4, "#24496f")
+    + rightFace(4.8, 9.2, SIZE, 0, 2.7, "#b3202c") + rightFace(5.1, 8.9, SIZE, 0, 2.3, "#1b2a3d")
+    + (mini ? "" : top_(4.9, 16.05, 9.1, 17.8, 0.15, "var(--shade)") + block(4.9, SIZE, 9.1, SIZE + 1.7, 2.65, 2.9, ["#ffffff", "#dbe4ee", "#b9c7d8"])
+      + top_(16.05, 4.6, 18, 9.4, 0.15, "var(--shade)"))
     + block(SIZE, 4.6, SIZE + 1.8, 9.4, 2.6, 2.9, ["#d8404c", "#b3202c", "#8f1822"]);
-  const ambulance = mini ? "" : block(18.5, 10, 20.3, 13.6, 0.35, 2.1, ["#ffffff", "#dbe4ee", "#b9c7d8"]) + block(18.5, 13.6, 20.3, 14.8, 0.35, 1.5, ["#ffffff", "#8fb7dd", "#b9c7d8"])
-    + rightFace(10.2, 13.4, 20.3, 0.9, 1.2, "#d8404c") + top_(19.1, 11.1, 19.7, 12.6, 2.11, "#d8404c") + top_(18.7, 11.6, 20.1, 12.1, 2.11, "#d8404c");
-  const circle = (r) => Array.from({ length: 28 }, (_, i) => [8 + r * Math.cos(i / 14 * Math.PI), 8 + r * Math.sin(i / 14 * Math.PI), roof + 0.02]);
-  const top = top_(0, 0, SIZE, SIZE, roof, "#5a7397") + top_(0.6, 0.6, 15.4, 15.4, roof + 0.01, "#40577a")
-    + shape(circle(4.6), "#e8eef6") + shape(circle(4.1), "#40577a")
-    + top_(5.9, 5.7, 6.9, 10.3, roof + 0.03, "#e8eef6") + top_(9.1, 5.7, 10.1, 10.3, roof + 0.03, "#e8eef6") + top_(6.9, 7.5, 9.1, 8.5, roof + 0.03, "#e8eef6");
-  const y0 = Math.round(-(roof + 0.5) * U - (mini ? 0 : 96)), box = mini ? [-235, y0, 470, 310 - y0] : [-402, y0, 804, 436 - y0];
-  const svg = `<svg viewBox="${box.join(" ")}" aria-hidden="true"><defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11cc99"/><stop offset="1" stop-color="#2e5489"/></linearGradient></defs>
-    ${ground}${mini ? "" : [[0, 21], [2.6, 21], [12.4, 21], [15, 21], [16.8, 19.4]].map((p) => tree(...p)).join("")}${base}
-    ${floors.map((f, i) => `<g class="lift ${up(i)}"><g class="floor ${i === selected ? "sel" : ""}" data-floor="${f.id}">${drawFloor(f, STOREY * (i + 1))}</g></g>`).join("")}
-    <g class="lift ${selected >= 0 && selected < floors.length - 1 ? "up" : ""}" ${selected === floors.length - 1 ? 'opacity="0"' : ""}>${top}</g>${ambulance}</svg>`;
+  const [ax, ay] = [16.9, 10.4], far = ax + 1.7;
+  const ambulance = mini ? "" : shadow(ax, ay, far, ay + 4.7, 2) + block(ax, ay, far, ay + 3.4, 0.3, 2.1, ["#ffffff", "#dbe4ee", "#c3d0df"]) + block(ax, ay + 3.4, far, ay + 4.7, 0.3, 1.45, ["#ffffff", "#dbe4ee", "#c3d0df"])
+    + leftFace(ax + 0.12, far - 0.12, ay + 3.41, 1.5, 2, "#2f4d6e") + leftFace(ax + 0.12, far - 0.12, ay + 4.71, 0.95, 1.4, "#2f4d6e") + rightFace(ay + 3.6, ay + 4.5, far + 0.01, 0.85, 1.35, "#22384f")
+    + leftFace(ax + 0.1, ax + 0.45, ay + 4.72, 0.5, 0.7, "#fff7d6") + leftFace(far - 0.45, far - 0.1, ay + 4.72, 0.5, 0.7, "#fff7d6")
+    + rightFace(ay, ay + 4.7, far + 0.02, 0.62, 0.82, "#d8404c") + rightFace(ay + 1.5, ay + 1.85, far + 0.02, 1, 1.9, "#d8404c") + rightFace(ay + 1.2, ay + 2.15, far + 0.02, 1.3, 1.6, "#d8404c")
+    + wheel(far + 0.03, ay + 0.8) + wheel(far + 0.03, ay + 3.8) + block(ax + 0.2, ay + 2.9, far - 0.2, ay + 3.25, 2.1, 2.3, ["#6fb6ff", "#3b8be0", "#2467b3"]);
+  const front = mini ? "" : [[-0.6, 18.2], [2.4, 18], [11, 18], [14, 18.2], [17.6, 17.6], [17.9, 1.4], [17.9, -2.6]].map(([x, y], i) => tree(x, y, 0.85 + i % 3 * 0.1)).join("") + lamp(4.2, 18.9) + lamp(9.9, 18.9);
+  const back = mini ? "" : [[-3.8, -3.6], [-3.6, 3], [-3.8, 9], [-3.4, 15], [3, -3.8], [9, -3.6], [15, -3.8]].map(([x, y], i) => tree(x, y, 0.95 + i % 3 * 0.1)).join("");
+  const circle = (r) => Array.from({ length: 36 }, (_, i) => [8 + r * Math.cos(i / 18 * Math.PI), 8 + r * Math.sin(i / 18 * Math.PI), roof + 0.02]);
+  const machine = (x, y, w, d, h) => shape([[x + w, y + d, roof + 0.02], [x + w + 0.7, y + d - 0.2, roof + 0.02], [x + w + 0.7, y - 0.2, roof + 0.02], [x + w, y, roof + 0.02]], "var(--shade)") + block(x, y, x + w, y + d, roof, roof + h, material("stone"));
+  const top = top_(0, 0, SIZE, SIZE, roof, "var(--trim-left)") + top_(0.5, 0.5, 15.5, 15.5, roof + 0.01, "url(#roof)")
+    + (mini ? "" : shape([[0.5, 0.5, roof + 0.02], [0.5, 15.5, roof + 0.02], [1, 15.5, roof + 0.02], [1, 0.9, roof + 0.02], [15.5, 0.9, roof + 0.02], [15.5, 0.5, roof + 0.02]], "var(--shade)"))
+    + shape(circle(4.6), "#e8eef6") + shape(circle(4.2), "var(--roof)")
+    + top_(5.9, 5.7, 6.9, 10.3, roof + 0.03, "#e8eef6") + top_(9.1, 5.7, 10.1, 10.3, roof + 0.03, "#e8eef6") + top_(6.9, 7.5, 9.1, 8.5, roof + 0.03, "#e8eef6")
+    + (mini ? "" : machine(1.6, 1.6, 2.6, 2, 1.3) + machine(12.4, 1.6, 1.7, 1.7, 0.8) + machine(1.6, 12.4, 1.7, 1.7, 0.8));
+  /* On a phone the neighbourhood is cropped, so the hospital keeps its size. */
+  const half = narrow.matches ? 360 : 505, y0 = Math.round(-(roof + 0.5) * U - (mini ? 0 : 118)), box = mini ? [-235, y0, 470, 310 - y0] : [-half, y0, half * 2, 408 - y0];
+  const svg = `<svg viewBox="${box.join(" ")}" aria-hidden="true">
+    ${ground}${back}${base}
+    ${floors.map((f, i) => `<g class="lift ${up(i)}"><g class="floor ${i === selected ? "sel" : ""}" data-floor="${f.id}">${drawFloor(f, STOREY * (i + 1), mini)}</g></g>`).join("")}
+    <g class="lift ${selected >= 0 && selected < floors.length - 1 ? "up" : ""}" ${selected === floors.length - 1 ? 'opacity="0"' : ""}>${top}</g>${ambulance}${front}</svg>`;
   return { svg, box };
 }
 
 function renderScene() {
-  const unit = UNITS[view.unit], { svg, box } = drawUnit(unit);
+  const unit = HOSPITALS[view.unit], { svg, box } = drawUnit(unit);
   const pin = ([x, y], text, kind = "") => `<span class="pin ${kind}" style="left:${(x - box[0]) / box[2] * 100}%;top:${(y - box[1]) / box[3] * 100}%">${text}</span>`;
   $("canvas").style.maxWidth = `${Math.round(620 * box[2] / box[3])}px`;
-  $("canvas").innerHTML = svg + pin(at(7, 22), "Entrada principal") + pin(at(23, 8), "Emergência", "urgent");
+  $("city").setAttribute("viewBox", box.join(" "));
+  $("building").innerHTML = svg + pin(at(7, 22), "Entrada principal") + pin(at(21.6, 6.6), "Emergência", "urgent");
   $("canvas").querySelectorAll(".floor").forEach((g) => {
     g.onclick = () => openFloor(+g.dataset.floor);
   });
@@ -329,7 +406,7 @@ function openFloor(id) {
 }
 
 function renderLevels() {
-  const unit = UNITS[view.unit], beds = bedsOfUnit(unit);
+  const unit = HOSPITALS[view.unit], beds = bedsOfUnit(unit);
   $("unit-name").textContent = unit.name;
   $("unit-summary").textContent = `${free(beds)}, ${count(beds, "occupied")} de ${beds.length} ocupados`;
   $("levels").innerHTML = [...unit.floors].reverse().map((f) => {
@@ -337,7 +414,7 @@ function renderLevels() {
     return `<button type="button" class="level" data-level="${f.id}" aria-expanded="${open}"><b>${f.name} andar</b><span>${free(all)} de ${all.length}</span>
       <span class="strip" aria-hidden="true">${Object.keys(STATES).map((s) => [s, count(all, s)]).filter(([, n]) => n).map(([s, n]) => `<i style="--c:var(--${s});--n:${n}"></i>`).join("")}</span></button>
       ${open ? `<div class="inside">${f.areas.map((a) => `<div><span>${a.name}</span><span>${free(bedsOf(a))} de ${bedsOf(a).length}</span></div>`).join("")}
-        ${unit.hasMap ? `<a class="open" href="bed-map.html#andar-${f.id}">Abrir o mapa do andar</a>` : "<p>O protótipo só tem o mapa do Hospital Modelo.</p>"}</div>` : ""}`;
+        <a class="open" href="${pageOf(unit, `andar-${f.id}`)}">Abrir o mapa do andar</a></div>` : ""}`;
   }).join("");
   $("levels").querySelectorAll("button").forEach((b) => {
     const id = +b.dataset.level, floor = () => $("canvas").querySelector(`[data-floor="${id}"]`);
@@ -348,7 +425,7 @@ function renderLevels() {
 }
 
 function renderFilters() {
-  const beds = bedsOfUnit(UNITS[view.unit]);
+  const beds = bedsOfUnit(HOSPITALS[view.unit]);
   $("filters").innerHTML = Object.keys(STATES).map((s) => `<button type="button" class="filter" data-state="${s}" aria-pressed="${view.state === s}"><i class="key" style="--c:var(--${s})"></i>${icon(s)}${STATES[s].label}: ${count(beds, s)}</button>`).join("");
   $("filters").querySelectorAll("button").forEach((b) => b.onclick = () => {
     view.state = view.state === b.dataset.state ? null : b.dataset.state;
@@ -360,8 +437,8 @@ function renderFilters() {
 function renderUnits() {
   const state = view.state;
   view.state = null; // the small buildings always show every state
-  $("units").innerHTML = UNITS.map((u, i) => { const beds = bedsOfUnit(u);
-    return `<button type="button" class="unit" data-unit="${i}" aria-pressed="${i === view.unit}">${drawUnit(u, true).svg.replaceAll("glass", `glass${i}`)}<span><b>${u.name}</b><span>${free(beds)}</span><span>${count(beds, "occupied")} de ${beds.length} ocupados</span></span></button>`; }).join("");
+  $("units").innerHTML = HOSPITALS.map((u, i) => { const beds = bedsOfUnit(u);
+    return `<button type="button" class="unit" data-unit="${i}" aria-pressed="${i === view.unit}">${drawUnit(u, true).svg}<span><b>${u.name}</b><span>${free(beds)}</span><span>${count(beds, "occupied")} de ${beds.length} ocupados</span></span></button>`; }).join("");
   view.state = state;
   $("units").querySelectorAll("button").forEach((b) => b.onclick = () => {
     Object.assign(view, { unit: +b.dataset.unit, floor: null });
@@ -370,23 +447,12 @@ function renderUnits() {
   });
 }
 function render() { renderScene(); renderLevels(); renderFilters(); renderUnits(); }
+$("city").innerHTML = drawCity(); // drawn once; only the hospital changes
 render();
+narrow.onchange = renderScene;
 </script>
-<script>
-/* Menu, the same in every prototype page. */
-(() => {
-  const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
-  const open = (value) => {
-    menu.classList.toggle("open", value);
-    toggle.setAttribute("aria-expanded", value);
-    toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas");
-  };
-  toggle.onclick = () => open(!menu.classList.contains("open"));
-  menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { open(false); toggle.focus(); } };
-  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => {
-    document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`;
-  });
-})();
-</script>
+<script src="orb.js"></script>
+<script src="shell.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>

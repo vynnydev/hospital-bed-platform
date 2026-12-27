@@ -8,6 +8,16 @@ const saved = { get() { try { return localStorage.getItem("theme"); } catch { re
   set(theme) { try { localStorage.setItem("theme", theme); } catch { /* not saved */ } } };
 root.dataset.theme = ["light", "dark"].includes(saved.get()) ? saved.get() : DEFAULT_THEME;
 
+/* The simulated session. No password is read, kept or sent. A real product checks the session on the server. */
+const session = {
+  open(days) { const until = Date.now() + (days || 1) * 864e5; (days ? localStorage : sessionStorage).setItem("session", until); },
+  close() { localStorage.removeItem("session"); sessionStorage.removeItem("session"); },
+  /* With the storage blocked there is no way to sign in, so the prototype stays open. */
+  get active() { try { return Math.max(localStorage.getItem("session"), sessionStorage.getItem("session")) > Date.now(); } catch { return true; } },
+};
+const pageFile = location.pathname.split("/").pop();
+if (pageFile !== "login.html" && !session.active) location.replace(`login.html?volta=${encodeURIComponent(pageFile + location.search + location.hash)}`);
+
 document.addEventListener("DOMContentLoaded", () => {
   const button = document.createElement("button");
   const show = () => {

@@ -102,7 +102,7 @@
   .menu.open .toggle svg { transform: rotate(180deg); }
   .notice { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .9375rem; }
   .notice:empty { display: none; }
-  @media (max-width: 1240px) {
+  @media (max-width: 1310px) {
     .top { grid-template-columns: 1fr auto; }
     .menu { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   }
@@ -116,10 +116,11 @@
     .menu.open .toggle svg { transform: rotate(-90deg); }
   }
   /* Narrow screens: the green goes to the bottom, away from the text. */
-  @media (max-width: 1240px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
+  @media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
   @media (prefers-reduced-motion: reduce) { .more, .toggle svg { transition: none; } }
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="shell.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -131,13 +132,16 @@
         <div class="pages">
           <a class="page" href="bed-map.html" aria-current="true">Mapa</a>
           <a class="page" href="dashboard.html">Painel</a>
-          <button type="button" class="page">Limpeza</button>
-          <button type="button" class="page">Transferências</button>
+          <a class="page" href="city.html">Cidade</a>
+          <a class="page" href="clinic.html">Clínica</a>
+          <a class="page" href="hospitals.html">Hospitais</a>
+          <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
+            <button type="button" class="page">Limpeza</button>
+            <button type="button" class="page">Transferências</button>
             <button type="button" class="page">Histórico</button>
-            <button type="button" class="page">Cadastro</button>
+            <a class="page" href="city.html#configurar">Cadastro</a>
             <button type="button" class="page">AIDA</button>
-            <a class="page" href="hospitals.html">Hospitais</a>
           </div>
         </div>
         <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
@@ -171,18 +175,11 @@
   </div>
   <p id="announce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 </main>
+<script src="network.js"></script>
+<script src="people.js"></script>
 <script>
-const STATES = {
-  available: { label: "Livre", icon: '<path d="M5 13l4 4L19 7"/>' },
-  reserved: { label: "Reservado", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
-  occupied: { label: "Ocupado", icon: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8"/>' },
-  awaiting_cleaning: { label: "Aguardando limpeza", icon: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>' },
-  cleaning: { label: "Em limpeza", icon: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>' },
-  awaiting_release: { label: "Aguardando liberação", icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6M9 13l2 2 4-4"/>' },
-  blocked: { label: "Bloqueado", icon: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>' },
-};
 const PROFILES = {
-  bed_manager: { user: "Renata Moura", label: "gestão de leitos" },
+  bed_manager: { user: "Paulo Serra", label: "gestão de leitos" },
   nursing: { user: "Diego Martins", label: "enfermagem" },
   cleaning: { user: "Sônia Alves", label: "limpeza" },
 };
@@ -315,21 +312,13 @@ $("profile").value = view.profile;
 $("profile").onchange = (e) => { view.profile = e.target.value; view.form = null; renderNow(); };
 render();
 </script>
+<script src="orb.js"></script>
+<script src="shell.js"></script>
+<script src="guide.js"></script>
 <script>
-/* Menu, the same in every prototype page. */
-(() => {
-  const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
-  const open = (value) => {
-    menu.classList.toggle("open", value);
-    toggle.setAttribute("aria-expanded", value);
-    toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas");
-  };
-  toggle.onclick = () => open(!menu.classList.contains("open"));
-  menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { open(false); toggle.focus(); } };
-  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => {
-    document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`;
-  });
-})();
+/* The signed-in user chooses the profile of this page. */
+const follow = (u) => { const id = { paulo: "bed_manager", nursing: "nursing", cleaning: "cleaning" }[u.id]; if (id) { $("profile").value = id; $("profile").onchange({ target: $("profile") }); } };
+shell.onUser(follow); follow(shell.user);
 </script>
 </body>
 </html>

@@ -117,7 +117,7 @@
   .menu.open .toggle svg { transform: rotate(180deg); }
   .notice { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .9375rem; }
   .notice:empty { display: none; }
-  @media (max-width: 1240px) {
+  @media (max-width: 1310px) {
     .top { grid-template-columns: 1fr auto; }
     .menu { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   }
@@ -131,10 +131,11 @@
     .menu.open .toggle svg { transform: rotate(-90deg); }
   }
   /* Narrow screens: the green goes to the bottom, away from the text. */
-  @media (max-width: 1240px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
+  @media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
   @media (prefers-reduced-motion: reduce) { .more, .toggle svg { transition: none; } }
 </style>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="shell.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -146,13 +147,16 @@
         <div class="pages">
           <a class="page" href="bed-map.html">Mapa</a>
           <a class="page" href="dashboard.html" aria-current="page">Painel</a>
-          <button type="button" class="page">Limpeza</button>
-          <button type="button" class="page">Transferências</button>
+          <a class="page" href="city.html">Cidade</a>
+          <a class="page" href="clinic.html">Clínica</a>
+          <a class="page" href="hospitals.html">Hospitais</a>
+          <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
+            <button type="button" class="page">Limpeza</button>
+            <button type="button" class="page">Transferências</button>
             <button type="button" class="page">Histórico</button>
-            <button type="button" class="page">Cadastro</button>
+            <a class="page" href="city.html#configurar">Cadastro</a>
             <button type="button" class="page">AIDA</button>
-            <a class="page" href="hospitals.html">Hospitais</a>
           </div>
         </div>
         <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
@@ -196,36 +200,10 @@
     <div class="legend" id="states"></div>
   </section>
 </main>
+<script src="network.js"></script>
+<script src="people.js"></script>
 <script>
-const STATES = {
-  available: { label: "Livre", plural: "livres", icon: '<path d="M5 13l4 4L19 7"/>', next: ["Gestor de leitos", "Internar ou reservar"] },
-  reserved: { label: "Reservado", plural: "reservados", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', next: ["Gestor de leitos", "Internar o paciente ou cancelar a reserva"] },
-  occupied: { label: "Ocupado", plural: "ocupados", icon: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8"/>', next: ["Enfermagem", "Confirmar a saída, quando o paciente deixar o leito"] },
-  awaiting_cleaning: { label: "Aguardando limpeza", short: "Aguarda limpeza", plural: "aguardando limpeza", icon: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>', next: ["Limpeza", "Iniciar a limpeza"] },
-  cleaning: { label: "Em limpeza", plural: "em limpeza", icon: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>', next: ["Limpeza", "Concluir a limpeza"] },
-  awaiting_release: { label: "Aguardando liberação", short: "Aguarda liberação", plural: "aguardando liberação", icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6M9 13l2 2 4-4"/>', next: ["Enfermagem", "Conferir e liberar, ou reprovar a limpeza"] },
-  blocked: { label: "Bloqueado", plural: "bloqueados", icon: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', next: ["Gestor de leitos", "Desbloquear quando o motivo acabar"] },
-};
-const CODE = { L: "available", R: "reserved", O: "occupied", H: "occupied", D: "occupied", A: "awaiting_cleaning", C: "cleaning", F: "awaiting_release", B: "blocked", I: "blocked" };
-
-/* One string per room, one letter per bed. The order is the position in the corridor.
-   H = discharge expected today, D = discharge ordered, I = blocked by isolation. */
-const FLOORS = [
-  { id: 1, name: "1º", areas: [
-    { name: "Observação", left: { 101: "OL", 103: "OO", 105: "AL" }, right: { 102: "HO", 104: "LC", 106: "OO" } } ] },
-  { id: 2, name: "2º", areas: [
-    { name: "UTI", left: { 201: "O", 203: "O", 205: "L", 207: "D", 209: "O" }, right: { 202: "O", 204: "B", 206: "R", 208: "O", 210: "C" } },
-    { name: "Enfermaria clínica", left: { 211: "OH", 213: "LO", 215: "OI", 217: "AO" }, right: { 212: "OO", 214: "FL", 216: "RO", 218: "DO" } } ] },
-  { id: 3, name: "3º", areas: [
-    { name: "Enfermaria cirúrgica", left: { 301: "OO", 303: "HO", 305: "LL", 307: "OA" }, right: { 302: "RO", 304: "OO", 306: "CO", 308: "BB" } },
-    { name: "Pediatria", left: { 311: "OL", 313: "LO", 315: "OO" }, right: { 312: "LL", 314: "OF", 316: "HO" } } ] },
-];
-function bedsOf(area) {
-  return ["left", "right"].flatMap((side) => Object.entries(area[side]).flatMap(([room, codes]) =>
-    [...codes].map((code, i) => ({ id: codes.length > 1 ? `${room}-${"AB"[i]}` : room, letter: codes.length > 1 ? "AB"[i] : "Único",
-      room, side, code, area: area.name, state: CODE[code] }))));
-}
-
+const FLOORS = unitById("modelo").floors;
 /* Stages between the discharge order and the free bed. Goals are examples, in minutes. */
 const STAGES = [
   { id: "departure", state: "occupied", label: "Saída do paciente", goal: 60, headline: "O maior atraso é na saída do paciente" },
@@ -244,7 +222,7 @@ const DEPARTURES = (() => {
   const list = [];
   for (let day = 0; day < 60; day++) for (const area of AREAS) {
     const n = Math.floor(bedsOf(area).length * 0.2 + random());
-    for (let i = 0; i < n; i++) list.push({ day, area: area.name, minutes: TYPICAL[area.name].map((m) => m * (1 + day * 0.004) * (0.6 + 0.8 * random())) });
+    for (let i = 0; i < n; i++) list.push({ day, area: area.name, minutes: (TYPICAL[area.name] ?? [60, 25, 40, 35]).map((m) => m * (1 + day * 0.004) * (0.6 + 0.8 * random())) });
   }
   return list;
 })();
@@ -316,7 +294,7 @@ function renderStopped() {
   const list = here.filter((w) => w.late > 0).sort((a, b) => b.late - a.late);
   $("stopped-title").textContent = `Acima da meta agora${stage ? `, ${stage.label.toLowerCase()}` : ""}`;
   $("clear").hidden = !stage;
-  $("stopped").innerHTML = list.map((w) => `<li><a href="bed-map.html#${w.bed.id}" aria-label="Leito ${w.bed.id}, ver no mapa">${w.bed.id}</a>
+  $("stopped").innerHTML = list.map((w) => `<li><a href="bed-map.html?unidade=modelo#${w.bed.id}" aria-label="Leito ${w.bed.id}, ver no mapa">${w.bed.id}</a>
     <span><span class="name">${icon(w.stage.state)}${w.stage.label}</span><small>${w.bed.area}</small></span>
     <span class="late">há ${time(w.minutes)}<small>${time(w.late)} além da meta</small></span></li>`).join("")
     || `<li style="display:block">${here.length ? `${plural(here.length, "leito está", "leitos estão")} nesta situação, dentro da meta.` : "Nenhum leito nesta situação."}</li>`;
@@ -350,21 +328,8 @@ function render() {
 }
 render();
 </script>
-<script>
-/* Menu, the same in every prototype page. */
-(() => {
-  const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
-  const open = (value) => {
-    menu.classList.toggle("open", value);
-    toggle.setAttribute("aria-expanded", value);
-    toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas");
-  };
-  toggle.onclick = () => open(!menu.classList.contains("open"));
-  menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { open(false); toggle.focus(); } };
-  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => {
-    document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`;
-  });
-})();
-</script>
+<script src="orb.js"></script>
+<script src="shell.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>
