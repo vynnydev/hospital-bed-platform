@@ -180,6 +180,8 @@ npm --prefix apps/web test
 
 O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
 
+Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links da documentação, segurança dos workflows e dependências novas. Detalhes: [esteira de entrega](docs/plans/delivery-pipeline.md).
+
 ## Estrutura do projeto
 
 | Pasta | Conteúdo |

@@ -68,8 +68,9 @@ Um comando por vez, para não travar uma máquina com pouca memória. No gateway
 | Web, tipos | `npm --prefix apps/web run typecheck` |
 | Web, estilo | `npm --prefix apps/web run lint` |
 | Web, testes | `npm --prefix apps/web test` |
+| Links da documentação | `python3 scripts/check_docs.py` |
 
-O GitHub Actions roda tudo isso, mais o build, em cada PR.
+O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
 
 ## Problemas comuns
 
