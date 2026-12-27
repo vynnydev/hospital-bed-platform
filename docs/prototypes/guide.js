@@ -7,7 +7,8 @@ const guide = (() => {
     city: [["#seek", "Busque na cidade", "Escreva um setor, um bairro ou o tipo de unidade."], [".sky", "Escolha um prédio", "A cor mostra as vagas. Arraste para andar e use + e − para aproximar."], ["#mode", "Viaje pelos setores", "A câmera passa por cada setor da unidade escolhida."]],
     clinic: [[".places", "Escolha a clínica e o perfil", "Cada perfil abre só as salas de que precisa."], ["main .switch, main > *", "Entre em uma sala", "Cada sala da clínica é uma parte do sistema."]],
     hospitals: [[".scene, main > *", "Abra um andar", "Escolha um andar para ver os leitos dentro do prédio."]],
-    queue: [["#services", "Escolha a fila", "Consulta, exame ou cirurgia. Cada uma tem a sua ordem."], ["#screen > *:first-child", "Aproveite a vaga que voltou", "Quando alguém avisa que não vai, a vaga é oferecida à próxima pessoa da ordem."], ["#mode", "Veja como o cidadão", "Ele acompanha a posição dele com o número do pedido."]],
+    queue: [["#services", "Escolha a fila", "Consulta, exame ou cirurgia. As filas do SUS só existem nos hospitais públicos."], ["#screen > *:first-child", "Aproveite a vaga que voltou", "Quando alguém avisa que não vai, a vaga é oferecida à próxima pessoa da ordem."], ["#mode", "Veja como o cidadão", "Ele acompanha a posição dele com o número do pedido."]],
+    telemedicine: [[".stage3", "Entre na sala", "Autorize o atendimento, teste a câmera e entre. A imagem não sai do seu computador."], ["#visits", "Acompanhe as consultas", "Confirme a presença ou troque por uma consulta presencial."]],
     "bed-details": [["main > *", "Siga o próximo passo", "A ficha mostra só o que o seu perfil pode fazer agora."]],
   };
   const off = () => stored.get("guide-off") ?? {}, seen = { get() { try { return sessionStorage.getItem("guide-seen"); } catch { return true; } }, set() { try { sessionStorage.setItem("guide-seen", 1); } catch { /* not saved */ } } };

@@ -8,6 +8,7 @@ header { padding-bottom: 28px; } main { padding-top: 28px !important; padding-bo
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: .8572rem; } .legend li, .mark { display: inline-flex; align-items: center; gap: 7px; } .legend i, .mark i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
 .box { background: var(--surface); border-radius: var(--card); padding: 20px 22px; } .box h2 { margin: 0 0 4px; } .box > p { margin: 0 0 8px; } .box .lines > li > span:first-child { flex: 1 1 170px; }
 .stack { display: grid; gap: 20px; margin-top: 20px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.box .lines > li > span > small { display: flex; align-items: center; }
 .next3 { width: 100%; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--raised); } .next3 small { display: block; color: var(--muted); }
 .order { width: 100%; border-collapse: collapse; } .order th { padding: 6px 8px; text-align: left; font-weight: var(--regular); font-size: .8572rem; color: var(--muted); } .order td { padding: 9px 8px; border-top: 1px solid var(--wall); } .order tr[aria-selected=true] td { background: var(--raised); } .order button { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-weight: var(--medium); }
 .limit { flex: 1 1 100%; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; } .limit i { display: block; height: 100%; border-radius: 3px; background: var(--c); }

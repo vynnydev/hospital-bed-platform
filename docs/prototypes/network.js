@@ -41,19 +41,24 @@ function simulateUnit(seed, plan) {
 const MODULE_NAMES = { images: "Imagem", lab: "Laboratório", office: "Consultório", ai: "Central de IA", chat: "WhatsApp", patient: "Paciente", pharmacy: "Farmácia", finance: "Financeiro", settings: "Ajustes" };
 const SECTORS = ["Observação", "UTI", "Enfermaria clínica", "Enfermaria cirúrgica", "Pediatria", "Maternidade", "Recuperação"];
 const DISTRICTS = ["Centro", "Norte", "Lago", "Serra", "Jardim", "Porto"];
+/* Who runs the unit. A public hospital managed by a private organization is still public, so it keeps the SUS queues. */
+const RUN = { public: "Público", partner: "Público, com gestão de entidade privada", private: "Particular" };
+const isPublic = (unit) => unit.type === "hospital" && unit.run !== "private";
 /* block: the place in the city, as [column, row]. */
 const sampleUnits = () => [
-  { id: "modelo", type: "hospital", name: "Hospital Modelo", district: "Centro", block: [3, 2], floors: structuredClone(MODEL_FLOORS) },
-  { id: "norte", type: "hospital", name: "Unidade Norte", district: "Norte", block: [2, 0], floors: simulateUnit(7, [[["Observação", 5, 2]], [["UTI", 7, 1]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 5, 2]], [["Maternidade", 4, 2]]]) },
+  { id: "modelo", type: "hospital", name: "Hospital Modelo", district: "Centro", run: "public", block: [3, 2], floors: structuredClone(MODEL_FLOORS) },
+  { id: "norte", type: "hospital", name: "Unidade Norte", district: "Norte", run: "partner", block: [2, 0], floors: simulateUnit(7, [[["Observação", 5, 2]], [["UTI", 7, 1]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 5, 2]], [["Maternidade", 4, 2]]]) },
   { id: "lago", type: "hospital", name: "Unidade Lago", district: "Lago", block: [5, 1], floors: simulateUnit(21, [[["Enfermaria clínica", 4, 2]], [["UTI", 3, 1], ["Enfermaria cirúrgica", 3, 2]]]) },
-  { id: "serra", type: "hospital", name: "Unidade Serra", district: "Serra", block: [0, 1], floors: simulateUnit(99, [[["Observação", 4, 2]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 4, 2]], [["Pediatria", 5, 2]]]) },
+  { id: "serra", type: "hospital", name: "Unidade Serra", district: "Serra", run: "public", block: [0, 1], floors: simulateUnit(99, [[["Observação", 4, 2]], [["Enfermaria clínica", 5, 2]], [["Enfermaria cirúrgica", 4, 2]], [["Pediatria", 5, 2]]]) },
   { id: "clinica-modelo", type: "clinic", name: "Clínica Modelo", district: "Centro", block: [4, 3], modules: Object.keys(MODULE_NAMES) },
   { id: "clinica-jardim", type: "clinic", name: "Clínica Jardim", district: "Jardim", block: [1, 3], modules: ["images", "lab", "ai", "chat", "patient", "finance", "settings"] },
   { id: "clinica-porto", type: "clinic", name: "Clínica Porto", district: "Porto", block: [6, 3], modules: ["office", "chat", "patient", "pharmacy", "finance", "settings"] },
-].map((u) => ({ accepts: true, goal: 40, from: "08:00", to: "18:00", ...u }));
+].map((u) => ({ run: "private", accepts: true, goal: 40, from: "08:00", to: "18:00", ...u }));
 const stored = { get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }, set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* not saved */ } }, drop(key) { try { localStorage.removeItem(key); } catch { /* nothing to remove */ } } };
 const known = stored.get("network-1");
 const UNITS = Array.isArray(known) && known.some((u) => u.id === "modelo") && known.some((u) => u.type === "clinic") ? known : sampleUnits();
+/* Units saved before the field existed. */
+for (const u of UNITS) u.run ??= sampleUnits().find((x) => x.id === u.id)?.run ?? (u.type === "hospital" ? "public" : "private");
 const saveNetwork = () => stored.set("network-1", UNITS);
 const unitById = (id) => UNITS.find((u) => u.id === id);
 /* The unit in the address, then the last one used, then the first of its type. */
@@ -88,6 +93,7 @@ function findUnits(text) {
   const named = list.filter((u) => has(u.name)); if (named.length) keep(named.map((u) => u.name).join(", "), (u) => named.includes(u));
   else {
     if (/hospita/.test(t)) keep("hospitais", (u) => u.type === "hospital"); else if (/clinicas?\b/.test(t) && !/enfermaria/.test(t)) keep("clínicas", (u) => u.type === "clinic");
+    if (/\bsus\b|public[oa]s?\b/.test(t)) keep("públicos", isPublic); else if (/particular|privad/.test(t)) keep("particulares", (u) => u.run === "private");
     const district = DISTRICTS.find((d) => new RegExp(`\\b${plain(d)}\\b`).test(t)); if (district) keep(`bairro ${district}`, (u) => u.district === district);
   }
   const sector = [...new Set([...SECTORS, ...UNITS.flatMap((u) => areasOf(u).map(({ area }) => area.name))])].find(has), wantsFree = /vaga|livre|disponiv/.test(t);

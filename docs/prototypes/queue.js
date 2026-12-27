@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const PRIORITY = [["Alta", "--blocked"], ["Média", "--awaiting_cleaning"], ["Rotina", "--available"]];
 const CHANNEL = { whatsapp: "WhatsApp", call: "Ligação", agent: "Agente de saúde" };
+const by = (p) => ({ whatsapp: "WhatsApp", call: "ligação", agent: "agente de saúde" })[p.channel];
 const ABSENCE = 26; // average of the state of Goiás, linked in the page
 const mark = (p) => `<span class="mark" style="--c:var(${PRIORITY[p][1]})"><i></i>${PRIORITY[p][0]}</span>`;
 
@@ -16,7 +17,10 @@ const SERVICES = [
   { id: "onco", name: "Oncologia", kind: "exame e tratamento", total: 46, slots: 18, arrivals: 9 },
 ];
 const inOrder = (a, b) => a.priority - b.priority || b.days - a.days;
-const places = UNITS.filter((u) => u.accepts);
+/* Only public hospitals have these queues, also the ones managed by a private organization. */
+const publicOnes = UNITS.filter(isPublic), places = publicOnes.filter((u) => u.accepts);
+/* A district without a public hospital cannot hold anyone back: that person goes to any of them. */
+const fits = (p, unit) => p.flexible || p.district === unit.district || !places.some((u) => u.district === p.district);
 SERVICES.forEach((service, s) => {
   let seed = 311 + s * 97; const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }, one = (list) => list[Math.floor(random() * list.length)];
   service.people = Array.from({ length: service.total }, (_, i) => {
@@ -25,14 +29,14 @@ SERVICES.forEach((service, s) => {
   }).sort(inOrder);
   /* Records to check. Nobody leaves the line without a person looking at it. */
   [["Mesmo pedido em duas unidades", "Juntar pedidos", true], ["Telefone não atende", "Telefone atualizado", false], ["Já atendido em outra unidade", "Confirmar e dar baixa", true]].forEach(([text, action, leaves], i) => { service.people[6 + i * 5].check = { text, action, leaves }; });
-  service.week = ["Seg, 8h", "Seg, 14h", "Ter, 9h", "Qua, 10h", "Qui, 15h", "Sex, 8h"].map((when, i) => ({ when, unit: places[(i * 2 + s) % places.length], status: ["back", "confirmed", "silent", "back", "confirmed", "silent"][i], refused: [], calls: i > 2 }));
+  service.week = !places.length ? [] : ["Seg, 8h", "Seg, 14h", "Ter, 9h", "Qua, 10h", "Qui, 15h", "Sex, 8h"].map((when, i) => ({ when, unit: places[(i * 2 + s) % places.length], status: ["back", "confirmed", "silent", "back", "confirmed", "silent"][i], refused: [], calls: i > 2 }));
 });
 const everyone = () => SERVICES.flatMap((x) => x.people);
-const q = { mode: shell.user.role === "patient" ? "citizen" : "team", service: SERVICES[0], chosen: null, code: "", missed: false, said: "", saved: 0, absence: ABSENCE, refill: 60 };
+const q = { mode: shell.user.role === "patient" ? "citizen" : "team", service: SERVICES[0], chosen: null, hospital: places.find((u) => u.id === new URLSearchParams(location.search).get("unidade"))?.id ?? "", code: "", missed: false, said: "", saved: 0, absence: ABSENCE, refill: 60 };
 
 /* The next person: first in the order who accepts this place, has no open check and no other offer. */
 const offered = (p) => p.service.week.some((x) => x.status === "offered" && x.to === p);
-const nextFor = (slot, service) => service.people.find((p) => !p.check && !offered(p) && !slot.refused.includes(p) && (p.flexible || p.district === slot.unit.district));
+const nextFor = (slot, service) => service.people.find((p) => !p.check && !offered(p) && !slot.refused.includes(p) && fits(p, slot.unit));
 const placeOf = (p) => p.service.people.indexOf(p) + 1;
 /* Weeks to empty the line. A missed slot is lost, unless it is offered again. */
 const pace = (service, absence, refill = 0) => service.slots * (1 - absence / 100 * (1 - refill / 100)) - service.arrivals;
@@ -57,11 +61,11 @@ function drawLine(service) {
 /* ---------- The team ---------- */
 function slotRow(slot, i) {
   const s = q.service, to = slot.status === "back" ? nextFor(slot, s) : slot.to, text = { back: "Vaga voltou", confirmed: "Presença confirmada", silent: "Ainda sem resposta", offered: "Aguardando resposta", filled: "Preenchida de novo" }[slot.status], colour = { back: "--awaiting_cleaning", confirmed: "--available", silent: "--muted", offered: "--cleaning", filled: "--available" }[slot.status];
-  const why = to && `${mark(to.priority)}, ${to.days} dias de espera, ${placeOf(to)}ª da fila. ${to.district === slot.unit.district ? "Mora no bairro da vaga." : "Aceita ir a outro bairro."}`;
-  return `<li><span><b>${slot.when}, ${escapeText(slot.unit.name)}</b><small class="mark" style="--c:var(${colour})"><i></i>${text}</small></span>
+  const why = to && `${mark(to.priority)}, ${to.days} dias de espera, ${placeOf(to)}ª da fila. ${to.district === slot.unit.district ? "Mora no bairro da vaga." : to.flexible ? "Aceita ir a outro bairro." : "O bairro dela não tem hospital público."}`;
+  return `<li><span><b>${slot.when}, ${escapeText(slot.unit.name)}</b><small>${RUN[slot.unit.run]}</small><small class="mark" style="--c:var(${colour})"><i></i>${text}</small></span>
     ${slot.status === "silent" ? `<button type="button" class="go second" data-do="call:${i}">Ligar</button>` : ""}
-    ${slot.status === "back" ? to ? `<p class="next3">Próxima pessoa: ${to.code}<small>${why}</small></p><button type="button" class="go" data-do="offer:${i}">Oferecer por ${CHANNEL[to.channel]}</button>` : `<p class="next3">Ninguém da fila aceita este bairro agora.</p>` : ""}
-    ${slot.status === "offered" ? `<p class="next3">Oferecida a ${to.code}, por ${CHANNEL[to.channel]}<small>Resposta simulada:</small></p><span class="row3"><button type="button" class="go" data-do="yes:${i}">Aceitou</button><button type="button" class="go second" data-do="no:${i}">Não pode ir</button></span>` : ""}
+    ${slot.status === "back" ? to ? `<p class="next3">Próxima pessoa: ${to.code}<small>${why}</small></p><button type="button" class="go" data-do="offer:${i}">Oferecer por ${by(to)}</button>` : `<p class="next3">Ninguém da fila aceita este bairro agora.</p>` : ""}
+    ${slot.status === "offered" ? `<p class="next3">Oferecida a ${to.code}, por ${by(to)}<small>Resposta simulada:</small></p><span class="row3"><button type="button" class="go" data-do="yes:${i}">Aceitou</button><button type="button" class="go second" data-do="no:${i}">Não pode ir</button></span>` : ""}
     ${slot.status === "filled" ? `<span class="soft">${to.code}</span>` : ""}</li>`;
 }
 function deadlines() {
@@ -78,7 +82,7 @@ function renderTeam() {
   const s = q.service, checks = s.people.filter((p) => p.check), first = s.people.slice(0, 8); if (q.chosen?.service === s && !first.includes(q.chosen) && s.people.includes(q.chosen)) first.push(q.chosen);
   $("hint").textContent = q.said || "A ordem vem da prioridade dada pela equipe de saúde e, depois, do tempo de espera.";
   $("screen").innerHTML = `<div class="desk"><div class="left3"><div class="hall3">${drawLine(s)}<div class="cap3"><p><b>${plural(s.people.length, "pessoa", "pessoas")}</b> em ${s.name}, ${s.kind}</p><ul class="legend">${PRIORITY.map(([t, c]) => `<li style="--c:var(${c})"><i></i>${t}</li>`).join("")}</ul></div></div><section class="box"><h2>Ordem da fila</h2><p class="soft">Quem recusa uma vaga ou não atende o telefone continua no mesmo lugar.</p><table class="order"><thead><tr><th>Posição</th><th>Pedido</th><th>Prioridade</th><th>Espera</th><th class="far">Contato</th><th class="far">Bairro</th></tr></thead><tbody>${first.map((p) => `<tr aria-selected="${p === q.chosen}"><td>${placeOf(p)}ª</td><td><button type="button" data-do="pick:${p.code}">${p.code}</button></td><td>${mark(p.priority)}</td><td>${p.days} dias</td><td class="far">${CHANNEL[p.channel]}</td><td class="far">${p.district}${p.flexible ? ", aceita outros" : ""}</td></tr>`).join("")}</tbody></table></section></div>
-    <section class="box"><h2>Vagas desta semana</h2><p class="soft">${q.saved ? `${plural(q.saved, "vaga recuperada", "vagas recuperadas")} até agora.` : "Quem não pode ir libera a vaga para a próxima pessoa."}</p><ul class="lines">${s.week.map(slotRow).join("")}</ul></section></div>
+    <section class="box"><h2>Vagas desta semana</h2><p class="soft">${q.saved ? `${plural(q.saved, "vaga recuperada", "vagas recuperadas")} até agora.` : "Quem não pode ir libera a vaga para a próxima pessoa."}</p><ul class="lines">${s.week.map((slot, i) => q.hospital && slot.unit.id !== q.hospital ? "" : slotRow(slot, i)).join("") || `<li>${places.length ? "Nenhuma vaga neste hospital, nesta fila." : "Nenhum hospital público recebe pacientes agora."}</li>`}</ul></section></div>
     <div class="stack"><div class="pair"><section class="box"><h2>Prazos da lei no câncer</h2><p class="soft">Exame em até <a href="https://www2.camara.leg.br/legin/fed/lei/2019/lei-13896-30-outubro-2019-789326-norma-pl.html">30 dias</a> e primeiro tratamento em até <a href="https://www2.camara.leg.br/legin/fed/lei/2012/lei-12732-22-novembro-2012-774660-publicacaooriginal-138184-pl.html">60 dias</a>, ou antes, se o caso pedir.</p><ul class="lines">${deadlines()}</ul></section>
     <section class="box"><h2>Quanto tempo a fila leva</h2><p class="soft">Conta simples: ${s.slots} vagas e ${s.arrivals} pedidos novos por semana, simulados.</p>
       <label class="slide"><span>Pessoas que faltam</span><output id="absence"></output><input type="range" id="miss" min="0" max="50" value="${q.absence}"></label><label class="slide"><span>Vagas perdidas que são oferecidas de novo</span><output id="refill"></output><input type="range" id="again" min="0" max="100" step="5" value="${q.refill}"></label>
@@ -94,17 +98,17 @@ function renderCitizen() {
   const samples = [SERVICES[0].people[22], SERVICES[2].people[140], SERVICES[4].people[9]];
   let card = "";
   if (p) {
-    const n = placeOf(p), best = Math.ceil(n / p.service.slots), worst = Math.ceil(n / (p.service.slots * (1 - ABSENCE / 100))), open = places.filter((u) => p.flexible || u.district === p.district).length;
+    const n = placeOf(p), best = Math.ceil(n / p.service.slots), worst = Math.ceil(n / (p.service.slots * (1 - ABSENCE / 100))), near = places.some((u) => u.district === p.district), open = places.filter((u) => fits(p, u)).length;
     card = `${slot ? `<section class="box"><h2>Surgiu uma vaga para você</h2><p>${p.service.name}, ${slot.when}, ${escapeText(slot.unit.name)}, bairro ${slot.unit.district}.</p><div class="row3"><button type="button" class="go" data-do="accept">Aceitar a vaga</button><button type="button" class="go second" data-do="decline">Não posso ir</button></div><p class="soft" style="margin:10px 0 0">Se não puder, você continua no mesmo lugar da fila.</p></section>` : ""}
     <section class="box"><h2>${p.service.name}, ${p.service.kind}</h2><p class="place3">${n}ª</p><p>da fila, com prioridade ${PRIORITY[p.priority][0].toLowerCase()}. Você espera há ${p.days} dias.</p>
       <p class="soft">${best === worst ? `Estimativa: cerca de ${plural(best, "semana", "semanas")}.` : `Estimativa: de ${best} a ${worst} semanas.`} Um caso mais urgente pode passar à frente. Se você piorar, procure o posto de saúde. Em emergência, ligue 192.</p>
       <ol class="path"><li class="done">Pedido feito</li><li class="done">Prioridade definida</li><li ${slot ? 'class="done"' : 'aria-current="step"'}>Na fila</li><li ${slot ? 'aria-current="step"' : ""}>Vaga oferecida</li></ol></section>
-    <section class="box"><h2>Como facilitar</h2><button type="button" class="flip" role="switch" aria-checked="${p.flexible}" data-do="flexible"><span>Aceito ir a outro bairro<small>Você concorre às vagas de ${plural(open, "unidade", "unidades")}</small></span><i></i></button><button type="button" class="flip" role="switch" aria-checked="${p.ride}" data-do="ride"><span>Preciso de transporte<small>A equipe vê este aviso antes de marcar</small></span><i></i></button>
+    <section class="box"><h2>Como facilitar</h2><button type="button" class="flip" role="switch" aria-checked="${p.flexible}" data-do="flexible"><span>Aceito ir a outro bairro<small>${near ? "" : "Seu bairro não tem hospital público. "}Você concorre às vagas de ${plural(open, "hospital", "hospitais")}</small></span><i></i></button><button type="button" class="flip" role="switch" aria-checked="${p.ride}" data-do="ride"><span>Preciso de transporte<small>A equipe vê este aviso antes de marcar</small></span><i></i></button>
       <label class="field" style="margin-top:12px"><span>Como prefere ser avisado</span><select id="channel">${Object.entries(CHANNEL).map(([id, t]) => `<option value="${id}" ${id === p.channel ? "selected" : ""}>${t}</option>`).join("")}</select></label><p class="soft" style="margin:0">Sem celular, um agente de saúde leva o aviso até você.</p></section>`;
   }
   $("screen").innerHTML = `<div class="mine"><section class="box"><form class="search3" id="find"><label class="field"><span>Número do pedido</span><input name="code" value="${escapeText(q.code)}" maxlength="12" autocomplete="off" placeholder="P-1000" ${q.missed ? 'aria-invalid="true"' : ""}></label><button class="go">Ver minha posição</button></form><p class="soft" role="status" style="margin:10px 0 0">${q.missed ? "Não achamos este número. Confira no papel do pedido ou use um exemplo." : "Só o número aparece, sem nome nem documento."}</p><div class="row3" style="margin-top:10px">${samples.map((x) => `<button type="button" class="go second" data-do="see:${x.code}">Exemplo ${x.code}</button>`).join("")}</div></section>${card}</div>`;
   $("find").onsubmit = (e) => { e.preventDefault(); see(e.target.code.value); };
-  if (p) $("channel").onchange = (e) => { p.channel = e.target.value; q.said = `Aviso por ${CHANNEL[p.channel]} salvo.`; $("hint").textContent = q.said; };
+  if (p) $("channel").onchange = (e) => { p.channel = e.target.value; q.said = `Aviso por ${by(p)} salvo.`; $("hint").textContent = q.said; };
 }
 function see(text) { q.code = text.trim().toUpperCase().replace(/^P?-?(\d+)$/, "P-$1"); q.missed = !!q.code && !everyone().some((p) => p.code === q.code); q.said = ""; render(); document.querySelector("#find input").focus(); }
 
@@ -114,10 +118,10 @@ function fill(slot) { slot.status = "filled"; q.saved++; leave(slot.to); q.said 
 function refuse(slot) { const p = slot.to; slot.refused.push(p); slot.status = "back"; slot.to = null; q.said = `${p.code} não pode ir e continua na ${placeOf(p)}ª posição.`; }
 const mySlot = () => SERVICES.flatMap((s) => s.week).find((x) => x.status === "offered" && x.to.code === q.code), me = () => everyone().find((p) => p.code === q.code);
 const DO = {
-  mode: (m) => { q.mode = m; q.said = ""; }, service: (id) => { q.service = SERVICES.find((s) => s.id === id); q.chosen = null; q.said = ""; },
+  mode: (m) => { q.mode = m; q.said = ""; }, hospital: (id) => { q.hospital = id; q.said = id ? `Vagas de ${unitById(id).name}. A fila é a mesma para toda a rede pública.` : ""; }, service: (id) => { q.service = SERVICES.find((s) => s.id === id); q.chosen = null; q.said = ""; },
   pick: (code) => { q.chosen = q.service.people.find((p) => p.code === code); q.said = `${code}: ${placeOf(q.chosen)}ª da fila, ${q.chosen.days} dias de espera.`; },
   call: (i) => { const x = q.service.week[i]; x.status = x.calls ? "confirmed" : "back"; q.said = x.calls ? "A pessoa confirmou a presença." : "A pessoa não pode ir. A vaga voltou para a fila."; },
-  offer: (i) => { const x = q.service.week[i]; x.to = nextFor(x, q.service); x.status = "offered"; q.said = `Vaga oferecida a ${x.to.code}, por ${CHANNEL[x.to.channel]}.`; },
+  offer: (i) => { const x = q.service.week[i]; x.to = nextFor(x, q.service); x.status = "offered"; q.said = `Vaga oferecida a ${x.to.code}, por ${by(x.to)}.`; },
   yes: (i) => fill(q.service.week[i]), no: (i) => refuse(q.service.week[i]),
   check: (code) => { const p = q.service.people.find((x) => x.code === code), { action, leaves } = p.check; if (leaves) leave(p); else delete p.check; q.said = `${action}: ${code}. A mudança ficou registrada.`; },
   see, accept: () => { fill(mySlot()); q.said = "Vaga aceita. Leve um documento com foto e o papel do pedido."; q.code = ""; }, decline: () => { refuse(mySlot()); q.said = "Tudo bem. Você continua no mesmo lugar da fila."; },
@@ -127,6 +131,7 @@ function render() {
   const citizen = shell.user.role === "patient"; if (citizen) q.mode = "citizen"; $("mode").hidden = citizen; $("mode").style.display = citizen ? "none" : ""; document.querySelector(".places").hidden = q.mode === "citizen"; document.querySelector(".places").style.display = q.mode === "citizen" ? "none" : "";
   document.querySelectorAll("#mode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.do === `mode:${q.mode}`));
   $("services").innerHTML = `<legend>Fila</legend>${SERVICES.map((s) => `<button type="button" class="choice" data-do="service:${s.id}" aria-pressed="${s === q.service}">${s.name}</button>`).join("")}`;
+  $("hospitals").innerHTML = `<legend>Hospital público</legend>${[["", "Todos"], ...places.map((u) => [u.id, escapeText(u.name)])].map(([id, t]) => `<button type="button" class="choice" data-do="hospital:${id}" aria-pressed="${id === q.hospital}">${t}</button>`).join("")}`;
   q.mode === "team" ? renderTeam() : renderCitizen();
 }
 document.addEventListener("click", (e) => {

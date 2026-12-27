@@ -109,6 +109,7 @@ const shell = (() => {
     if (where.health) return ["Isso é com a equipe de saúde. Eu cuido só de agenda, leitos e avisos. Em emergência, ligue 192."];
     if (/ajuda|instruc|como (eu )?us|tutorial|passo a passo/.test(t)) return ["Eu mostro a tela passo a passo. Você também acha as instruções em Minhas configurações.", [{ label: "Ver as instruções", run: () => { aida.close(); guide.open(); } }]];
     if (/posicao|lista de espera|fila d[eoa]s? (espera|sus|consulta|exame|cirurgia)/.test(t) && user.pages.includes("queue")) return [staff() ? "A tela de filas mostra a ordem, os prazos e as vagas que voltaram." : "Você vê a sua posição com o número do pedido.", [link("Abrir as filas", "queue.html")]];
+    if (/teleconsulta|telemedicina|videochamada|consulta (por|de) video/.test(t) && user.pages.includes("telemedicine")) return ["A sala fica na tela de telemedicina. Você autoriza antes de entrar e pode pedir consulta presencial.", [link("Abrir a telemedicina", "telemedicine.html")]];
     const text = Object.keys(TEXTS).find((k) => t.includes(plain(TEXTS[k][0])));
     if (text && staff()) return [TEXTS[text][1]()[/complet/.test(t) ? 1 : 0], [/complet/.test(t) ? say("Deixar curto", `${TEXTS[text][0]}, curto`) : say("Deixar completo", `${TEXTS[text][0]}, completo`)], true];
     if (/escrev|texto|redigi|mensagem/.test(t) && staff()) return ["O que você quer escrever?", Object.values(TEXTS).map(([name]) => say(name, name))];
@@ -162,9 +163,11 @@ const shell = (() => {
   /* ---------- Start ---------- */
   const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
   const openMenu = (value) => { menu.classList.toggle("open", value); toggle.setAttribute("aria-expanded", value); toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas"); };
+  /* The page in use is always visible, also when it lives in the closed part of the menu. */
+  const here = menu.querySelector(".more [aria-current]"); if (here) here.closest(".more").before(here);
   toggle.onclick = () => openMenu(!menu.classList.contains("open"));
   menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { openMenu(false); toggle.focus(); } };
-  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => { if (b.textContent === "AIDA") openAida(); else document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`; });
+  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => { document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`; });
   const ball = make('<button type="button" class="orb" aria-label="Abrir a AIDA, assistente" title="AIDA"><canvas></canvas></button>'); ball.onclick = () => openAida(); document.body.append(ball);
   document.addEventListener("DOMContentLoaded", () => document.querySelector(".tools").append(me));
   renderMe(); renderCards(); applySettings();

@@ -154,11 +154,11 @@
           <a class="page" href="hospitals.html">Hospitais</a>
           <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
+            <a class="page" href="telemedicine.html">Telemedicina</a>
             <button type="button" class="page">Limpeza</button>
             <button type="button" class="page">Transferências</button>
             <button type="button" class="page">Histórico</button>
             <a class="page" href="city.html#configurar">Cadastro</a>
-            <button type="button" class="page">AIDA</button>
           </div>
         </div>
         <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
@@ -395,7 +395,7 @@ $("map").addEventListener("keydown", (e) => {
 });
 
 function render() {
-  $("unit").textContent = `${UNIT.name}, uma unidade fictícia`;
+  $("unit").textContent = `${UNIT.name}, ${RUN[UNIT.run].toLowerCase()}, unidade fictícia`;
   choices("hospitals", UNITS.filter((u) => u.type === "hospital").map((u) => [u.id, u.name]), UNIT.id, (id) => { if (id !== UNIT.id) location.assign(`bed-map.html?unidade=${id}`); });
   choices("floors", FLOORS.map((f) => [f.id, f.name]), view.floor, (v) => { view.floor = v; view.area = null; view.bed = null; view.room = null; });
   choices("areas", [[null, "Todas"], ...floor().areas.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; view.bed = null; view.room = null; });

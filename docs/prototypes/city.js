@@ -5,7 +5,7 @@ const manager = () => shell.user.role === "manager" || (shell.user.role === "des
 const v = { mode: "city", unit: new URLSearchParams(location.search).get("unidade"), layer: "beds", query: "", result: null, zoom: 1, x: 0, y: 0, stop: 0, playing: false };
 if (!unitById(v.unit)) v.unit = "modelo";
 const plural2 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const TIPS = () => staff() ? ["UTI com leito livre", "Clínicas com laboratório", "Hospitais no Norte", "Com fila de limpeza"] : ["Clínicas no Centro", "Clínicas com farmácia", "Hospitais no Lago"];
+const TIPS = () => staff() ? ["UTI com leito livre", "Hospitais públicos", "Clínicas com laboratório", "Com fila de limpeza"] : ["Clínicas no Centro", "Clínicas com farmácia", "Hospitais no Lago"];
 const LEGEND = { beds: [["--available", "Com vagas"], ["--awaiting_cleaning", "Poucas vagas"], ["--blocked", "Sem leito livre"], ["--reserved", "Clínica"], ["--muted", "Sem entrada"]], cleaning: [["--awaiting_cleaning", "Fila maior que 2"], ["--cleaning", "Fila pequena ou vazia"], ["--reserved", "Clínica"], ["--muted", "Sem entrada"]] };
 
 /* ---------- The city ---------- */
@@ -25,10 +25,10 @@ function flyTo(id, zoom = Math.max(v.zoom, 1.7)) {
 }
 const detail = (u) => {
   const s = situation(u, v.layer), beds = bedsIn(u);
-  return `<h2>${u.name}</h2><p class="soft">${u.type === "clinic" ? "Clínica" : "Hospital"}, bairro ${u.district}</p><p class="stat" style="--c:var(${s.colour})"><i></i>${s.label}</p>
+  return `<h2>${u.name}</h2><p class="soft">${u.type === "clinic" ? "Clínica" : "Hospital"}, bairro ${u.district}<br>${RUN[u.run]}</p><p class="stat" style="--c:var(${s.colour})"><i></i>${s.label}</p>
     ${u.type === "clinic" ? `<p>${u.modules.map((m) => MODULE_NAMES[m]).join(", ")}.</p>` : `<ul class="lines">${areasOf(u).slice(0, 6).map(({ floor, area }) => `<li><span><b>${area.name}</b><small>${floor.name} andar</small></span><span>${countOf(bedsOf(area), "available")} de ${bedsOf(area).length} livres</span></li>`).join("")}</ul>`}
     <p class="soft" style="margin-top:10px">${u.type === "clinic" ? "Aberta" : "Visitas"} das ${u.from} às ${u.to}${beds.length ? `. ${beds.length} leitos` : ""}.</p>
-    ${shell.user.pages.includes(u.type === "clinic" ? "clinic" : "bed-map") ? `<a class="go" href="${pageOf(u)}">${u.type === "clinic" ? "Abrir a clínica" : "Abrir o mapa de leitos"}</a>` : ""}<button type="button" class="go second" data-do="trip:${u.id}">Viajar pelos setores</button>${manager() ? `<button type="button" class="go second" data-do="setup:${u.id}">Configurar</button>` : ""}`;
+    ${shell.user.pages.includes(u.type === "clinic" ? "clinic" : "bed-map") ? `<a class="go" href="${pageOf(u)}">${u.type === "clinic" ? "Abrir a clínica" : "Abrir o mapa de leitos"}</a>` : ""}${isPublic(u) && shell.user.pages.includes("queue") ? `<a class="go second" href="queue.html?unidade=${u.id}">Ver as filas do SUS</a>` : ""}<button type="button" class="go second" data-do="trip:${u.id}">Viajar pelos setores</button>${manager() ? `<button type="button" class="go second" data-do="setup:${u.id}">Configurar</button>` : ""}`;
 };
 function attention() {
   const hospitals = UNITS.filter((u) => u.type === "hospital"), list = [];
@@ -133,6 +133,7 @@ function drawSetup() {
   const u = unitById(editing), hospital = u.type === "hospital", scroll = sheet.firstChild.scrollTop;
   sheet.firstChild.innerHTML = `<div class="bar-top"><h2>Configurar ${u.name}</h2>${shell.CLOSE}</div><p class="said" role="status">${told}</p>
     <h3>Unidade</h3><div class="two">${fieldOf("name", "Nome", `<input # value="${u.name}" maxlength="40">`)}${fieldOf("district", "Bairro", `<select #>${options(DISTRICTS, u.district)}</select>`)}${fieldOf("from", hospital ? "Visitas das" : "Aberta das", `<input # type="time" value="${u.from}">`)}${fieldOf("to", "até", `<input # type="time" value="${u.to}">`)}</div>
+    ${hospital ? fieldOf("run", "Quem administra", `<select #>${Object.entries(RUN).map(([id, t]) => `<option value="${id}" ${id === u.run ? "selected" : ""}>${t}</option>`).join("")}</select>`) + '<p class="soft" style="margin:0 0 6px">As filas do SUS só existem em hospital público, mesmo quando uma entidade privada faz a gestão.</p>' : ""}
     <button type="button" class="flip" role="switch" aria-checked="${u.accepts}" data-set="accepts"><span>Aceita novas entradas<small>Desligada, a unidade sai das buscas por vaga</small></span><i></i></button>
     ${hospital ? `<h3>Setores</h3><p class="soft" style="margin:0">Um setor com pacientes não some do mapa. Feche, transfira as pessoas e só então tire.</p>${[...u.floors].reverse().map((f) => `<div class="floor3"><h4>${f.name} andar</h4><ul class="lines">${f.areas.map((a, i) => sectorRow(f, a, i)).join("")}</ul></div>`).join("")}
       <h3>Novo setor</h3><form id="add"><div class="two">${fieldOf("sector", "Setor", `<select #>${options(SECTORS)}</select>`)}${fieldOf("floor", "Andar", `<select #>${u.floors.filter((f) => f.areas.length < 2).map((f) => `<option value="${f.id}">${f.name} andar</option>`).join("")}${u.floors.length < 6 ? '<option value="new">Novo andar, no topo</option>' : ""}</select>`)}${fieldOf("rooms", "Quartos", `<select #>${options(["4", "6", "8", "10"], "6")}</select>`)}${fieldOf("beds", "Leitos por quarto", `<select #>${options(["1", "2"], "2")}</select>`)}</div><button class="go" ${u.floors.length >= 6 && u.floors.every((f) => f.areas.length > 1) ? "disabled" : ""}>Adicionar setor</button></form>`
@@ -180,7 +181,7 @@ document.addEventListener("submit", (e) => {
   if (id === "seek") return seek(data.q);
   if (id === "add") { addSector(unitById(editing), data); saveNetwork(); drawSetup(); sheet.firstChild.scrollTop = 0; return; }
   const name = clean(data.name); if (!name) return;
-  const u = { id: `nova-${Date.now()}`, created: true, accepts: true, goal: 40, from: "08:00", to: "18:00", type: data.type, name, district: data.district, block: createUnit.box.spot };
+  const u = { id: `nova-${Date.now()}`, created: true, run: data.type === "clinic" ? "private" : "public", accepts: true, goal: 40, from: "08:00", to: "18:00", type: data.type, name, district: data.district, block: createUnit.box.spot };
   if (u.type === "clinic") u.modules = ["office", "chat", "patient", "finance", "settings"]; else { u.floors = [{ id: 1, name: "1º", areas: [{ name: "Observação", left: { 101: "LL", 103: "LL" }, right: { 102: "LL", 104: "LL" } }] }]; }
   UNITS.push(u); saveNetwork(); createUnit.box.close(); v.unit = u.id; v.result = null; v.query = ""; render(); flyTo(u.id); openSetup(u.id);
 });
