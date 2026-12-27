@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: mapa de leitos</title>
+<style>
+  /* Throwaway prototype: approves the screen, is not the product code. */
+  :root {
+    --band-from: #2e5489; --band-to: #11cc99; --on-band: #14304fb8;
+    --page: #000; --surface: #2b3950; --floor: #141d2b; --wall: #52657f;
+    --text: #f8fafc; --muted: #b6c4d6; --accent: #22d3ee;
+    --available: #34d399; --reserved: #c4b5fd; --occupied: #7ea6d9;
+    --awaiting_cleaning: #fbbf24; --cleaning: #22d3ee;
+    --awaiting_release: #bef264; --blocked: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+    font: 1rem/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+
+  header { background: linear-gradient(to right, var(--band-from), var(--band-to)); padding: 24px 0 92px; }
+  /* Brand: Marcellus, SIL Open Font License. */
+  @font-face { font-family: Marcellus; src: url(data:font/woff2;base64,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) format("woff2"); }
+  .brand { display: flex; align-items: center; gap: 10px; font: 1.625rem/1.2 Marcellus, serif; }
+  .brand svg { width: 34px; height: 34px; flex: none; fill: none; stroke: #9ff5de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .brand span { background: linear-gradient(to right, #fff, #9ff5de); background-clip: text; color: transparent; }
+  .simulated { background: var(--on-band); border-radius: 4px; padding: 2px 10px; font-size: .875rem; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 28px 0 4px; letter-spacing: -.01em; }
+  header p { margin: 0; }
+  .places { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 24px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  legend { float: left; margin-right: 6px; }
+  .choice { background: var(--on-band); border: 1px solid #ffffff80; border-radius: 20px; padding: 6px 14px; min-height: 40px; }
+  .choice[aria-pressed=true] { background: var(--text); color: #12324d; border-color: var(--text); font-weight: 600; }
+
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px;
+    margin-top: -60px; background: var(--wall); border-radius: 10px; overflow: hidden; }
+  .state { background: var(--surface); border: 0; border-top: 4px solid var(--c, var(--text)); padding: 12px 14px; text-align: left; }
+  .state:focus-visible { outline-offset: -4px; }
+  .state[aria-pressed=true] { background: #40546f; box-shadow: inset 0 -4px var(--accent); }
+  .state b { display: block; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .state span { display: flex; gap: 6px; align-items: flex-start; font-size: .875rem; line-height: 1.25; margin-top: 4px; }
+  .icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: var(--c, currentColor); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; margin: 24px auto 48px; align-items: start; }
+  .result { margin: 0 0 16px; color: var(--muted); }
+  .area + .area { margin-top: 32px; }
+  h2 { font-size: 1.25rem; margin: 0 0 10px; }
+  .plan { background: var(--floor); border: 3px solid var(--wall); border-radius: 4px; }
+  .side { display: flex; }
+  .room { flex: var(--beds) 1 0; min-width: 0; padding: 8px 10px; border-left: 3px solid var(--wall); position: relative; }
+  .room:first-child { border-left: 0; }
+  .room h3 { margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--muted); }
+  .beds { display: flex; gap: 8px; }
+  /* The wall towards the corridor, with a gap for the door. */
+  .room::after { content: ""; position: absolute; left: 0; right: 0; height: 3px;
+    background: linear-gradient(to right, var(--wall) 0 calc(50% - 18px), transparent 0 calc(50% + 18px), var(--wall) 0); }
+  .left .room::after { bottom: 0; } .right .room::after { top: 0; }
+  .left .room { padding-bottom: 14px; } .right .room { padding-top: 14px; }
+  .right .room { display: flex; flex-direction: column-reverse; }
+  .right .room h3 { margin: 6px 0 0; }
+  .corridor { padding: 8px 14px; color: var(--muted); font-size: .875rem; }
+
+  /* A bed seen from above: pillow against the outer wall, blanket in the state colour. */
+  .bed { flex: 1 1 0; min-width: 0; min-height: 116px; display: flex; flex-direction: column; gap: 5px; padding: 6px;
+    background: var(--surface); border: 1px solid var(--wall); border-radius: 8px; text-align: center; }
+  .right .bed { flex-direction: column-reverse; }
+  .pillow { align-self: center; width: 64%; border-radius: 4px; background: #e2e8f0; color: #17263a; font-weight: 700; font-size: .875rem; line-height: 1.5; }
+  .blanket { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%;
+    border-radius: 5px; padding: 5px 2px; background: var(--c); color: #0b1522; font-size: .8125rem; font-weight: 600; line-height: 1.15; }
+  /* Occupied is the common case: it stays quiet so the beds that need action stand out. */
+  .bed.occupied .blanket { background: #456184; color: var(--text); }
+  .blanket .icon { stroke: currentColor; width: 1.3em; height: 1.3em; }
+  .blanket small { font-size: .75rem; background: #0b1522; color: var(--text); border-radius: 3px; padding: 1px 5px; font-weight: 600; }
+  .bed:hover { border-color: var(--text); }
+  .bed[aria-pressed=true] { background: var(--text); border-color: var(--text); }
+  .bed[aria-pressed=true] .pillow { background: #17263a; color: var(--text); }
+  .bed.dim .blanket, .bed.occupied.dim .blanket { background: transparent; color: var(--muted); font-weight: 400; }
+  .bed.dim .pillow { background: var(--wall); color: var(--text); }
+
+  aside { position: sticky; top: 16px; background: var(--surface); border-radius: 10px; padding: 20px; }
+  aside h2 { font-size: 1.5rem; margin: 0; }
+  aside .now { display: flex; align-items: center; gap: 8px; margin: 8px 0 16px; font-weight: 600; }
+  dl { margin: 0; } dt { color: var(--muted); font-size: .875rem; } dd { margin: 0 0 12px; }
+  .next { border-top: 1px solid var(--wall); padding-top: 12px; margin: 4px 0 0; }
+  .next strong { display: block; }
+
+  @media (max-width: 1200px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: sticky; top: auto; bottom: 8px; order: 2; box-shadow: 0 -8px 24px #000; max-height: 45vh; overflow: auto; }
+    aside.empty { display: none; }
+  }
+  @media (max-width: 860px) {
+    .states { grid-template-columns: repeat(2, 1fr); }
+    .side { flex-wrap: wrap; }
+    .room { flex: 0 0 50%; border-left: 0; padding-left: 6px; padding-right: 6px; }
+    .beds { gap: 4px; } .bed { padding: 4px; } .blanket { font-size: .75rem; padding: 4px 0; } .blanket small { padding: 1px 3px; }
+  }
+  /* Menu: a translucent capsule. The round arrow widens it to show more pages. */
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid #ffffff33; }
+  .top .simulated { justify-self: end; }
+  .menu { display: flex; align-items: center; gap: 8px; }
+  .pages { display: flex; align-items: center; padding: 4px; border-radius: 24px; background: var(--on-band); }
+  .more { display: flex; max-width: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: max-width .3s ease, opacity .2s ease, visibility .3s; }
+  .menu.open .more { max-width: 460px; opacity: 1; visibility: visible; }
+  .page { border: 0; background: transparent; color: inherit; text-decoration: none; white-space: nowrap; padding: 8px 14px; border-radius: 20px; font-size: .9375rem; line-height: 1.5; }
+  .page:hover { background: #0b1f35; }
+  .page:focus-visible, .toggle:focus-visible { outline-color: #fff; outline-offset: -3px; }
+  .page[aria-current] { background: var(--text); color: #12446b; font-weight: 600; }
+  .page[aria-current]:focus-visible { outline-color: #12446b; }
+  .toggle { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--on-band); padding: 0; }
+  .toggle:hover { background: #0b1f35; }
+  .toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s ease; }
+  .menu.open .toggle svg { transform: rotate(180deg); }
+  .notice { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .9375rem; }
+  .notice:empty { display: none; }
+  @media (max-width: 1310px) {
+    .top { grid-template-columns: 1fr auto; }
+    .menu { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  }
+  @media (max-width: 860px) {
+    .menu { justify-self: stretch; align-items: flex-start; }
+    .pages { flex: 1; flex-wrap: wrap; }
+    .page { padding: 8px 12px; }
+    .menu:not(.open) .page:not([aria-current]) { display: none; }
+    .menu.open .more { display: contents; }
+    .toggle svg { transform: rotate(90deg); }
+    .menu.open .toggle svg { transform: rotate(-90deg); }
+  }
+  /* Narrow screens: the green goes to the bottom, away from the text. */
+  @media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
+  @media (prefers-reduced-motion: reduce) { .more, .toggle svg { transition: none; } }
+</style>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="rooms.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.9 6.1a14 14 0 1 0 0 19.8"/><path d="M9 11v10M9 18h15v3M24 18v-1a3 3 0 0 0-3-3h-7v4"/></svg><span>CogniHealth</span></span>
+      <nav class="menu" id="menu" aria-label="Páginas">
+        <div class="pages">
+          <a class="page" href="bed-map.html" aria-current="page">Mapa</a>
+          <a class="page" href="dashboard.html">Painel</a>
+          <a class="page" href="city.html">Cidade</a>
+          <a class="page" href="clinic.html">Clínica</a>
+          <a class="page" href="hospitals.html">Hospitais</a>
+          <a class="page" href="queue.html">Filas</a>
+          <div class="more" id="more">
+            <a class="page" href="telemedicine.html">Telemedicina</a>
+            <button type="button" class="page">Limpeza</button>
+            <button type="button" class="page">Transferências</button>
+            <button type="button" class="page">Histórico</button>
+            <a class="page" href="city.html#configurar">Cadastro</a>
+          </div>
+        </div>
+        <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </nav>
+      <span class="simulated">Dados simulados</span>
+      <p class="notice" id="notice" role="status"></p>
+    </div>
+    <h1>Mapa de leitos</h1>
+    <p id="unit"></p>
+    <div class="places">
+      <fieldset id="hospitals"><legend>Hospital</legend></fieldset>
+      <fieldset id="floors"><legend>Andar</legend></fieldset>
+      <fieldset id="areas"><legend>Área</legend></fieldset>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="states" id="states" role="group" aria-label="Filtrar por estado"></div>
+  <div class="layout">
+    <div>
+      <div class="bar">
+        <p class="result" id="result" role="status"></p>
+        <div class="switch" id="switch" role="group" aria-label="Forma de ver o setor">
+          <button type="button" data-mode="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v8M15 12v8"/></svg>Planta</button>
+          <button type="button" data-mode="3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+    <aside id="detail" aria-live="polite" aria-label="Leito escolhido"></aside>
+  </div>
+</main>
+<script src="network.js"></script>
+<script src="people.js"></script>
+<script src="iso.js"></script>
+<script src="rooms.js"></script>
+<script>
+const UNIT = currentUnit("hospital"), FLOORS = UNIT.floors;
+const NAMES = ["Marina Duarte", "Caio Bastos", "Helena Prado", "Otávio Reis", "Lívia Campos", "Bruno Sales", "Teresa Nunes", "Rafael Pinho"];
+
+/* mode: "plan" or "3d". room: the room open in 3D. item: the object chosen inside it. */
+const remembered = { get() { try { return localStorage.getItem("map-view"); } catch { return null; } }, set(mode) { try { localStorage.setItem("map-view", mode); } catch { /* not saved */ } } };
+const view = { floor: (FLOORS[1] ?? FLOORS[0]).id, area: null, state: null, bed: null, mode: remembered.get() === "3d" ? "3d" : "plan", room: null, item: null };
+const $ = (id) => document.getElementById(id);
+const icon = (s) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
+
+const floor = () => FLOORS.find((f) => f.id === view.floor);
+const visibleAreas = () => floor().areas.filter((a) => !view.area || a.name === view.area);
+const visibleBeds = () => visibleAreas().flatMap(bedsOf);
+const tagOf = (bed) => ({ H: "Alta hoje", D: "Alta dada" })[bed.code];
+
+function choices(id, items, current, pick) {
+  const box = $(id);
+  box.querySelectorAll("button").forEach((b) => b.remove());
+  for (const [value, label] of items) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice"; b.textContent = label;
+    b.setAttribute("aria-pressed", value === current);
+    b.onclick = () => { pick(value); render(); [...$(id).querySelectorAll("button")].find((x) => x.textContent === label)?.focus(); };
+    box.append(b);
+  }
+}
+
+function renderStates() {
+  const beds = visibleBeds();
+  $("states").innerHTML = [[null, "Todos os leitos", beds.length], ...Object.keys(STATES).map((s) => [s, STATES[s].label, beds.filter((b) => b.state === s).length])]
+    .map(([s, label, n]) => `<button type="button" class="state" data-state="${s ?? ""}" aria-pressed="${view.state === s}" ${s ? `style="--c:var(--${s})"` : ""}>
+      <b>${n}</b><span>${s ? icon(s) : ""}${label}</span></button>`).join("");
+  $("states").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    const s = b.dataset.state || null;
+    view.state = view.state === s ? null : s;
+    view.room = null;
+    render();
+    $("states").querySelector(`[data-state="${b.dataset.state}"]`).focus();
+  });
+  const n = beds.filter((b) => b.state === view.state).length;
+  const where = view.area ? `na área ${view.area}` : `no ${floor().name} andar`;
+  $("result").textContent = view.room ? "Escolha um objeto no desenho ou na lista."
+    : !view.state && view.mode === "3d" ? "Escolha um leito, ou o número do quarto para entrar."
+    : !view.state ? "Escolha um leito para ver os detalhes. As setas do teclado andam pelo mapa."
+    : n ? `${n} ${n === 1 ? STATES[view.state].label.toLowerCase() : STATES[view.state].plural} ${where}. Os outros leitos ficam apagados.`
+    : `Nenhum leito neste estado ${where}. Tente outro andar ou área.`;
+}
+
+function renderMap() {
+  $("switch").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === view.mode));
+  if (view.room) return renderRoom();
+  if (view.mode === "3d") return renderWards();
+  const bedHtml = (b) => `<button type="button" class="bed ${b.state} ${view.state && view.state !== b.state ? "dim" : ""}" data-bed="${b.id}" tabindex="-1"
+      aria-pressed="${view.bed === b.id}" aria-label="Leito ${b.id}, ${STATES[b.state].label.toLowerCase()}${tagOf(b) ? `, ${tagOf(b).toLowerCase()}` : ""}" style="--c:var(--${b.state})">
+      <span class="pillow">${b.letter}</span><span class="blanket">${icon(b.state)}<span>${STATES[b.state].short ?? STATES[b.state].label}</span>${tagOf(b) ? `<small>${tagOf(b)}</small>` : ""}</span></button>`;
+  const sideHtml = (area, side) => `<div class="side ${side}">${Object.keys(area[side]).map((room) => {
+    const beds = bedsOf(area).filter((b) => b.room === room);
+    return `<div class="room" role="group" aria-label="Quarto ${room}" style="--beds:${beds.length}"><h3>Quarto ${room}</h3><div class="beds">${beds.map(bedHtml).join("")}</div></div>`;
+  }).join("")}</div>`;
+  $("map").innerHTML = visibleAreas().map((a) => `<section class="area"><h2>${a.name}</h2><div class="plan">${sideHtml(a, "left")}<div class="corridor">Corredor</div>${sideHtml(a, "right")}</div></section>`).join("");
+  bindBeds();
+}
+function bindBeds() {
+  const buttons = [...document.querySelectorAll("#map [data-bed]")];
+  (buttons.find((b) => b.dataset.bed === view.bed) ?? buttons[0]).tabIndex = 0;
+  buttons.forEach((b) => b.onclick = () => { view.bed = view.bed === b.dataset.bed ? null : b.dataset.bed; markBed(); renderDetail(); focusBed(b.dataset.bed); });
+}
+/* Choosing a bed changes only its marks; the drawing stays. */
+function markBed() {
+  document.querySelectorAll("#map [data-bed]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.bed === view.bed));
+  document.querySelectorAll("#map [data-pick]").forEach((g) => g.classList.toggle("chosen", g.dataset.pick === view.bed));
+}
+function focusBed(id) {
+  document.querySelectorAll("#map [data-bed]").forEach((b) => b.tabIndex = b.dataset.bed === id ? 0 : -1);
+  document.querySelector(`[data-bed="${id}"]`).focus();
+}
+
+/* ---------- 3D: the ward and the room (drawings in rooms.js) ---------- */
+const narrow = matchMedia("(max-width: 620px)");
+narrow.onchange = () => renderMap();
+const place = ([x, y], box) => `left:${((x - box[0]) / box[2] * 100).toFixed(2)}%;top:${((y - box[1]) / box[3] * 100).toFixed(2)}%`;
+function renderWards() {
+  /* The whole floor in one building; on a phone, one area at a time, so the beds stay large. */
+  const groups = narrow.matches ? visibleAreas().map((a) => [a]) : [visibleAreas()];
+  $("map").innerHTML = groups.map((areas, index) => {
+    const { svg, box, beds, rooms, labels } = drawWard(areas, { selected: view.bed, state: view.state });
+    const chip = ({ bed: b, lane, order, at }) => `<button type="button" class="chip ${view.state && view.state !== b.state ? "dim" : ""}" data-bed="${b.id}" data-x="${order * 40}" data-y="${(index * 2 + lane) * 200}" tabindex="-1"
+      aria-pressed="${view.bed === b.id}" aria-label="Leito ${b.id}, ${STATES[b.state].label.toLowerCase()}${tagOf(b) ? `, ${tagOf(b).toLowerCase()}` : ""}" title="Leito ${b.id}: ${STATES[b.state].label.toLowerCase()}" style="--c:var(--${b.state});${place(at, box)}">${icon(b.state)}${tagOf(b) ? `<small>${tagOf(b)}</small>` : ""}</button>`;
+    return `<section class="area"><h2>${areas.length > 1 ? `${floor().name} andar` : areas[0].name}</h2><div class="ward"><div class="stage3"><svg viewBox="${box.join(" ")}" aria-hidden="true">${svg}</svg>
+      ${labels.map((l) => `<p class="sign" style="${place(l.at, box)}"><b>${l.area}</b><span>${l.free} ${l.free === 1 ? "livre" : "livres"} de ${l.total}</span></p>`).join("")}${beds.map(chip).join("")}${rooms.map((r) => `<button type="button" class="number" data-enter="${r.room}" aria-label="Entrar no quarto ${r.room}" title="Entrar no quarto ${r.room}" style="${place(r.at, box)}">${r.room}</button>`).join("")}</div></div></section>`;
+  }).join("");
+  bindBeds();
+  $("map").querySelectorAll("[data-pick]").forEach((g) => g.onclick = () => $("map").querySelector(`[data-bed="${g.dataset.pick}"]`).click());
+  $("map").querySelectorAll("[data-enter], [data-room]").forEach((el) => el.onclick = () => enterRoom(el.dataset.enter ?? el.dataset.room));
+}
+const areaOf = (room) => floor().areas.find((a) => room in a.left || room in a.right);
+function enterRoom(room) {
+  Object.assign(view, { mode: "3d", room, item: null, state: null });
+  remembered.set("3d");
+  renderStates(); renderMap(); renderDetail();
+  $("back").focus({ preventScroll: true });
+  $("switch").scrollIntoView({ block: "start" });
+}
+function leaveRoom() {
+  const room = view.room;
+  Object.assign(view, { room: null, item: null });
+  renderStates(); renderMap(); renderDetail();
+  $("map").querySelector(`[data-enter="${room}"]`)?.focus();
+}
+let openRoom = null; // items and size of the drawing on the screen
+function renderRoom() {
+  const area = areaOf(view.room), rooms = [...Object.keys(area.left), ...Object.keys(area.right)].sort(), now = rooms.indexOf(view.room);
+  openRoom = drawRoom(area, view.room);
+  const { svg, box } = openRoom, step = (n) => rooms[(now + n + rooms.length) % rooms.length];
+  $("map").innerHTML = `<section class="area"><h2>${area.name}, quarto ${view.room}</h2><div class="ward"><div class="tour"><button type="button" id="back">Voltar ao andar</button>
+    <div><button type="button" data-step="-1" aria-label="Quarto anterior, ${step(-1)}">Anterior</button><button type="button" data-step="1" aria-label="Próximo quarto, ${step(1)}">Próximo</button></div></div>
+    <div class="stage3" id="stage"><svg viewBox="${box.join(" ")}" aria-hidden="true">${svg}</svg><span class="name" id="name" hidden></span></div></div></section>`;
+  $("back").onclick = leaveRoom;
+  $("map").querySelectorAll("[data-step]").forEach((b) => b.onclick = () => { const n = b.dataset.step; enterRoom(step(+n)); $("map").querySelector(`[data-step="${n}"]`).focus({ preventScroll: true }); });
+  $("map").querySelectorAll(".item").forEach((g) => {
+    g.onclick = () => chooseItem(+g.dataset.item);
+    g.onmouseenter = () => showItem(+g.dataset.item);
+    g.onmouseleave = () => showItem(null);
+  });
+}
+/* Shows the name over the object under the mouse or focus; without one, over the chosen object. */
+function showItem(id) {
+  if (!view.room) return;
+  const { items, box } = openRoom, item = items[id ?? view.item];
+  $("map").querySelectorAll(".item").forEach((g) => { g.classList.toggle("hot", +g.dataset.item === id); g.classList.toggle("sel", +g.dataset.item === view.item); });
+  $("stage").classList.toggle("chosen", view.item !== null);
+  $("name").hidden = !item;
+  if (item) { $("name").textContent = item.name; $("name").style.cssText = place(item.point, box); }
+}
+function chooseItem(id) {
+  view.item = view.item === id ? null : id;
+  $("detail").querySelectorAll("[data-object]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.object === view.item));
+  showItem(null);
+}
+function renderRoomDetail() {
+  const { beds, items } = roomItems(areaOf(view.room), view.room);
+  const row = (i) => `<li><button type="button" data-object="${i.id}" aria-pressed="false"><span>${i.name}${i.bed && beds.length > 1 ? `, leito ${i.bed.letter}` : ""}</span><small>${i.status}</small><small class="more-info">Código ${i.code}. Conferido há ${i.checked} ${i.checked === 1 ? "dia" : "dias"}.</small></button></li>`;
+  $("detail").innerHTML = `<h2>Quarto ${view.room}</h2><ul class="who">${beds.map((b) => `<li style="--c:var(--${b.state})">${icon(b.state)}Leito ${b.id}: ${STATES[b.state].label.toLowerCase()}</li>`).join("")}</ul>
+    <h3>${items.length} objetos cadastrados</h3><ul class="objects">${items.map(row).join("")}</ul>`;
+  $("detail").querySelectorAll("[data-object]").forEach((b) => {
+    const id = +b.dataset.object;
+    b.onclick = () => chooseItem(id);
+    b.onmouseenter = b.onfocus = () => showItem(id);
+    b.onmouseleave = b.onblur = () => showItem(null);
+  });
+}
+$("switch").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  Object.assign(view, { mode: b.dataset.mode, room: null, item: null });
+  remembered.set(view.mode);
+  renderStates(); renderMap(); renderDetail();
+});
+addEventListener("keydown", (e) => { if (e.key === "Escape" && view.room && !e.target.closest("#menu")) leaveRoom(); });
+
+function renderDetail() {
+  $("detail").classList.toggle("inside-room", !!view.room);
+  $("detail").setAttribute("aria-label", view.room ? "Quarto aberto" : "Leito escolhido");
+  $("detail").setAttribute("aria-live", view.room ? "off" : "polite"); // a whole list would be read aloud
+  if (view.room) { $("detail").classList.remove("empty"); return renderRoomDetail(); }
+  const bed = visibleBeds().find((b) => b.id === view.bed);
+  $("detail").classList.toggle("empty", !bed);
+  if (!bed) { $("detail").innerHTML = "<h2>Nenhum leito escolhido</h2><p>Selecione um leito no mapa para ver a situação e o próximo passo.</p>"; return; }
+  const seed = parseInt(bed.room) + (bed.letter === "B" ? 3 : 0);
+  const rows = [["Área", bed.area]];
+  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", NAMES[seed % NAMES.length]]);
+  if (bed.state === "occupied") rows.push(["Internação", `há ${seed % 6 + 1} ${seed % 6 ? "dias" : "dia"}`], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
+  else if (bed.state === "blocked") rows.push(["Motivo", bed.code === "I" ? "Isolamento do quarto" : "Manutenção"]);
+  else if (bed.state === "reserved") rows.push(["Reserva", "Vence em 1 h 20 min"]);
+  else rows.push(["Neste estado", `há ${seed % 5 * 10 + 10} min`]);
+  const [who, what] = bed.state === "occupied" && bed.code !== "D" ? ["Enfermagem", "Registrar a alta, quando ela for dada"] : STATES[bed.state].next;
+  $("detail").innerHTML = `<h2>Leito ${bed.id}</h2><p class="now" style="--c:var(--${bed.state})">${icon(bed.state)}${STATES[bed.state].label}</p>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="next"><strong>Próximo passo</strong>${what}. Responsável: ${who.toLowerCase()}.</p>
+    <p><a href="bed-details.html">${UNIT.id === "modelo" && bed.id === "211-B" ? "Abrir a ficha do leito" : "Ver a ficha de exemplo, do leito 211-B"}</a></p>
+    <button type="button" class="look" id="look">Ver o quarto ${bed.room} em 3D</button>`;
+  $("look").onclick = () => enterRoom(bed.room);
+}
+
+/* Arrow keys go to the nearest bed in that direction. */
+$("map").addEventListener("keydown", (e) => {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const from = e.target.closest("[data-bed]");
+  if (!dir || !from) return;
+  e.preventDefault();
+  const centre = (el) => { if (el.dataset.x) return [+el.dataset.x, +el.dataset.y]; // in 3D: the position in the corridor
+    const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const [x, y] = centre(from);
+  const best = [...document.querySelectorAll("#map [data-bed]")].filter((b) => b !== from).map((b) => {
+    const [bx, by] = centre(b), along = (bx - x) * dir[0] + (by - y) * dir[1], across = Math.abs((bx - x) * dir[1]) + Math.abs((by - y) * dir[0]);
+    return { b, along, score: along + across * 3 };
+  }).filter((c) => c.along > 5).sort((a, b) => a.score - b.score)[0];
+  if (best) focusBed(best.b.dataset.bed);
+});
+
+function render() {
+  $("unit").textContent = `${UNIT.name}, ${RUN[UNIT.run].toLowerCase()}, unidade fictícia`;
+  choices("hospitals", UNITS.filter((u) => u.type === "hospital").map((u) => [u.id, u.name]), UNIT.id, (id) => { if (id !== UNIT.id) location.assign(`bed-map.html?unidade=${id}`); });
+  choices("floors", FLOORS.map((f) => [f.id, f.name]), view.floor, (v) => { view.floor = v; view.area = null; view.bed = null; view.room = null; });
+  choices("areas", [[null, "Todas"], ...floor().areas.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; view.bed = null; view.room = null; });
+  renderStates(); renderMap(); renderDetail();
+}
+/* A link from another page can open a bed or a floor: bed-map.html#214-A, bed-map.html#andar-2.
+   Also a room in 3D: bed-map.html#quarto-205 */
+function openFromAddress() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const level = /^andar-(\d+)$/.exec(id);
+  if (level && FLOORS.some((f) => f.id === +level[1])) {
+    Object.assign(view, { floor: +level[1], area: null, state: null, bed: null, room: null });
+    render();
+    return;
+  }
+  const room = /^quarto-(\d+)$/.exec(id)?.[1], home = room && FLOORS.find((f) => f.areas.some((a) => room in a.left || room in a.right));
+  if (home) { Object.assign(view, { floor: home.id, area: null, state: null, bed: null }); render(); enterRoom(room); return; }
+  const found = FLOORS.find((f) => f.areas.flatMap(bedsOf).some((b) => b.id === id));
+  if (found) Object.assign(view, { floor: found.id, area: null, state: null, bed: id, room: null });
+  render();
+  if (found) focusBed(id);
+}
+addEventListener("hashchange", openFromAddress);
+openFromAddress();
+</script>
+<script src="orb.js"></script>
+<script src="shell.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

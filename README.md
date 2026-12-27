@@ -1,2 +1,214 @@
-# hospital-bed-platform
-Hospital bed management platform: real-time bed map, admissions, transfers, discharges and cleaning workflow. React, TypeScript, Python (FastAPI) and PostgreSQL. Synthetic data only.
+# Hospital Bed Platform
+
+**English** | [Português](README.pt-BR.md)
+
+![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-0F172A?logo=tailwindcss&logoColor=white)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-2B5F2B?logo=nodedotjs&logoColor=white)
+![GraphQL Yoga 6](https://img.shields.io/badge/GraphQL-Yoga_6-B0107F?logo=graphql&logoColor=white)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-00796B?logo=fastapi&logoColor=white)
+![SQLAlchemy 2](https://img.shields.io/badge/SQLAlchemy-2-9A1B1E?logo=sqlalchemy&logoColor=white)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
+
+[![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+## Contents
+
+- [Overview](#overview)
+- [Screens](#screens)
+- [Bed cycle](#bed-cycle)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Limits](#limits)
+- [License](#license)
+
+## Overview
+
+Hospital bed management: which beds are free, which are stuck, and who has to act next.
+
+A bed is not free the moment a patient leaves. It still has to be cleaned, checked and released, and each step belongs to a different team. This project follows a bed through that whole cycle and shows where the time goes.
+
+![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
+
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed features are designed and come next.
+
+## Screens
+
+These are prototypes with simulated data, made to approve each screen before writing the product code. The interface is in Portuguese.
+
+### Bed map
+
+Rooms on both sides of a corridor, as on the real floor. Occupied beds stay quiet, and the ones that need action stand out.
+
+![Bed map prototype: rooms along a corridor, each bed with its state](docs/images/bed-map.png)
+
+Dark is the default, and one click changes to the light theme. The choice is kept in the browser.
+
+![The same bed map in the light theme](docs/images/bed-map-light.png)
+
+### Floor and room in 3D
+
+A switch changes between the floor plan and 3D. The plan is the fastest to read, and 3D helps people find their way. Both show the same beds.
+
+![The floor in 3D, seen from the front: areas, corridors and beds with the state of each bed](docs/images/ward-3d.png)
+
+A room number opens the inside of the room, with the objects registered in it. The registry is simulated.
+
+![Inside a room in 3D, next to the list of objects](docs/images/room-3d.png)
+
+### Bed details
+
+The current state, the actions each role can take and the history of who did what.
+
+![Bed details prototype: state cycle, actions and history](docs/images/bed-details.png)
+
+### Dashboard
+
+The stage furthest over its goal comes first, from discharge to a free bed.
+
+![Dashboard prototype: time spent in each stage and beds over the goal](docs/images/dashboard.png)
+
+### Sign-in and guide
+
+The sign-in is simulated: pick a demo account and use any password. On first use, a guide introduces the screen.
+
+![Sign-in page with the banner on the left and the form on the right](docs/images/login.png)
+
+### Public health queues
+
+Only public hospitals have these queues, including the ones managed by a private organization. When someone cannot attend, the slot is offered to the next person and the screen explains why. Citizens can follow their own position. The problems and sources (Brazilian public health system, SUS) are in [public-health.md](docs/plans/public-health.md) (in Portuguese).
+
+![The line in 3D, the slots of the week and the explained order](docs/images/queue.png)
+
+### Telemedicine
+
+The patient agrees before entering and can ask for a visit in person at any time. The doctor writes and signs the record. The call is simulated, and the camera image never leaves the computer. Rules and sources are in [telemedicine.md](docs/plans/telemedicine.md) (in Portuguese).
+
+![Video room with the doctor, measures, calendar and next visits](docs/images/telemedicine.png)
+
+### City and AIDA
+
+The city shows the hospitals and clinics of the network, with search and sector settings. The trip takes the camera from one sector to the next.
+
+![The city in 3D, with each unit in the colour of its situation](docs/images/city.png)
+
+![The trip through the sectors, stopped at the ICU](docs/images/trip.png)
+
+AIDA opens from the sphere in the corner. In the prototype it answers by rules, with no AI behind it. Every planned screen is listed in [screens.md](docs/plans/screens.md) (in Portuguese).
+
+![The AIDA window, with suggestions and a text field](docs/images/aida.png)
+
+### Clinic
+
+A look at the future: each room opens a module, such as exams, prescriptions, WhatsApp and finance. Everything is simulated, and a doctor signs whatever concerns health. The order is in [clinic-vision.md](docs/plans/clinic-vision.md) (in Portuguese).
+
+![The clinic in 3D, with one room for each module](docs/images/clinic-3d.png)
+
+## Bed cycle
+
+`available` → `reserved` → `occupied` → `awaiting cleaning` → `cleaning` → `awaiting release` → `available`
+
+![BPMN diagram, in Portuguese: from the bed request to a free bed again](docs/diagrams/bpmn/bed-cycle.png)
+
+- A reservation is optional, and a bed can also be `blocked`, for example for maintenance.
+- Other flows: [problems](docs/diagrams/bpmn/bed-cycle-problems.png) and [transfer](docs/diagrams/bpmn/bed-transfer.png).
+- All the rules are in [bed-states.md](docs/domain/bed-states.md).
+
+**Main goal of phase 1:** 50 simultaneous requests for the same bed must end in exactly one admission, proven by a test.
+
+## Architecture
+
+What runs today:
+
+![Architecture today: web talks GraphQL to the gateway, which talks REST to the bed service, which uses PostgreSQL](docs/diagrams/architecture/current-services.png)
+
+- **The web app knows only the gateway.** The gateway joins and translates data. It has no database and no business rules.
+- **Beds, admissions and transfers stay in one service**, because they change in the same transaction. That is what will keep two patients out of the same bed.
+- **A new service appears only with a real feature and its own data.**
+
+What is planned (solid lines already exist, dashed lines are the future):
+
+![Architecture diagram, in Portuguese: all planned services by phase](docs/diagrams/architecture/services.png)
+
+Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md) and [GraphQL gateway](docs/adr/0002-graphql-gateway.md).
+
+## Getting started
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24.
+
+```bash
+git clone https://github.com/vynnydev/hospital-bed-platform.git
+cd hospital-bed-platform
+nvm use
+./scripts/dev.sh
+```
+
+The script creates `.env` from the example, installs what is missing and starts everything. `Ctrl+C` stops it all and keeps the data.
+
+| Part | Address |
+|---|---|
+| Web app | <http://localhost:5173> |
+| GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
+| Bed service API docs | <http://127.0.0.1:8001/docs> |
+
+The web app shows whether the system is available:
+
+![The real web app today, showing that the system is available](docs/images/system-status.png)
+
+To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
+
+```bash
+python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
+```
+
+## Tests
+
+```bash
+uv run --directory apps/bed-service pytest -m "not integration"
+npm --prefix apps/gateway test
+npm --prefix apps/web test
+```
+
+The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
+
+## Project structure
+
+| Folder | Content |
+|---|---|
+| `apps/gateway` | GraphQL, the only entry point of the web app |
+| `apps/bed-service` | Beds, admissions and transfers |
+| `apps/web` | User interface |
+| `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
+| `infra` | Local PostgreSQL |
+| `scripts` | `dev.sh`, which runs everything |
+
+## Roadmap
+
+Decisions and evidence: [product plan](docs/plans/product-plan.md). What each person can do: [use cases](docs/domain/use-cases.md). Both are in Portuguese.
+
+- [x] Domain rules, diagrams and prototypes
+- [x] Foundation: gateway, bed service, web app and CI
+- [ ] **Phase 1, beds:** registry, map, admission, discharge, cleaning, transfer and history
+- [ ] **Phase 2, operation:** login, alerts, live updates and indicators
+- [ ] **Phase 3, management AI:** read-only assistant and occupancy forecast, kept only if it beats a simple average
+- [ ] **Phase 4, cloud:** AWS with Terraform, tested locally first
+
+## Limits
+
+- All data is synthetic. No real patient, professional or hospital.
+- Today it does not suggest medicines, diagnoses or treatments. A [separate study](docs/plans/clinical-ai.md), with fictional patients and the doctor deciding, is planned (in Portuguese).
+- The bed rules are project choices. A hospital professional must review them before any real use.
+- It is for local use only. There is no login yet, so do not expose it to the internet.
+
+## License
+
+[MIT](LICENSE). The fonts keep their own license, the SIL Open Font License.

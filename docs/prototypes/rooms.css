@@ -1,0 +1,64 @@
+/* Wards and rooms in 3D. Colours of the drawing: night in the dark theme, day in the light one. */
+:root {
+  --floor-top: #33445a; --tile: #ffffff0d; --hall: #3d5068; --guide: #11cc9966; --room-back: #51698a; --room-side: #3f5574; --cap: #8aa2c4; --skirt: #2a3a51; --band: #11cc9959;
+  --part-left: #5d779c; --part-right: #40577a; --slab-left: #2a394d; --slab-right: #1f2b3b; --sky-top: #14263f; --sky-low: #3b6a8f; --ray: #bfe0ff14; --shade: #060a1159;
+  --metal-top: #b4c3d3; --metal-left: #8495a8; --metal-right: #5b6b7e; --wood-top: #c9b49a; --wood-left: #a8917a; --wood-right: #7b6956; --case-top: #e2e9f1; --case-left: #c3cfdc; --case-right: #8d9cae;
+  --chair-top: #4f8f95; --chair-left: #3c757c; --chair-right: #28545b; --cloth-left: #7fb5bd; --cloth-right: #5f98a2; --person: #e0b899; --hair: #4a3a33; --calm: #56749c; --warm: #ffc98a59; --front: #11b98a99; --front-top: #6f8bb0; --lit: #ffdca8; --pavement: #232e3c; --scrub: #2fb5a5; --coat: #e8eef5; --plant: #1f6b52; --plant-lit: #35a07a;
+}
+:root[data-theme=light] {
+  --floor-top: #dfe8f1; --tile: #1e4a7a1f; --hall: #f7f3ea; --guide: #11b98a73; --room-back: #f6fafd; --room-side: #d9e5f0; --cap: #ffffff; --skirt: #b3c5d9; --band: #11b98a59;
+  --part-left: #c9d9ea; --part-right: #a3b9d2; --slab-left: #b7c7d9; --slab-right: #98acc3; --sky-top: #8fcbf0; --sky-low: #dff2fc; --ray: #fff6d680; --shade: #1b2d4830;
+  --metal-top: #a9b8c8; --metal-left: #8a9bae; --metal-right: #66788c; --wood-top: #e8d5bb; --wood-left: #d3bb9c; --wood-right: #ac9478; --case-top: #ffffff; --case-left: #e6edf4; --case-right: #b3c2d2;
+  --chair-top: #6fb3b8; --chair-left: #559da3; --chair-right: #3b7a80; --cloth-left: #b9dfe3; --cloth-right: #93c6cd; --calm: #a9c3e2; --warm: #ffb45e66; --front: #7fd8c2; --front-top: #ffffff; --lit: #bfe3fb; --pavement: #cfdbe8; --scrub: #17a08f; --coat: #ffffff; --plant: #2f8a5f; --plant-lit: #58b983;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 40px; margin-bottom: 16px; }
+.bar .result { margin: 0; }
+.switch { scroll-margin-top: 16px; display: flex; flex: none; padding: 4px; border-radius: 22px; background: var(--surface); }
+.switch button { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 4px 14px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); }
+.switch button:hover { color: var(--text); }
+.switch button[aria-pressed=true] { background: var(--text); color: var(--inverse); font-weight: var(--medium); }
+.switch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+
+.ward { position: relative; background: var(--floor); border: 1px solid var(--wall); border-radius: var(--card); padding: 12px; overflow: hidden; }
+.stage3 { position: relative; margin: 0 auto; }
+.stage3 > svg { display: block; width: 100%; height: auto; }
+.enter, .ward-bed, .item { cursor: pointer; }
+.enter:hover polygon { fill: var(--raised); }
+.ward-bed, .item { transition: opacity .2s; } .ward-bed.faded { opacity: .28; }
+.ring { display: none; } .chosen .ring { display: inline; }
+.ward-bed:hover, .item.hot { filter: brightness(1.12); }
+.chip { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; min-width: 28px; height: 28px; justify-content: center; padding: 0 6px; border: 1px solid var(--c); border-radius: 14px; background: var(--surface); color: var(--text); font-size: .8572rem; line-height: 1; white-space: nowrap; }
+.chip .icon { stroke: var(--c); }
+.chip:hover { background: var(--raised); }
+.chip[aria-pressed=true] { background: var(--text); color: var(--inverse); border-color: var(--text); z-index: 1; } .chip[aria-pressed=true] .icon { stroke: var(--inverse); }
+.chip.dim { border-color: var(--wall); } .chip.dim .icon { opacity: .4; } .chip.dim small { display: none; }
+.chip small { font-size: inherit; }
+.number { position: absolute; transform: translate(-50%, -50%); height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: var(--raised); color: var(--text); font-size: .8572rem; line-height: 1; }
+.number:hover { background: var(--text); color: var(--inverse); }
+
+.sign { position: absolute; transform: translate(-50%, -50%); margin: 0; padding: 7px 16px; border-radius: 16px; background: var(--surface); box-shadow: 0 6px 20px #0003; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.sign b { display: block; font-weight: var(--medium); } .sign span { font-size: .8572rem; color: var(--muted); }
+
+.tour { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 8px 0; }
+.tour div { display: flex; gap: 8px; }
+.tour button, .look { min-height: 38px; padding: 6px 16px; border: 0; border-radius: 20px; background: var(--raised); color: var(--text); }
+.tour button:hover, .look:hover { background: var(--text); color: var(--inverse); }
+.look { width: 100%; margin-top: 4px; background: var(--accent); color: var(--accent-ink); font-weight: var(--medium); }
+.stage3.chosen .item:not(.sel) { opacity: .3; }
+.name { position: absolute; transform: translate(-50%, -100%); padding: 5px 12px; border-radius: 14px; background: var(--text); color: var(--inverse); font-size: .8572rem; font-weight: var(--medium); line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.name[hidden] { display: none; }
+.who { list-style: none; margin: 10px 0 18px; padding: 0; } .who li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+aside h3 { margin: 0 0 6px; font-size: 1rem; font-weight: var(--medium); }
+.objects { list-style: none; margin: 0 -10px; padding: 0; }
+.objects button { display: grid; grid-template-columns: 1fr; width: 100%; padding: 7px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; text-align: left; line-height: 1.3; }
+.objects button:hover { background: var(--hover); }
+.objects button[aria-pressed=true] { background: var(--raised); }
+.objects small { font-size: .8572rem; color: var(--muted); } .objects [aria-pressed=true] small { color: var(--text); }
+.objects .more-info { display: none; } .objects [aria-pressed=true] .more-info { display: block; }
+aside.inside-room { position: static; max-height: none; box-shadow: none; }
+@media (max-width: 860px) { .chip small { display: none; } }
+@media (max-width: 620px) {
+  .bar { flex-wrap: wrap; } .ward { padding: 4px; } .sign { display: none; }
+  .chip { min-width: 24px; width: 24px; height: 24px; padding: 0; } .number { height: 24px; padding: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .ward-bed, .item { transition: none; } }
