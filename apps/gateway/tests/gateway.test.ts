@@ -77,6 +77,33 @@ test("a service that never answers stops at the timeout", { timeout: 3000 }, asy
   });
 });
 
+test("repeating the field in one query calls the service once", async (t) => {
+  let calls = 0;
+  const url = await startService(t, (_request, response) => {
+    calls++;
+    response.end();
+  });
+  const gateway = gatewayFor(url);
+  const repeated = Array.from({ length: 50 }, (_, i) => `s${i}: systemStatus { ready }`).join(" ");
+
+  const body = await (await post(gateway, `{ ${repeated} }`)).text();
+  assert.match(body, /"s49":\{"ready":true\}/);
+  assert.equal(calls, 1);
+
+  await statusOf(gateway);
+  assert.equal(calls, 2, "a new request asks again");
+});
+
+test("the log does not show the address of the service", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+
+  await statusOf(gatewayFor("http://user:hidden@127.0.0.1:1"));
+
+  const line = String(warn.mock.calls[0]?.arguments[0]);
+  assert.match(line, /bed-service/);
+  assert.doesNotMatch(line, /hidden|127\.0\.0\.1/);
+});
+
 test("the request id is created by the gateway and sent to the service", async (t) => {
   let received: string | string[] | undefined;
   const url = await startService(t, (request, response) => {

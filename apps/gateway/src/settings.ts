@@ -17,7 +17,11 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
 
 function readUrl(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
-  if (!value || !URL.canParse(value)) throw new Error(`${name} must be a URL. See .env.example`);
+  const url = value ? URL.parse(value) : null;
+  // The value stays out of the message: it could carry a password.
+  if (!value || !url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error(`${name} must be an http(s) URL without user or password. See .env.example`);
+  }
   return value.replace(/\/+$/, "");
 }
 

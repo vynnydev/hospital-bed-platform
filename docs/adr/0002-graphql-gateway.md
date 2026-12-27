@@ -47,7 +47,7 @@ Condições:
 |---|---|
 | 1 e 5 | Cumpridas |
 | 2 e 4 | Entram com a primeira lista de leitos e a primeira internação |
-| 3 | Pendente. Hoje o esquema só tem uma consulta, sem ciclos |
+| 3 | Pendente, antes de publicar. Repetir um campo com apelidos já não repete a chamada ao serviço, mas ainda falta limitar o tamanho da consulta |
 
 ## Quando rever
 

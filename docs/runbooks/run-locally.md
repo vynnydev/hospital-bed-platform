@@ -77,7 +77,7 @@ O GitHub Actions roda tudo isso, mais o build, em cada PR.
 |---|---|
 | A tela mostra "Sistema indisponível" | Um serviço está parado ou não alcança o banco. A consulta `{ systemStatus { services { name ready } } }` no gateway diz qual |
 | O gateway diz que o `bed-service` não está pronto, mas <http://127.0.0.1:8001/health/live> responde 200 | O banco está parado ou o `DATABASE_URL` está errado |
-| `Field required` para `database_url`, ou `BED_SERVICE_URL must be a URL` | Falta o `.env`, ou ele está sem uma linha do `.env.example` |
+| `Field required` para `database_url`, ou `BED_SERVICE_URL must be an http(s) URL` | Falta o `.env`, ou ele está sem uma linha do `.env.example` |
 | `Unexpected error` na resposta do gateway | O motivo está no terminal, com o mesmo código do cabeçalho `x-request-id` |
 | `error getting credentials` ao baixar a imagem no WSL | O WSL não conseguiu falar com o Docker Desktop do Windows. Tente de novo ou reinicie o Docker Desktop |
 | Senha recusada depois de mudar o `.env` | O PostgreSQL guarda a senha da primeira vez. `down -v` recria o banco e **apaga os dados locais** |

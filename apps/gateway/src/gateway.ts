@@ -30,6 +30,18 @@ export function createGateway({ services, isDevelopment }: Options) {
         return id;
       },
     },
-    context: ({ request }) => ({ requestId: requestIds.get(request) ?? randomUUID(), services }),
+    context: ({ request }) => ({
+      requestId: requestIds.get(request) ?? randomUUID(),
+      services: services.map(askOncePerRequest),
+    }),
   });
+}
+
+/** Repeating a field with aliases in one query must not repeat the call to the service. */
+function askOncePerRequest(service: ServiceClient): ServiceClient {
+  let answer: Promise<boolean> | undefined;
+  return {
+    name: service.name,
+    isReady: (requestId) => (answer ??= service.isReady(requestId)),
+  };
 }
