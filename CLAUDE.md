@@ -30,4 +30,5 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 ## Trabalho
 
 - Um comando pesado por vez: a máquina tem pouca memória. Encerrar os servidores abertos.
+- Fluxo e verificações: `docs/plans/delivery-pipeline.md`. Job novo da CI entra no `needs` de `ci-passed`. Ação do GitHub fixada pelo commit.
 - Uma branch por funcionalidade. Commit, push e PR só a pedido, sem linhas de coautoria ou de ferramenta.

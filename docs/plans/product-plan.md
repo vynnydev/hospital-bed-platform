@@ -73,6 +73,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | [Gateway e serviços separados por transação](../adr/0001-gateway-and-services.md) | Leito, internação e transferência mudam juntos | Quando outro módulo tiver função e dados próprios |
 | [Gateway em TypeScript com GraphQL](../adr/0002-graphql-gateway.md) | A web pede só o que precisa, em uma chamada | Se houver uma tela só e poucos dados |
 | Ocupação única garantida pelo PostgreSQL | A regra vale mesmo com erro no código | Não prevista |
+| [Branches curtas e uma esteira única](../adr/0003-delivery-pipeline.md) | Problema aparece antes do merge | Se outra pessoa entrar no projeto |
 | Mapa desenhado a partir do cadastro | Leito novo aparece sem mudar código | Se um hospital exigir a planta real |
 | Nuvem só depois de funcionar na máquina local | Evita custo antes de ter o que mostrar | Na fase 4, com estimativa de custo |
 
@@ -192,6 +193,7 @@ Este documento não é parecer jurídico.
 | Telas | [screens.md](screens.md) |
 | Filas do SUS | [public-health.md](public-health.md) |
 | Clínica, exames e WhatsApp | [clinic-vision.md](clinic-vision.md) |
+| Esteira de entrega e plano para a AWS | [delivery-pipeline.md](delivery-pipeline.md) |
 | Telemedicina | [telemedicine.md](telemedicine.md) |
 | IA clínica | [clinical-ai.md](clinical-ai.md) |
 | Estudo completo, com fontes e limites | [hospital-technology-study.md](../research/hospital-technology-study.md) |

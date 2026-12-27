@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main every commit keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   bed-service:
@@ -20,11 +21,12 @@ jobs:
       run:
         working-directory: apps/bed-service
     services:
-      postgres:
+      postgres: &postgres
         image: postgres:18-alpine
         env:
           POSTGRES_USER: bed_platform
-          POSTGRES_PASSWORD: ci-only
+          # Temporary database with no data, only inside the CI machine.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: bed_platform
         ports: ["5433:5432"]
         options: >-
@@ -33,11 +35,16 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://bed_platform:ci-only@127.0.0.1:5433/bed_platform
+      DATABASE_URL: postgresql+psycopg://bed_platform@127.0.0.1:5433/bed_platform
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv sync --locked
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Dependencies come ready to use: none may run its own setup code.
+      - run: uv sync --locked --no-install-project --no-build
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
@@ -52,13 +59,13 @@ jobs:
       run:
         working-directory: apps/gateway
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
+      - *checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/gateway/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -70,14 +77,85 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
+      - *checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # The apps talking to each other: gateway, bed service and database.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    env:
+      DATABASE_URL: postgresql+psycopg://bed_platform@127.0.0.1:5433/bed_platform
+      BED_SERVICE_URL: http://127.0.0.1:8001
+      PYTHONPATH: ${{ github.workspace }}/apps/bed-service/src
+    steps:
+      - *checkout
+      - *uv
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/gateway/package-lock.json
+      - run: uv sync --locked --no-dev --no-install-project --no-build --directory apps/bed-service
+      - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
+      - run: scripts/smoke.sh
+
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - *uv
+      - name: Documentation links
+        run: python3 scripts/check_docs.py
+      - name: Workflow syntax
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          file="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --proto '=https' -fsSL -o "$file" "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "$SHA256  $file" | sha256sum --check
+          tar -xzf "$file" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: Workflow security
+        run: uvx --no-build zizmor==1.33.1 --offline .github
+
+  # Blocks a pull request that adds a dependency with a known vulnerability.
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  # The only check that main requires. New jobs go in "needs", not in the ruleset.
+  ci-passed:
+    if: always()
+    needs: [bed-service, gateway, web, smoke, repository, dependencies]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          # "dependencies" only runs on pull requests, so it may be skipped on main.
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS"
+          jq -e --arg event "$GITHUB_EVENT_NAME" 'to_entries | all(
+            .value.result == "success"
+            or (.key == "dependencies" and .value.result == "skipped" and $event != "pull_request")
+          )' <<<"$RESULTS"
