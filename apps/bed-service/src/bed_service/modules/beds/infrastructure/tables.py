@@ -4,6 +4,8 @@ from sqlalchemy import Uuid as UuidType
 from bed_service.modules.beds.domain.layout import BedKind, BedState, CorridorSide
 from bed_service.shared.tables import enum_column, metadata
 
+POSITIVE_POSITION = "position > 0"
+
 hospitals = Table(
     "hospitals",
     metadata,
@@ -32,7 +34,7 @@ departments = Table(
     Column("position", Integer, nullable=False),
     UniqueConstraint("floor_id", "name"),
     UniqueConstraint("floor_id", "position"),
-    CheckConstraint("position > 0", name="position_positive"),
+    CheckConstraint(POSITIVE_POSITION, name="position_positive"),
 )
 
 rooms = Table(
@@ -45,7 +47,7 @@ rooms = Table(
     Column("position", Integer, nullable=False),
     UniqueConstraint("department_id", "name"),
     UniqueConstraint("department_id", "corridor_side", "position"),
-    CheckConstraint("position > 0", name="position_positive"),
+    CheckConstraint(POSITIVE_POSITION, name="position_positive"),
 )
 
 beds = Table(
@@ -59,5 +61,5 @@ beds = Table(
     Column("state", enum_column(BedState, "state"), nullable=False),
     UniqueConstraint("room_id", "name"),
     UniqueConstraint("room_id", "position"),
-    CheckConstraint("position > 0", name="position_positive"),
+    CheckConstraint(POSITIVE_POSITION, name="position_positive"),
 )

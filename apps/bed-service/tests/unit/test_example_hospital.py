@@ -9,7 +9,10 @@ def departments_of(hospital: Hospital) -> list[Department]:
 
 
 def test_the_hospital_is_always_the_same() -> None:
-    assert build_example_hospital() == build_example_hospital()
+    first = build_example_hospital()
+    second = build_example_hospital()
+
+    assert first == second
 
 
 def test_a_known_id_does_not_change_between_versions() -> None:

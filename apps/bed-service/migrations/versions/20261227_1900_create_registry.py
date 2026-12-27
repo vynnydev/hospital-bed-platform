@@ -15,6 +15,8 @@ down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+POSITIVE_POSITION = "position > 0"
+
 
 def upgrade() -> None:
     op.create_table(
@@ -45,7 +47,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["floor_id"], ["floors.id"], name="fk_departments_floor_id"),
         sa.UniqueConstraint("floor_id", "name", name="uq_departments_floor_id_name"),
         sa.UniqueConstraint("floor_id", "position", name="uq_departments_floor_id_position"),
-        sa.CheckConstraint("position > 0", name=op.f("ck_departments_position_positive")),
+        sa.CheckConstraint(POSITIVE_POSITION, name=op.f("ck_departments_position_positive")),
     )
     op.create_table(
         "rooms",
@@ -65,7 +67,7 @@ def upgrade() -> None:
             "position",
             name="uq_rooms_department_id_corridor_side_position",
         ),
-        sa.CheckConstraint("position > 0", name=op.f("ck_rooms_position_positive")),
+        sa.CheckConstraint(POSITIVE_POSITION, name=op.f("ck_rooms_position_positive")),
         sa.CheckConstraint(
             "corridor_side IN ('left', 'right')", name=op.f("ck_rooms_corridor_side")
         ),
@@ -82,7 +84,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["room_id"], ["rooms.id"], name="fk_beds_room_id"),
         sa.UniqueConstraint("room_id", "name", name="uq_beds_room_id_name"),
         sa.UniqueConstraint("room_id", "position", name="uq_beds_room_id_position"),
-        sa.CheckConstraint("position > 0", name=op.f("ck_beds_position_positive")),
+        sa.CheckConstraint(POSITIVE_POSITION, name=op.f("ck_beds_position_positive")),
         sa.CheckConstraint(
             "kind IN ('inpatient', 'observation', 'extra')", name=op.f("ck_beds_kind")
         ),
