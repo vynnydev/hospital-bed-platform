@@ -5,6 +5,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 ## Antes de mudar algo
 
 - Regras do leito: `docs/domain/bed-states.md`. Termos: `docs/domain/glossary.md`.
+- Planejamento, decisões e evidências: `docs/plans/product-plan.md`. Casos de uso: `docs/domain/use-cases.md`.
 - Plano e ordem das branches: `docs/plans/phase-1-beds.md`.
 - Como rodar e testar: `docs/runbooks/run-locally.md`.
 
@@ -21,7 +22,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 
 ## Limites
 
-- Pacientes 100% sintéticos. Dado público real só por hospital, sem pacientes, e apenas para testar a previsão. Nada de sugerir remédio, diagnóstico ou conduta.
+- Pacientes 100% sintéticos. Dado público real só por hospital, sem pacientes, e apenas para testar a previsão. Nada de sugerir remédio, diagnóstico ou conduta, exceto no estudo de `docs/plans/clinical-ai.md`: opções de um protocolo, com fonte, sem dose, só para o médico, em serviço separado. IA nunca prioriza pacientes.
 - Número fixo ou aleatório na tela só com o aviso "simulado".
 - Estado nunca só pela cor. Tudo funciona pelo teclado.
 - Nenhum recurso pago na nuvem sem confirmação e estimativa de custo.

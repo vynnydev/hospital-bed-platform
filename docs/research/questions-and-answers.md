@@ -60,7 +60,7 @@ A [Portaria 312/2002](https://www.cff.org.br/userfiles/file/portarias/312.pdf) p
 | Tipo do leito: internação, observação e extra | Entra na fase 1 |
 | Regras que variam por hospital | São regras do produto, com padrão nosso. Ver [regras do leito, seção 9](../domain/bed-states.md#9-decisões-do-projeto) |
 | Ocupação real da covid-19, por hospital e sem pacientes | Só para testar a previsão, mais tarde |
-| IA que sugere tratamento para o médico aprovar | Em avaliação. Ver [IA clínica com aprovação médica](../plans/clinical-ai.md) |
+| IA que sugere tratamento para o médico aprovar | Aprovada como estudo, com pacientes fictícios. Ver [IA clínica com aprovação médica](../plans/clinical-ai.md) |
 
 ## 7. O que vale perguntar a um profissional
 

@@ -193,6 +193,8 @@ The integration test needs the database running. All the checks and common probl
 
 ## Roadmap
 
+Decisions and evidence: [product plan](docs/plans/product-plan.md). What each person can do: [use cases](docs/domain/use-cases.md). Both are in Portuguese.
+
 - [x] Domain rules, diagrams and prototypes
 - [x] Foundation: gateway, bed service, web app and CI
 - [ ] **Phase 1, beds:** registry, map, admission, discharge, cleaning, transfer and history
@@ -203,8 +205,8 @@ The integration test needs the database running. All the checks and common probl
 ## Limits
 
 - All data is synthetic. No real patient, professional or hospital.
-- It does not suggest medicines, diagnoses or treatments.
-- The bed rules are project assumptions until a nursing professional validates them.
+- Today it does not suggest medicines, diagnoses or treatments. A [separate study](docs/plans/clinical-ai.md), with fictional patients and the doctor deciding, is planned (in Portuguese).
+- The bed rules are project choices. A hospital professional must review them before any real use.
 - It is for local use only. There is no login yet, so do not expose it to the internet.
 
 ## License

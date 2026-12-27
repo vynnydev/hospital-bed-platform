@@ -23,7 +23,7 @@ Todas as telas: [screens.md](screens.md). Protótipo: `docs/prototypes/clinic.ht
 
 ## Regras que valem para todos
 
-1. A IA aponta, lê ou organiza. Ela não sugere remédio, dose, diagnóstico nem conduta.
+1. A IA aponta, lê ou organiza. Ela não sugere remédio, dose, diagnóstico nem conduta. A única exceção é o [estudo de IA clínica](clinical-ai.md), separado e com pacientes fictícios.
 2. Laudo, receita e resultado só saem depois da ação de um médico.
 3. O paciente sabe quando há IA e pode recusar.
 4. Um modelo só entra se errar menos que a regra simples, no mesmo conjunto de teste.

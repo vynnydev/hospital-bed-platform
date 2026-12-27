@@ -1,6 +1,6 @@
 # IA clínica com aprovação médica: o que é possível
 
-> Situação: em avaliação. Pesquisa de 27 de dezembro de 2026. Nada disto está no código, e as regras atuais do projeto continuam valendo até a decisão.
+> Situação: aprovado como estudo em 27 de dezembro de 2026. Nada disto está no código.
 > Legenda: **[C]** lido na fonte citada · **[I]** conclusão nossa. Este texto não é parecer jurídico.
 
 ## 1. Resposta curta
@@ -61,7 +61,7 @@
 | **C. Opções de tratamento** | Mostra as opções do protocolo para o caso, e o médico decide | Alto: é dispositivo médico | Casos graves, crianças, gestantes ou dados incompletos |
 | **D. Achados em imagem** | Marca regiões do exame para o médico laudar | Alto: é dispositivo médico, precisa de base e validação | Sem base com licença ou sem especialista |
 
-### Recomendação
+### Ordem escolhida
 
 Construir **A, depois B e então C**, com uma única condição de baixo risco e pacientes fictícios. O D fica para um estudo próprio.
 
@@ -99,10 +99,13 @@ Construir **A, depois B e então C**, com uma única condição de baixo risco e
 
 As condições são metas do projeto, não exigências de uma norma.
 
-## 7. O que falta para decidir
+## 7. Decisão
+
+Aprovado em 27 de dezembro de 2026: construir os caminhos A, B e C, nesta ordem, como estudo com pacientes fictícios. Começa depois da fase 1.
+
+**Regra do projeto:** a IA pode mostrar opções de um protocolo, com fonte, só para o médico, em módulo de estudo separado. Priorizar pacientes por IA continua fora.
+
+Antes de começar o caminho C, faltam:
 
 1. Um **médico** para escolher a condição, revisar as regras e os casos de teste.
 2. A **condição** da primeira versão, com protocolo publicado e baixo risco.
-3. A confirmação dos **caminhos A, B e C** como estudo, depois da fase 1.
-
-Se a decisão for seguir, a regra do projeto muda para: "a IA pode mostrar opções de um protocolo, com fonte, só para o médico, em módulo de estudo separado". Priorizar pacientes por IA continua fora.

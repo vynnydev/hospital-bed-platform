@@ -193,6 +193,8 @@ O teste de integração precisa do banco ligado. Todas as verificações e os pr
 
 ## Próximas fases
 
+Decisões e evidências: [planejamento](docs/plans/product-plan.md). Tudo o que cada pessoa pode fazer: [casos de uso](docs/domain/use-cases.md).
+
 - [x] Regras do leito, diagramas e protótipos
 - [x] Base: gateway, serviço de leitos, web e CI
 - [ ] **Fase 1, leitos:** cadastro, mapa, internação, alta, limpeza, transferência e histórico
@@ -203,8 +205,8 @@ O teste de integração precisa do banco ligado. Todas as verificações e os pr
 ## Limites
 
 - Todos os dados são sintéticos. Nenhum paciente, profissional ou hospital real.
-- Não sugere remédio, diagnóstico ou tratamento.
-- As regras do leito são hipóteses do projeto até a validação de um profissional de enfermagem.
+- Hoje não sugere remédio, diagnóstico ou tratamento. Um [estudo separado](docs/plans/clinical-ai.md), só com pacientes fictícios e decisão do médico, está planejado.
+- As regras do leito são escolhas do projeto. Um profissional do hospital precisa revisar antes de uso real.
 - Só para uso local. Ainda não há login, então não exponha na internet.
 
 ## Licença
