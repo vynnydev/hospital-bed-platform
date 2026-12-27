@@ -1,24 +1,52 @@
-## Por quê
+<!-- Título em inglês: tipo(escopo): resumo. Apague as seções opcionais que ficarem vazias. -->
 
-<!-- O problema, em uma ou duas frases. Caso de uso: BED-00. -->
+## Summary 📝
 
-## O que mudou
+<!-- Uma ou duas frases. Caso de uso, se houver: BED-00. -->
 
--
+## Type of change 👀
 
-## Como foi testado
+- [ ] Nova funcionalidade
+- [ ] Correção
+- [ ] Refatoração
+- [ ] Documentação
+- [ ] Configuração/CI
 
-<!-- Comando e resultado. Escreva também o que não foi testado. -->
+## Problem and solution 💡
 
-## Riscos e como voltar atrás
+- **Problema**:
+- **Solução**:
 
--
+## Changed files 📂
 
-## Conferência
+| Camada | Arquivo | Tipo | O que mudou |
+|---|---|---|---|
+
+## Dependencies 🔒
+
+<!-- Opcional. Dependência nova e motivo. -->
+
+## Tests 🧪
+
+<!-- Comando e resultado real. -->
+
+**Não testado ainda**:
+
+## Evidence 📸
+
+<!-- Opcional. Imagem ou saída de comando. -->
+
+## Attention points ⚠️
+
+<!-- Riscos e como voltar atrás. -->
+
+## Checklist ✅
+
+<!-- Marque só o que tem prova. -->
 
 - [ ] Uma funcionalidade só, pequena o bastante para revisar de uma vez
 - [ ] Teste novo para regra nova
-- [ ] Migração do banco funciona com a versão anterior do código, ou não há migração
+- [ ] A migração do banco funciona com a versão anterior do código, ou não há migração
 - [ ] `README.md` e `README.pt-BR.md` mudaram juntos, se for o caso
 - [ ] Só dados fictícios, sem segredo e sem nome de hospital real
 - [ ] Li cada linha, inclusive as escritas com ajuda de IA
