@@ -5,6 +5,12 @@
 
 ![Fila em 3D, vagas da semana e ordem explicada](../images/queue.png)
 
+## Onde as filas existem
+
+No protótipo, só hospital público tem filas do SUS. Isso inclui o hospital público administrado por uma entidade privada: [a gestão passa à entidade, mas o Estado continua responsável](https://portal.tcu.gov.br/data/files/9D/D2/37/ED/2BC75610C3630256E18818A8/Contrato%20de%20Gestao%20-%20Rafael%20Encinas.pdf).
+
+Pergunta em aberto: a [Lei 8.080/1990, art. 24](https://www2.camara.leg.br/legin/fed/lei/1990/lei-8080-19-setembro-1990-365093-normaatualizada-pl.html), permite ao SUS contratar serviços privados quando a rede pública não basta. Um hospital particular conveniado pode, então, ter leitos do SUS. O protótipo ainda não trata esse caso.
+
 ## Problemas, com fonte
 
 | Problema | O que diz a fonte |
@@ -29,16 +35,30 @@
 
 ## Regras
 
-1. Recusar uma vaga ou não atender o telefone não tira a pessoa do lugar.
-2. O sistema nunca calcula prioridade clínica, nem por IA.
-3. A tela usa o número do pedido, sem nome nem documento.
-4. Ninguém sai da fila sem a conferência de uma pessoa.
+1. Só hospital público oferece vagas nas filas do SUS, também quando a gestão é privada.
+2. Recusar uma vaga ou não atender o telefone não tira a pessoa do lugar.
+3. O sistema nunca calcula prioridade clínica, nem por IA.
+4. A tela usa o número do pedido, sem nome nem documento.
+5. Ninguém sai da fila sem a conferência de uma pessoa.
 
 ## A conta da fila
 
 `semanas = pessoas na fila ÷ (vagas × (1 − faltas × (1 − reaproveitamento)) − pedidos novos)`
 
 Se o resultado da parte de baixo for zero ou negativo, a fila não diminui. A conta ignora prioridade, férias e variação de vagas.
+
+## Dados e integrações
+
+Conferido em 27 de dezembro de 2026.
+
+| Fonte | O que oferece | Situação |
+|---|---|---|
+| [Dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/v1/) | Cadastro de hospitais, natureza pública ou privada, localização e total de leitos, inclusive do SUS | Testada: respondeu sem chave. Não tem fila nem paciente. Falta ler os termos de uso |
+| [CROSS, São Paulo](https://rota.sp.gov.br/wps/portal/integrador/catalogoApis/API/cdesp-catalogos-ses-cross) | Regulação de vagas no estado | Aparece no catálogo de APIs do estado, mas a página não abriu. Acesso e funções não confirmados |
+| SISREG | Regulação usada por estados e municípios | Não encontramos documentação pública de API |
+| [RNDS](https://rnds-guia.saude.gov.br/docs/rnds/tools/api/) | Troca de dados clínicos em FHIR | Pede credenciamento de estabelecimento de saúde e certificado digital |
+
+Primeiro passo possível: o gateway buscar o cadastro aberto de hospitais e guardar uma cópia. Filas reais dependem de um órgão ou hospital parceiro.
 
 ## Antes de usar de verdade
 

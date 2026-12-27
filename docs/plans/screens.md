@@ -30,7 +30,16 @@
 | Filas, equipe | Vaga que volta, ordem explicada, prazos e cadastros | Protótipo |
 | Filas, cidadão | Posição pelo número do pedido, aceite da vaga e forma de aviso | Protótipo |
 
-Problemas, fontes e limites: [public-health.md](public-health.md).
+As filas só existem em hospital público, mesmo com gestão privada. Cada unidade informa quem a administra. Problemas, fontes e limites: [public-health.md](public-health.md).
+
+## Telemedicina
+
+Regras e fontes em [telemedicine.md](telemedicine.md).
+
+| Tela | O que mostra | Situação |
+|---|---|---|
+| Sala, paciente | Autorização, vídeo, medidas, calendário e pedido de consulta presencial | Protótipo, sem vídeo real |
+| Sala, médica | Vídeo, prontuário, medidas e assinatura do registro | Protótipo, sem vídeo real |
 
 ## 3. Hospital
 
