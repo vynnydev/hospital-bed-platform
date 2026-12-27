@@ -20,6 +20,7 @@ Controlar um leito do começo ao fim: internar, transferir, dar alta, limpar, li
 | Bloqueio com motivo | Convênio | Fase 2 |
 | Auditoria com usuários fictícios | Login e QR Code | Fase 2 |
 | Dados 100% sintéticos | Dado real, em qualquer situação | Nunca |
+| | Cadastro dos objetos de cada quarto. O protótipo em 3D mostra com dados simulados | A definir |
 
 Sem login, a API roda só na máquina local e no CI. Ela não vai para a internet nesta fase.
 
