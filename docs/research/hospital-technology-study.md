@@ -135,7 +135,7 @@ Quem tem sistema próprio de regulação no SUS deve [enviar os dados todo dia �
 
 O núcleo é o mesmo. A diferença fica na borda: regulação de um lado, plano de saúde do outro [I].
 
-**Sugestão:** manter as filas do SUS só em hospital público, como no protótipo, e permitir que um particular tenha **leitos contratados pelo SUS**, identificados como tal. A decisão está em aberto.
+**Decisão:** as filas do SUS ficam só em hospital público, como no protótipo. Um particular pode ter **leitos contratados pelo SUS**, identificados como tal. Veja as [dúvidas respondidas](questions-and-answers.md).
 
 ## 6. Tendências
 
@@ -155,7 +155,7 @@ O núcleo é o mesmo. A diferença fica na borda: regulação de um lado, plano 
 |---|---|
 | [PL 6.285/2026, da RNDS](https://www12.senado.leg.br/noticias/materias/2026/12/17/senado-aprova-regulamentacao-da-rede-nacional-de-dados-em-saude) | Aprovado no Senado em 16 de dezembro de 2026 e enviado à sanção. Inclui serviços privados, proíbe vender dados pessoais e exige registro de acesso. Permite cobrar por serviço técnico de integração [C] |
 | [PL 2.338/2023, da IA](https://dadosabertos.camara.leg.br/api/v2/proposicoes/2487262) | Na Câmara, em urgência, sem votação do texto até 21 de dezembro de 2026 [C] |
-| Anvisa, RDC 657/2022 | Um [resumo jurídico](https://www.mattosfilho.com.br/unico/marco-regulatorio-softwares/) diz que software só administrativo fica fora. Previsão clínica pode entrar. Conferir na [orientação de dezembro de 2026](https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/anvisa-publica-nova-versao-de-perguntas-e-respostas-sobre-software-como-dispositivo-medico) [?] |
+| Anvisa, RDC 657/2022 | Software só administrativo é [dispensado de registro](https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/produtos-para-a-saude/manuais/p-r-software.pdf). Sugerir conduta ou priorizar pacientes pela condição de saúde pode mudar isso [C] |
 | LGPD | Dado de saúde é sensível: acesso mínimo, motivo e registro |
 
 ## 8. O que construir
@@ -178,7 +178,7 @@ As entregas 1 e 2 servem ao SUS e aos particulares. A 7 só entra se vencer a re
 
 - Usar na fila as situações do RIRA, incluindo **falta** e **devolvido**.
 - Mostrar em cada etapa **há quanto tempo está parada** e **quem é o próximo**.
-- Separar leitos próprios, de plano e contratados pelo SUS, se a sugestão da seção 5 for aceita.
+- Separar leitos próprios, de plano e contratados pelo SUS.
 
 ## 9. O que não construir agora
 
