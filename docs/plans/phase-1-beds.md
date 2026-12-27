@@ -13,13 +13,14 @@ Controlar um leito do começo ao fim: internar, transferir, dar alta, limpar, li
 
 | Entra | Não entra | Onde fica |
 |---|---|---|
-| Cadastro de andar, área, quarto e leito | Planta com medidas reais | Fase 5, se fizer sentido |
+| Cadastro de andar, área, quarto e leito, com tipo: internação, observação ou extra | Planta com medidas reais | Fase 5, se fizer sentido |
 | Mapa 2D montado a partir do cadastro | Mapa 3D | Fase 5 |
 | Internação, alta, saída e transferência entre leitos | Reserva com data futura | A definir |
 | Fila de limpeza em tela simples | Alertas, mensageria e atualização ao vivo | Fase 2 |
 | Bloqueio com motivo | Convênio | Fase 2 |
 | Auditoria com usuários fictícios | Login e QR Code | Fase 2 |
-| Dados 100% sintéticos | Dado real, em qualquer situação | Nunca |
+| Pacientes e hospitais 100% sintéticos | Dado de paciente real | Nunca |
+| | Dados públicos de ocupação por hospital, sem pacientes, só para testar a previsão | Fase 3 |
 | | Cadastro dos objetos de cada quarto. O protótipo em 3D mostra com dados simulados | A definir |
 
 Sem login, a API roda só na máquina local e no CI. Ela não vai para a internet nesta fase.
@@ -31,7 +32,7 @@ A branch `docs/phase-0-discovery` termina quando houver:
 - [x] Glossário revisado
 - [x] Estados e regras do leito revisados
 - [ ] BPMN do caminho normal e dos problemas
-- [ ] Perguntas para a enfermagem
+- [x] Decisões do projeto para o que varia por hospital
 - [ ] ADRs da seção 5
 - [ ] Diagrama de arquitetura e tokens de cor
 - [ ] Protótipo do mapa, do detalhe do leito e do painel
@@ -90,7 +91,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 | # | Branch | Entrega | Pronto quando |
 |---|---|---|---|
 | 1 | `chore/project-foundation` | Estrutura do monorepo, API e web mínimas, PostgreSQL local, migrações e CI | Um comando documentado sobe cada parte; o CI passa e falha se o domínio importar framework, banco ou SDK da AWS |
-| 2 | `feat/bed-registry` | Cadastro com lado e ordem, gerador de dados sintéticos e rota que devolve um andar completo | O gerador cria sempre os mesmos dados; ids não se repetem |
+| 2 | `feat/bed-registry` | Cadastro com tipo, lado e ordem, gerador de dados sintéticos e rota que devolve um andar completo | O gerador cria sempre os mesmos dados; ids não se repetem |
 | 3 | `feat/bed-map` | Mapa 2D com troca de andar e área e filtro por estado | Um leito novo aparece no mapa sem mudar código; estado tem ícone e texto; funciona pelo teclado |
 | 4 | `feat/patient-admission` | Internar, alertas de compatibilidade e auditoria | Teste dos 50 pedidos simultâneos passa |
 | 5 | `feat/bed-blocking` | Bloquear e desbloquear com motivo | Leito ocupado ou reservado não pode ser bloqueado |
@@ -138,7 +139,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 
 | Risco | O que fazer |
 |---|---|
-| As regras não correspondem à rotina de um hospital | Validar com a enfermagem; manter as regras só no domínio, para mudar em um lugar |
+| As regras não correspondem à rotina de um hospital | Deixar configurável o que varia; revisar com um profissional antes de uso real; manter as regras só no domínio, para mudar em um lugar |
 | Camadas demais para um CRUD simples | Interface só na fronteira externa; simplificar a camada que apenas repassa dados |
 | Máquina com pouca memória | Um processo pesado por vez; build completo e E2E no CI |
 | O escopo crescer de novo | O que não está na seção 2 espera a próxima fase |

@@ -33,9 +33,9 @@ Todas as telas: [screens.md](screens.md). Protótipo: `docs/prototypes/clinic.ht
 
 ## O que as normas pedem
 
-- **IA na medicina:** a [Resolução CFM 2.454/2026](https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2026/2454_2026.pdf) garante ao paciente o direito de ser informado e proíbe delegar à IA a comunicação de diagnóstico, prognóstico ou decisão terapêutica. Os sistemas são classificados em risco baixo, médio, alto ou inaceitável. O risco mostrado no protótipo é uma proposta nossa.
+- **IA na medicina:** a [Resolução CFM 2.454/2026](https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2026/2454_2026.pdf) garante ao paciente o direito de ser informado e proíbe delegar à IA a comunicação de diagnóstico, prognóstico ou decisão terapêutica sem mediação humana. Os sistemas são classificados em risco baixo, médio, alto ou inaceitável. O risco mostrado no protótipo é uma proposta nossa.
 - **Receita digital:** a Resolução CFM 2.299/2021 trata da assinatura digital com certificado ICP-Brasil. Conferir o texto vigente antes de implementar.
-- **Software como dispositivo médico:** a RDC 657/2022 da Anvisa deixa de fora o software só de gestão. Marcar exames e apoiar a receita pode precisar de regularização. Conferir com um especialista.
+- **Software como dispositivo médico:** a RDC 657/2022 da Anvisa deixa de fora o software só de gestão. Marcar exames e apoiar a receita pode precisar de regularização. Opções e condições em [clinical-ai.md](clinical-ai.md).
 - **WhatsApp:** a política da Meta tem restrições para dados de saúde e medicamentos. Conferir o texto vigente antes de integrar.
 
 ## Ordem proposta

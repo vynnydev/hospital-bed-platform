@@ -1,4 +1,4 @@
-# Dúvidas da plataforma: respondidas e em aberto
+# Dúvidas da plataforma, respondidas
 
 > Pesquisa feita em 27 de dezembro de 2026. Complementa o [estudo de tecnologia para hospitais](hospital-technology-study.md).
 > Legenda: **[C]** lido na fonte citada · **[I]** conclusão nossa · **[?]** a confirmar.
@@ -25,15 +25,15 @@ A [Portaria 312/2002](https://www.cff.org.br/userfiles/file/portarias/312.pdf) p
 |---|---|---|
 | Com alta dada, o leito já está livre? | Não. Fica ocupado até a saída efetiva [C, Portaria] | Já estão certas |
 | Trocar de leito é nova internação? | Não. Mudar de unidade dentro do hospital mantém a mesma internação [C, Portaria] | Já estão certas |
-| Quais são os motivos de saída? | Alta, evasão, desistência do tratamento, transferência e óbito [C, Portaria] | **Falta** a desistência, também chamada de alta a pedido |
+| Quais são os motivos de saída? | Alta, evasão, desistência do tratamento, transferência e óbito [C, Portaria] | Desistência incluída, também chamada de alta a pedido |
 | O que justifica um bloqueio? | Manutenção, falta temporária de pessoal ou características de outro paciente do quarto. Falta de roupa de cama não vale [C, Portaria] | Usar esses motivos na lista |
-| Existe leito extra? | Sim. Conta quando está em uso. Vazio, não conta como vago [C, Portaria] | **Falta** o tipo do leito |
-| Leito de observação é igual? | Não. É para menos de 24 horas e não conta como internação, com exceções [C, Portaria] | **Falta** o tipo do leito |
+| Existe leito extra? | Sim. Conta quando está em uso. Vazio, não conta como vago [C, Portaria] | Tipo do leito incluído |
+| Leito de observação é igual? | Não. É para menos de 24 horas e não conta como internação, com exceções [C, Portaria] | Tipo do leito incluído |
 | Quem decide sobre o leito? | O enfermeiro do NIR autoriza internações, trocas e bloqueios [C, manual do Ministério] | É o nosso "gestor de leitos" |
 | Como medir a limpeza? | Da saída física do paciente até o leito higienizado e liberado [C, manual do Ministério] | O ciclo já guarda esses horários |
 | Quarto por sexo é regra? | O hospital do exemplo realoca pacientes para formar enfermaria feminina ou masculina [C]. Não achamos lei nacional [?] | Manter como alerta, configurável por hospital |
-| Quanto dura uma reserva? | Não achamos prazo nacional. No exemplo, o leito de UTI para cirurgia é reservado após as 19h da véspera [C] | Prazo configurável |
-| Quem limpa e quem libera? | Parece variar por hospital e conselho regional de enfermagem. Só vimos resumos dos pareceres, porque as páginas não abriram [?] | Perguntar à enfermagem |
+| Quanto dura uma reserva? | Não achamos prazo nacional. No exemplo, o leito de UTI para cirurgia é reservado após as 19h da véspera [C] | 2 horas, configurável |
+| Quem limpa e quem libera? | Parece variar por hospital e conselho regional de enfermagem. Só vimos resumos dos pareceres, porque as páginas não abriram [?] | A enfermagem libera, por decisão do projeto |
 
 ## 3. Urgência e regulação
 
@@ -49,21 +49,23 @@ A [Portaria 312/2002](https://www.cff.org.br/userfiles/file/portarias/312.pdf) p
 ## 5. Dados e inteligência artificial
 
 - **A plataforma precisa de registro na Anvisa?** Software só administrativo é [dispensado](https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/produtos-para-a-saude/manuais/p-r-software.pdf). Perde essa condição se sugerir conduta, priorizar pacientes pela condição de saúde ou gerar alerta clínico. Nesses casos, pode precisar de análise [C]. As regras do projeto já evitam os três [I].
-- **E a IA que sugere tratamento para o médico aprovar?** Entra nesse caso. Recomendamos manter fora [I].
+- **E a IA que sugere tratamento para o médico aprovar?** Entra nesse caso. As condições estão em [IA clínica com aprovação médica](../plans/clinical-ai.md).
 - **Por quanto tempo guardar os dados?** O prontuário, por pelo menos [20 anos após o último registro](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13787-27-dezembro-2018-787543-publicacaooriginal-157119-pl.html) [C]. Por isso, nada de apagar histórico: corrige-se com um novo registro [I].
 
-## 6. O que ainda depende de decisão
+## 6. Decisões tomadas em 27 de dezembro de 2026
 
-1. Incluir "desistência do tratamento" nos motivos de saída?
-2. Incluir o tipo do leito (internação, observação e extra) já na primeira fase?
-3. Usar dados reais de ocupação da covid-19, por hospital e sem pacientes, para testar a previsão?
-4. Confirmar que a IA não sugere tratamento, nem para o médico aprovar?
+| Assunto | Decisão |
+|---|---|
+| Motivo de saída "desistência do tratamento" | Entra na fase 1 |
+| Tipo do leito: internação, observação e extra | Entra na fase 1 |
+| Regras que variam por hospital | São regras do produto, com padrão nosso. Ver [regras do leito, seção 9](../domain/bed-states.md#9-decisões-do-projeto) |
+| Ocupação real da covid-19, por hospital e sem pacientes | Só para testar a previsão, mais tarde |
+| IA que sugere tratamento para o médico aprovar | Em avaliação. Ver [IA clínica com aprovação médica](../plans/clinical-ai.md) |
 
-## 7. O que só um profissional de hospital responde
+## 7. O que vale perguntar a um profissional
 
-1. Quem limpa e quem libera o leito? Existe conferência?
-2. Quanto tempo dura uma reserva e quem resolve uma disputa?
-3. Sexo do quarto impede ou só alerta? E no caso de pacientes trans?
-4. Em que etapa o leito fica mais tempo parado?
-5. No particular, o mesmo leito pode alternar entre plano e SUS?
-6. Quem informa a CROSS, e quantas vezes o mesmo dado é digitado?
+Nada disso impede o desenvolvimento, mas ajuda a escolher prioridades.
+
+1. Em que etapa o leito fica mais tempo parado?
+2. No particular, o mesmo leito pode alternar entre plano e SUS?
+3. Quem informa a CROSS, e quantas vezes o mesmo dado é digitado?

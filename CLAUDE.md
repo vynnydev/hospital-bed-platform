@@ -21,7 +21,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 
 ## Limites
 
-- Dados 100% sintéticos. Nada de sugerir remédio, diagnóstico ou conduta.
+- Pacientes 100% sintéticos. Dado público real só por hospital, sem pacientes, e apenas para testar a previsão. Nada de sugerir remédio, diagnóstico ou conduta.
 - Número fixo ou aleatório na tela só com o aviso "simulado".
 - Estado nunca só pela cor. Tudo funciona pelo teclado.
 - Nenhum recurso pago na nuvem sem confirmação e estimativa de custo.
