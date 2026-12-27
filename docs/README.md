@@ -2,11 +2,12 @@
 
 | Pasta | Conteúdo |
 |---|---|
-| `plans/` | Plano técnico de cada fase (`phase-0-discovery.md`, `phase-1-beds.md`...) |
-| `adr/` | Decisões de arquitetura, uma por arquivo (`0001-postgresql.md`...) |
+| `plans/` | Plano técnico de cada fase (`phase-1-beds.md`) |
+| `adr/` | Decisões de arquitetura, uma por arquivo (`0001-gateway-and-services.md`...) |
 | `domain/` | Glossário, regras do leito e perguntas para validar com a enfermagem |
 | `runbooks/` | Como rodar, testar e resolver problemas |
 | `prototypes/` | Telas para aprovar antes de programar, com dados simulados. Abrem direto no navegador |
+| `images/` | Imagens dos protótipos usadas no README |
 | `diagrams/architecture/` | Diagramas de arquitetura |
 | `diagrams/bpmn/` | Fluxos do processo: internação, transferência, alta e limpeza |
 
