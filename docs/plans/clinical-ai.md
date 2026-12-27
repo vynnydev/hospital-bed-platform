@@ -78,6 +78,8 @@ Construir **A, depois B e então C**, com uma única condição de baixo risco e
 6. O médico aceita, muda ou rejeita, com motivo, e assina.
 7. O registro guarda a sugestão, a decisão, a versão do protocolo e a do modelo.
 
+![Fluxo do estudo, da autorização do paciente à assinatura do médico](../diagrams/bpmn/clinical-ai-review.png)
+
 ### Travas
 
 - Faltou um dado obrigatório ou o caso está fora do protocolo: **o sistema não sugere**.

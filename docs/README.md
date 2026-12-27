@@ -10,6 +10,6 @@
 | `prototypes/` | Telas para aprovar antes de programar, com dados simulados. Abrem direto no navegador |
 | `images/` | Imagens dos protótipos usadas no README |
 | `diagrams/architecture/` | Diagramas de arquitetura |
-| `diagrams/bpmn/` | Fluxos do processo: internação, transferência, alta e limpeza |
+| `diagrams/bpmn/` | Fluxos: ciclo do leito, problemas, transferência, alta com pendências, vaga entre hospitais, fila do SUS e estudo de IA clínica |
 
 Cada diagrama tem dois arquivos com o mesmo nome: `.drawio` (editável) e `.png` (exportado).

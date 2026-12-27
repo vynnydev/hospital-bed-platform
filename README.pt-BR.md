@@ -121,6 +121,7 @@ Uma visão do futuro: cada sala abre um módulo, como exames, receita, WhatsApp 
 
 - A reserva é opcional, e um leito também pode ficar `bloqueado`, por exemplo para manutenção.
 - Outros fluxos: [problemas](docs/diagrams/bpmn/bed-cycle-problems.png) e [transferência](docs/diagrams/bpmn/bed-transfer.png).
+- Fluxos planejados: [alta com pendências](docs/diagrams/bpmn/planned-discharge.png), [vaga entre hospitais](docs/diagrams/bpmn/inter-hospital-request.png), [vaga da fila do SUS](docs/diagrams/bpmn/sus-queue-offer.png) e [estudo de IA clínica](docs/diagrams/bpmn/clinical-ai-review.png).
 - Todas as regras estão em [bed-states.md](docs/domain/bed-states.md).
 
 **Meta principal da fase 1:** 50 pedidos simultâneos pelo mesmo leito devem resultar em exatamente uma internação, com prova por teste.
@@ -132,7 +133,7 @@ O que funciona hoje:
 ![Arquitetura de hoje: a web fala GraphQL com o gateway, que fala REST com o serviço de leitos, que usa o PostgreSQL](docs/diagrams/architecture/current-services.png)
 
 - **A web só conhece o gateway.** O gateway junta e traduz dados. Não tem banco nem regra de negócio.
-- **Leitos, internações e transferências ficam em um só serviço**, porque mudam na mesma transação. É isso que vai impedir dois pacientes no mesmo leito.
+- **Leitos, internações, transferências e limpeza ficam em um só serviço**, porque mudam na mesma transação. É isso que vai impedir dois pacientes no mesmo leito.
 - **Um serviço novo só nasce com uma funcionalidade real e dados próprios.**
 
 O que está planejado (linha cheia já existe, linha tracejada é futuro):

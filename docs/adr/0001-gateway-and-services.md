@@ -1,6 +1,6 @@
 # 0001. Gateway e serviços separados por transação
 
-- **Situação:** aceita em 26/12/2026
+- **Situação:** aceita em 26/12/2026, revista em 27/12/2026
 - **Substitui:** a escolha inicial de um monólito modular
 - **Complementada por:** [0002](0002-graphql-gateway.md), que define a tecnologia do gateway
 
@@ -12,18 +12,22 @@ A plataforma terá leitos, internações, transferências, limpeza, auditoria e,
 
 1. A web fala só com o **gateway**.
 2. O gateway encaminha cada rota ao serviço dono dela. Não tem regra de negócio nem banco.
-3. **O que muda na mesma transação fica no mesmo serviço.** Leitos, internações e transferências ficam no `bed-service`.
+3. **O que muda na mesma transação fica no mesmo serviço.** Leitos, internações, transferências, limpeza e histórico do leito ficam no `bed-service`.
 4. Um serviço novo nasce junto com a primeira funcionalidade dele, com dados próprios.
 
 | Serviço | Dados | Quando |
 |---|---|---|
 | `gateway` | Nenhum | Agora |
-| `bed-service` | Leitos, internações e transferências | Agora |
-| `housekeeping-service` | Tarefas de limpeza | Em `feat/discharge-and-cleaning` |
-| `audit-service` | Histórico, só com inclusão | Quando houver eventos para guardar |
-| `notification-service` e `analytics-service` | Avisos; indicadores | Fase 2 |
+| `bed-service` | Leitos, internações, transferências, limpeza e histórico do leito | Agora |
+| `notification-service` e `analytics-service` | Avisos e WhatsApp; indicadores e previsão | Fases 2 e 3 |
+| `audit-service` | Histórico reunido, só com inclusão | Quando mais de um serviço tiver histórico para guardar |
+| `network-service` | Unidades, dados abertos e pedidos de vaga entre hospitais | Fase 2b |
 | `assistant-service` | Nenhum: consulta os outros, só leitura | Fase 3 |
-| `ambulance-service`, `staffing-service` e `inventory-service` | Rotas; escala; equipamentos | Fase 5, um por vez |
+| `queue-service` | Filas do SUS | Fase 5 |
+| `care-service` | Consultas, exames, receitas e telemedicina | Fase 5 |
+| `inventory-service` e `billing-service` | Farmácia e estoque; financeiro | Fase 5, um por vez |
+| `ambulance-service` e `staffing-service` | Rotas; escala | Fase 5, só ideias |
+| `clinical-ai-service` | Protocolos e decisões do estudo, sem acesso ao banco dos leitos | Estudo, depois da fase 1 |
 
 Desenho: [services.png](../diagrams/architecture/services.png).
 
@@ -39,10 +43,19 @@ Desenho: [services.png](../diagrams/architecture/services.png).
 
 - **Ganho:** um só endereço para a web, falhas tratadas em um lugar e serviços que evoluem separados.
 - **Custo:** mais processos na máquina, uma chamada de rede a mais e erros novos, como serviço fora do ar.
-- Criar a tarefa de limpeza e gravar a auditoria deixam de ser escritas diretas. O `bed-service` grava um **evento na mesma transação** da mudança do leito, e os outros serviços o recebem depois. Se o evento não puder ser gravado, a mudança não acontece.
+- A tarefa de limpeza e o histórico são gravados **na mesma transação** da mudança do leito. Se um deles falhar, a mudança não acontece.
+- Quando houver outro serviço interessado, como o de avisos, o `bed-service` grava também um **evento nessa transação**, e o outro serviço o recebe depois.
 - O gateway não repete chamadas sozinho: repetir uma escrita poderia internar duas vezes.
-- Entre serviços, a limpeza e a auditoria vão receber eventos. O estado do leito pode levar um instante para chegar a eles.
+- Avisos e indicadores vão receber eventos. O estado do leito pode levar um instante para chegar a eles.
 - O gateway ainda não confere quem é o usuário. Isso entra com o login, na fase 2.
+
+## Revisão de 27/12/2026: a limpeza fica no `bed-service`
+
+- **Antes:** a limpeza nasceria como `housekeeping-service`, e o histórico, como `audit-service`.
+- **Problema:** cada passo da limpeza também muda o estado do leito. Em dois serviços, um leito poderia ficar "em limpeza" sem tarefa, ou com a tarefa concluída e o leito parado. O histórico tem o mesmo problema: sem ele, a mudança do leito não pode acontecer.
+- **Agora:** os dois são módulos do `bed-service`.
+- **O que perdemos:** a limpeza não pode ser publicada nem crescer sozinha, e o estudo de eventos entre serviços fica para a fase 2, com os avisos.
+- **Quando separar a limpeza:** se ela passar a cuidar de tarefas sem relação com leitos, como áreas comuns e escala da equipe.
 
 ## Quando rever
 

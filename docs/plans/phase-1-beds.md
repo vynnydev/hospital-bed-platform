@@ -31,7 +31,7 @@ A branch `docs/phase-0-discovery` termina quando houver:
 
 - [x] Glossário revisado
 - [x] Estados e regras do leito revisados
-- [ ] BPMN do caminho normal e dos problemas
+- [x] BPMN do caminho normal e dos problemas
 - [x] Decisões do projeto para o que varia por hospital
 - [ ] ADRs da seção 5
 - [ ] Diagrama de arquitetura e tokens de cor
@@ -49,7 +49,7 @@ A branch `docs/phase-0-discovery` termina quando houver:
 | Local | PostgreSQL em container; API e web direto no terminal |
 | CI | GitHub Actions: lint, tipos, testes e build |
 
-### Módulos da API
+### Módulos do `bed-service`
 
 | Módulo | Responsabilidade |
 |---|---|
@@ -77,12 +77,13 @@ A trava organiza a disputa; o índice é a garantia final, mesmo que o código t
 |---|---|
 | [0001](../adr/0001-gateway-and-services.md) | Gateway e serviços separados por transação (aceita) |
 | [0002](../adr/0002-graphql-gateway.md) | Gateway em TypeScript com GraphQL (aceita) |
-| 0003 | React com Vite em vez de Next.js |
-| 0004 | Ocupação única garantida pelo banco |
-| 0005 | Clean Architecture com teste que protege o domínio |
-| 0006 | Auditoria com usuários fictícios antes do login |
-| 0007 | Mapa 2D montado a partir do cadastro; 3D como experimento |
-| 0008 | PostgreSQL como banco principal |
+| [0003](../adr/0003-delivery-pipeline.md) | Esteira de entrega (aceita) |
+| 0004 | React com Vite em vez de Next.js |
+| 0005 | Ocupação única garantida pelo banco |
+| 0006 | Clean Architecture com teste que protege o domínio |
+| 0007 | Auditoria com usuários fictícios antes do login |
+| 0008 | Mapa 2D montado a partir do cadastro; 3D como experimento |
+| 0009 | PostgreSQL como banco principal |
 
 ## 6. Branches
 
