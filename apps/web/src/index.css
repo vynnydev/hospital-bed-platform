@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@fontsource/marcellus/latin-400.css";
+
+/* First design tokens. The full set comes with the bed map prototype. */
+@theme {
+  --color-band-from: #2e5489; /* blue */
+  --color-band-to: #11cc99; /* green */
+  --color-brand-from: #ffffff;
+  --color-brand-to: #9ff5de;
+  --font-brand: "Marcellus", serif;
+  --color-page: var(--color-black);
+  --color-surface: #2b3950; /* slate */
+  --color-content: var(--color-slate-50);
+}
