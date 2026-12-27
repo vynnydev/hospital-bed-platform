@@ -55,6 +55,16 @@ Dark is the default, and one click changes to the light theme. The choice is kep
 
 ![The same bed map in the light theme](docs/images/bed-map-light.png)
 
+### Floor and room in 3D
+
+A switch changes between the floor plan and 3D. The plan is the fastest to read, and 3D helps people find their way. Both show the same beds.
+
+![The floor in 3D, seen from the front: areas, corridors and beds with the state of each bed](docs/images/ward-3d.png)
+
+A room number opens the inside of the room, with the objects registered in it. The registry is simulated.
+
+![Inside a room in 3D, next to the list of objects](docs/images/room-3d.png)
+
 ### Bed details
 
 The current state, the actions each role can take and the history of who did what.
@@ -66,6 +76,36 @@ The current state, the actions each role can take and the history of who did wha
 The stage furthest over its goal comes first, from discharge to a free bed.
 
 ![Dashboard prototype: time spent in each stage and beds over the goal](docs/images/dashboard.png)
+
+### Sign-in and guide
+
+The sign-in is simulated: pick a demo account and use any password. On first use, a guide introduces the screen.
+
+![Sign-in page with the banner on the left and the form on the right](docs/images/login.png)
+
+### Public health queues
+
+When someone cannot attend, the slot is offered to the next person and the screen explains why. Citizens can follow their own position. The problems and sources (Brazilian public health system, SUS) are in [public-health.md](docs/plans/public-health.md) (in Portuguese).
+
+![The line in 3D, the slots of the week and the explained order](docs/images/queue.png)
+
+### City and AIDA
+
+The city shows the hospitals and clinics of the network, with search and sector settings. The trip takes the camera from one sector to the next.
+
+![The city in 3D, with each unit in the colour of its situation](docs/images/city.png)
+
+![The trip through the sectors, stopped at the ICU](docs/images/trip.png)
+
+AIDA opens from the sphere in the corner. In the prototype it answers by rules, with no AI behind it. Every planned screen is listed in [screens.md](docs/plans/screens.md) (in Portuguese).
+
+![The AIDA window, with suggestions and a text field](docs/images/aida.png)
+
+### Clinic
+
+A look at the future: each room opens a module, such as exams, prescriptions, WhatsApp and finance. Everything is simulated, and a doctor signs whatever concerns health. The order is in [clinic-vision.md](docs/plans/clinic-vision.md) (in Portuguese).
+
+![The clinic in 3D, with one room for each module](docs/images/clinic-3d.png)
 
 ## Bed cycle
 

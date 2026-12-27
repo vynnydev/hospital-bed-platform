@@ -55,6 +55,16 @@ O modo escuro é o padrão, e um clique muda para o claro. A escolha fica guarda
 
 ![O mesmo mapa de leitos no modo claro](docs/images/bed-map-light.png)
 
+### Andar e quarto em 3D
+
+Um botão alterna entre a planta e o 3D. A planta é a leitura mais rápida, e o 3D ajuda a se localizar. Os dois mostram os mesmos leitos.
+
+![O andar em 3D, visto de frente: setores, corredores e camas com o estado de cada leito](docs/images/ward-3d.png)
+
+O número do quarto abre o quarto por dentro, com os objetos cadastrados nele. O cadastro é simulado.
+
+![Quarto por dentro em 3D, ao lado da lista de objetos](docs/images/room-3d.png)
+
 ### Ficha do leito
 
 O estado atual, as ações de cada perfil e o histórico de quem fez o quê.
@@ -66,6 +76,36 @@ O estado atual, as ações de cada perfil e o histórico de quem fez o quê.
 A etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
 
 ![Protótipo do painel: tempo em cada etapa e leitos acima da meta](docs/images/dashboard.png)
+
+### Entrada e instruções
+
+O login é simulado: escolha uma conta de demonstração e use qualquer senha. No primeiro uso, um instrutor apresenta a tela.
+
+![Login com o banner à esquerda e o formulário à direita](docs/images/login.png)
+
+### Filas do SUS
+
+Quando alguém não pode ir, a vaga é oferecida à próxima pessoa, e a tela explica o motivo. O cidadão acompanha a posição dele. Problemas e fontes estão em [public-health.md](docs/plans/public-health.md).
+
+![Fila em 3D, vagas da semana e ordem explicada](docs/images/queue.png)
+
+### Cidade e AIDA
+
+A cidade mostra os hospitais e as clínicas da rede, com busca e configuração de setores. A viagem leva a câmera de um setor a outro.
+
+![Cidade em 3D, com as unidades coloridas pela situação](docs/images/city.png)
+
+![Viagem pelos setores, parada na UTI](docs/images/trip.png)
+
+A AIDA abre pela esfera no canto da tela. No protótipo ela responde por regras, sem IA ligada. Todas as telas planejadas estão em [screens.md](docs/plans/screens.md).
+
+![Janela da AIDA, com sugestões e campo de texto](docs/images/aida.png)
+
+### Clínica
+
+Uma visão do futuro: cada sala abre um módulo, como exames, receita, WhatsApp e financeiro. Tudo é simulado, e o médico assina o que é de saúde. A ordem está em [clinic-vision.md](docs/plans/clinic-vision.md).
+
+![Clínica em 3D, com uma sala para cada módulo](docs/images/clinic-3d.png)
 
 ## Ciclo do leito
 
