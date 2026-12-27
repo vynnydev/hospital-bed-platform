@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: painel</title>
+<style>
+  /* Throwaway prototype: approves the screen, is not the product code. */
+  :root {
+    --band-from: #2e5489; --band-to: #11cc99; --on-band: #14304fb8;
+    --page: #000; --surface: #2b3950; --floor: #141d2b; --wall: #52657f;
+    --text: #f8fafc; --muted: #b6c4d6; --accent: #22d3ee;
+    --available: #34d399; --reserved: #c4b5fd; --occupied: #7ea6d9;
+    --awaiting_cleaning: #fbbf24; --cleaning: #22d3ee;
+    --awaiting_release: #bef264; --blocked: #fb7185;
+    --within: #7f9cc4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+    font: 1rem/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+
+  header { background: linear-gradient(to right, var(--band-from), var(--band-to)); padding: 24px 0 92px; }
+  /* Brand: Marcellus, SIL Open Font License. */
+  @font-face { font-family: Marcellus; src: url(data:font/woff2;base64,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) format("woff2"); }
+  .brand { display: flex; align-items: center; gap: 10px; font: 1.625rem/1.2 Marcellus, serif; }
+  .brand svg { width: 34px; height: 34px; flex: none; fill: none; stroke: #9ff5de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .brand span { background: linear-gradient(to right, #fff, #9ff5de); background-clip: text; color: transparent; }
+  .simulated { background: var(--on-band); border-radius: 4px; padding: 2px 10px; font-size: .875rem; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 28px 0 4px; letter-spacing: -.01em; }
+  header p { margin: 0; }
+  .places { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 24px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  legend { float: left; margin-right: 6px; }
+  .choice { background: var(--on-band); border: 1px solid #ffffff80; border-radius: 20px; padding: 6px 14px; min-height: 40px; }
+  .choice[aria-pressed=true] { background: var(--text); color: #12324d; border-color: var(--text); font-weight: 600; }
+
+  .icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: var(--c, currentColor); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card { background: var(--surface); border-radius: 10px; padding: 24px; }
+  .flow { margin-top: -60px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px; }
+  h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; }
+  .flow h2 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.01em; }
+  .sub { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+  .sub strong { color: var(--text); }
+
+  /* The stages in the order they happen: each bar starts where the previous one ended. */
+  .stages { margin-top: 20px; }
+  .stage, .axis { display: grid; grid-template-columns: 230px minmax(0, 1fr) 210px; gap: 0 20px; align-items: center; width: 100%; }
+  .stage { background: transparent; border: 0; border-top: 1px solid var(--wall); padding: 14px 12px; text-align: left; }
+  .stage.worst { background: #3a4d69; } .stage.worst .name { font-weight: 700; } .stage.worst .value span { color: var(--text); }
+  .stage:hover { background: #34455f; }
+  .stage:focus-visible { outline-offset: -3px; }
+  .stage[aria-pressed=true] { background: #40546f; box-shadow: inset 4px 0 var(--accent); }
+  .name { display: flex; align-items: center; gap: 8px; }
+  .track { position: relative; height: 22px; }
+  .bar { position: absolute; top: 0; bottom: 0; background: var(--within); }
+  .bar.over { background: var(--text); }
+  .bar.end { border-radius: 0 4px 4px 0; }
+  .value b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .value span { display: block; font-size: .875rem; color: var(--muted); }
+  .stage[aria-pressed=true] .value span { color: var(--text); }
+  .axis { padding: 6px 12px 0; border-top: 1px solid var(--wall); color: var(--muted); font-size: .875rem; }
+  .ticks { grid-column: 2; position: relative; height: 1.5em; }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .ticks span:first-child { transform: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; padding: 0 12px; font-size: .875rem; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .key { width: 14px; height: 14px; border-radius: 3px; background: var(--c); flex: none; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; margin: 20px 0; align-items: start; }
+  .stopped { list-style: none; margin: 16px 0 0; padding: 0; }
+  .stopped li { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--wall); align-items: center; }
+  .stopped a { font-weight: 700; font-size: 1.125rem; }
+  .stopped small { display: block; font-size: .875rem; color: var(--muted); }
+  .late { text-align: right; font-variant-numeric: tabular-nums; }
+  .clear { background: transparent; border: 1px solid #ffffff80; border-radius: 20px; padding: 6px 14px; min-height: 40px; }
+  .vacate { margin: 16px 0 0; }
+  .vacate div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--wall); }
+  .vacate dt { color: var(--text); font-size: 1rem; } .vacate dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .areas { margin-bottom: 48px; }
+  .area { display: grid; grid-template-columns: 230px minmax(0, 1fr) 210px; gap: 4px 20px; padding: 12px; border-top: 1px solid var(--wall); align-items: center; }
+  .area:first-child { margin-top: 16px; }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell { width: 22px; height: 22px; border-radius: 4px; background: var(--c); }
+  @media (max-width: 860px) {
+    .two { grid-template-columns: 1fr; }
+    .card { padding: 20px 16px; }
+    .stage, .area { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .stage { padding: 12px 8px; } .area { padding: 12px 0; }
+    .track, .cells { grid-column: 1 / -1; grid-row: 2; }
+    .stage .name { font-size: .9375rem; gap: 6px; } .stage .value span { font-size: .8125rem; }
+    .value { text-align: right; }
+    .axis { grid-template-columns: 1fr; padding: 6px 8px 0; } .ticks { grid-column: 1; }
+    .legend { padding: 0; }
+    .stopped li { grid-template-columns: 76px minmax(0, 1fr); } .late { grid-column: 2; text-align: left; }
+  }
+  /* Menu: a translucent capsule. The round arrow widens it to show more pages. */
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid #ffffff33; }
+  .top .simulated { justify-self: end; }
+  .menu { display: flex; align-items: center; gap: 8px; }
+  .pages { display: flex; align-items: center; padding: 4px; border-radius: 24px; background: var(--on-band); }
+  .more { display: flex; max-width: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: max-width .3s ease, opacity .2s ease, visibility .3s; }
+  .menu.open .more { max-width: 460px; opacity: 1; visibility: visible; }
+  .page { border: 0; background: transparent; color: inherit; text-decoration: none; white-space: nowrap; padding: 8px 14px; border-radius: 20px; font-size: .9375rem; line-height: 1.5; }
+  .page:hover { background: #0b1f35; }
+  .page:focus-visible, .toggle:focus-visible { outline-color: #fff; outline-offset: -3px; }
+  .page[aria-current] { background: var(--text); color: #12446b; font-weight: 600; }
+  .page[aria-current]:focus-visible { outline-color: #12446b; }
+  .toggle { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--on-band); padding: 0; }
+  .toggle:hover { background: #0b1f35; }
+  .toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s ease; }
+  .menu.open .toggle svg { transform: rotate(180deg); }
+  .notice { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .9375rem; }
+  .notice:empty { display: none; }
+  @media (max-width: 1240px) {
+    .top { grid-template-columns: 1fr auto; }
+    .menu { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  }
+  @media (max-width: 860px) {
+    .menu { justify-self: stretch; align-items: flex-start; }
+    .pages { flex: 1; flex-wrap: wrap; }
+    .page { padding: 8px 12px; }
+    .menu:not(.open) .page:not([aria-current]) { display: none; }
+    .menu.open .more { display: contents; }
+    .toggle svg { transform: rotate(90deg); }
+    .menu.open .toggle svg { transform: rotate(-90deg); }
+  }
+  /* Narrow screens: the green goes to the bottom, away from the text. */
+  @media (max-width: 1240px) { header { background: linear-gradient(to bottom, var(--band-from) 68%, var(--band-to)); } }
+  @media (prefers-reduced-motion: reduce) { .more, .toggle svg { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.9 6.1a14 14 0 1 0 0 19.8"/><path d="M9 11v10M9 18h15v3M24 18v-1a3 3 0 0 0-3-3h-7v4"/></svg><span>CogniHealth</span></span>
+      <nav class="menu" id="menu" aria-label="Páginas">
+        <div class="pages">
+          <a class="page" href="bed-map.html">Mapa</a>
+          <a class="page" href="dashboard.html" aria-current="page">Painel</a>
+          <button type="button" class="page">Limpeza</button>
+          <button type="button" class="page">Transferências</button>
+          <div class="more" id="more">
+            <button type="button" class="page">Histórico</button>
+            <button type="button" class="page">Cadastro</button>
+            <button type="button" class="page">AIDA</button>
+            <a class="page" href="hospitals.html">Hospitais</a>
+          </div>
+        </div>
+        <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="more" aria-label="Mais páginas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </nav>
+      <span class="simulated">Dados simulados</span>
+      <p class="notice" id="notice" role="status"></p>
+    </div>
+    <h1>Painel</h1>
+    <p>Hospital Modelo, uma unidade fictícia</p>
+    <div class="places"><fieldset id="areas"><legend>Área</legend></fieldset></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card flow" aria-labelledby="headline">
+    <div class="head">
+      <div role="status"><h2 id="headline"></h2><p class="sub" id="summary"></p></div>
+      <fieldset id="periods"><legend>Período</legend></fieldset>
+    </div>
+    <div class="stages" id="stages" role="group" aria-label="Etapas, da alta ao leito livre"></div>
+    <div class="legend">
+      <span><i class="key" style="--c:var(--within)"></i>Até a meta</span>
+      <span><i class="key" style="--c:var(--text)"></i>Acima da meta</span>
+      <span>Metas de exemplo, a definir com o hospital</span>
+    </div>
+  </section>
+  <div class="two">
+    <section class="card" aria-labelledby="stopped-title">
+      <div class="head"><h2 id="stopped-title"></h2><button type="button" class="clear" id="clear">Ver todas as etapas</button></div>
+      <ul class="stopped" id="stopped"></ul>
+    </section>
+    <section class="card" aria-labelledby="vacate-title">
+      <h2 id="vacate-title"></h2>
+      <dl class="vacate" id="vacate"></dl>
+    </section>
+  </div>
+  <section class="card areas" aria-labelledby="areas-title">
+    <h2 id="areas-title">Leitos por área, agora</h2>
+    <div id="occupancy"></div>
+    <div class="legend" id="states"></div>
+  </section>
+</main>
+<script>
+const STATES = {
+  available: { label: "Livre", plural: "livres", icon: '<path d="M5 13l4 4L19 7"/>', next: ["Gestor de leitos", "Internar ou reservar"] },
+  reserved: { label: "Reservado", plural: "reservados", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', next: ["Gestor de leitos", "Internar o paciente ou cancelar a reserva"] },
+  occupied: { label: "Ocupado", plural: "ocupados", icon: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8"/>', next: ["Enfermagem", "Confirmar a saída, quando o paciente deixar o leito"] },
+  awaiting_cleaning: { label: "Aguardando limpeza", short: "Aguarda limpeza", plural: "aguardando limpeza", icon: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>', next: ["Limpeza", "Iniciar a limpeza"] },
+  cleaning: { label: "Em limpeza", plural: "em limpeza", icon: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>', next: ["Limpeza", "Concluir a limpeza"] },
+  awaiting_release: { label: "Aguardando liberação", short: "Aguarda liberação", plural: "aguardando liberação", icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6M9 13l2 2 4-4"/>', next: ["Enfermagem", "Conferir e liberar, ou reprovar a limpeza"] },
+  blocked: { label: "Bloqueado", plural: "bloqueados", icon: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', next: ["Gestor de leitos", "Desbloquear quando o motivo acabar"] },
+};
+const CODE = { L: "available", R: "reserved", O: "occupied", H: "occupied", D: "occupied", A: "awaiting_cleaning", C: "cleaning", F: "awaiting_release", B: "blocked", I: "blocked" };
+
+/* One string per room, one letter per bed. The order is the position in the corridor.
+   H = discharge expected today, D = discharge ordered, I = blocked by isolation. */
+const FLOORS = [
+  { id: 1, name: "1º", areas: [
+    { name: "Observação", left: { 101: "OL", 103: "OO", 105: "AL" }, right: { 102: "HO", 104: "LC", 106: "OO" } } ] },
+  { id: 2, name: "2º", areas: [
+    { name: "UTI", left: { 201: "O", 203: "O", 205: "L", 207: "D", 209: "O" }, right: { 202: "O", 204: "B", 206: "R", 208: "O", 210: "C" } },
+    { name: "Enfermaria clínica", left: { 211: "OH", 213: "LO", 215: "OI", 217: "AO" }, right: { 212: "OO", 214: "FL", 216: "RO", 218: "DO" } } ] },
+  { id: 3, name: "3º", areas: [
+    { name: "Enfermaria cirúrgica", left: { 301: "OO", 303: "HO", 305: "LL", 307: "OA" }, right: { 302: "RO", 304: "OO", 306: "CO", 308: "BB" } },
+    { name: "Pediatria", left: { 311: "OL", 313: "LO", 315: "OO" }, right: { 312: "LL", 314: "OF", 316: "HO" } } ] },
+];
+function bedsOf(area) {
+  return ["left", "right"].flatMap((side) => Object.entries(area[side]).flatMap(([room, codes]) =>
+    [...codes].map((code, i) => ({ id: codes.length > 1 ? `${room}-${"AB"[i]}` : room, letter: codes.length > 1 ? "AB"[i] : "Único",
+      room, side, code, area: area.name, state: CODE[code] }))));
+}
+
+/* Stages between the discharge order and the free bed. Goals are examples, in minutes. */
+const STAGES = [
+  { id: "departure", state: "occupied", label: "Saída do paciente", goal: 60, headline: "O maior atraso é na saída do paciente" },
+  { id: "awaiting_cleaning", state: "awaiting_cleaning", label: "Aguardando limpeza", goal: 20, headline: "O maior atraso é na espera pela limpeza" },
+  { id: "cleaning", state: "cleaning", label: "Em limpeza", goal: 40, headline: "O maior atraso é na limpeza" },
+  { id: "awaiting_release", state: "awaiting_release", label: "Aguardando liberação", goal: 15, headline: "O maior atraso é na espera pela liberação" },
+];
+const AREAS = FLOORS.flatMap((f) => f.areas);
+const BEDS = AREAS.flatMap(bedsOf);
+
+/* Simulated departures of the last 60 days. The seed is fixed: every visit shows the same data. */
+const TYPICAL = { "Observação": [50, 18, 32, 25], "UTI": [95, 15, 55, 20], "Enfermaria clínica": [70, 30, 38, 52], "Enfermaria cirúrgica": [66, 46, 40, 34], "Pediatria": [58, 22, 36, 44] };
+const DEPARTURES = (() => {
+  let seed = 20261226;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const list = [];
+  for (let day = 0; day < 60; day++) for (const area of AREAS) {
+    const n = Math.floor(bedsOf(area).length * 0.2 + random());
+    for (let i = 0; i < n; i++) list.push({ day, area: area.name, minutes: TYPICAL[area.name].map((m) => m * (1 + day * 0.004) * (0.6 + 0.8 * random())) });
+  }
+  return list;
+})();
+
+/* Same rule as the map for "time in this state". The two ordered discharges have their own times. */
+const ORDERED = { "207": 95, "218-A": 40 };
+const waiting = BEDS.flatMap((bed) => {
+  const stage = STAGES.find((s) => s.id === (bed.code === "D" ? "departure" : bed.state));
+  if (!stage) return [];
+  const minutes = ORDERED[bed.id] ?? (parseInt(bed.room) + (bed.letter === "B" ? 3 : 0)) % 5 * 10 + 10;
+  return [{ bed, stage, minutes, late: minutes - stage.goal }];
+});
+
+const view = { area: null, days: 7, stage: null };
+const $ = (id) => document.getElementById(id);
+const icon = (s) => `<svg class="icon" style="--c:var(--${s})" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
+/* Non-breaking spaces keep "2 h 50 min" on one line. */
+const time = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`).replaceAll(" ", "\u00a0");
+const inArea = (x) => !view.area || x.area === view.area;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function averages(from, to) {
+  const list = DEPARTURES.filter((d) => inArea(d) && d.day >= from && d.day < to);
+  const minutes = STAGES.map((_, i) => Math.round(list.reduce((sum, d) => sum + d.minutes[i], 0) / list.length));
+  return { n: list.length, minutes, total: minutes.reduce((a, b) => a + b, 0) };
+}
+
+function choices(id, items, current, pick) {
+  const box = $(id);
+  box.querySelectorAll("button").forEach((b) => b.remove());
+  for (const [value, label] of items) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice"; b.textContent = label;
+    b.setAttribute("aria-pressed", value === current);
+    b.onclick = () => { pick(value); render(); [...box.querySelectorAll("button")].find((x) => x.textContent === label).focus(); };
+    box.append(b);
+  }
+}
+
+function renderFlow() {
+  const now = averages(0, view.days), before = averages(view.days, view.days * 2);
+  const late = now.minutes.map((m, i) => m - STAGES[i].goal);
+  const worst = late.indexOf(Math.max(...late));
+  $("headline").textContent = late[worst] > 0 ? STAGES[worst].headline : "Nenhuma etapa passou da meta";
+  const change = now.total - before.total;
+  $("summary").innerHTML = (late[worst] > 0 ? `São <strong>${time(now.minutes[worst])}</strong> em média nesta etapa, ${time(late[worst])} acima da meta. ` : "")
+    + `Da alta ao leito livre: <strong>${time(now.total)}</strong>, ${change === 0 ? "igual ao" : `${time(Math.abs(change))} a ${change < 0 ? "menos" : "mais"} que no`} período anterior. Média de ${plural(now.n, "saída", "saídas")}.`;
+  const max = Math.max(now.total, 180), pct = (m) => `${m / max * 100}%`;
+  let start = 0;
+  $("stages").innerHTML = STAGES.map((s, i) => {
+    const m = now.minutes[i], within = Math.min(m, s.goal), from = start;
+    start += m;
+    const note = late[i] > 0 ? `meta de ${s.goal} min, passou ${late[i]}` : `dentro da meta de ${s.goal} min`;
+    return `<button type="button" class="stage ${i === worst && late[i] > 0 ? "worst" : ""}" data-stage="${s.id}" aria-pressed="${view.stage === s.id}">
+      <span class="name">${icon(s.state)}${s.label}</span>
+      <span class="track"><i class="bar ${late[i] > 0 ? "" : "end"}" style="left:${pct(from)};width:${pct(within)}"></i>${late[i] > 0 ? `<i class="bar over end" style="left:calc(${pct(from + within)} + 2px);width:calc(${pct(late[i])} - 2px)"></i>` : ""}</span>
+      <span class="value"><b>${time(m)}</b><span>${note}</span></span></button>`;
+  }).join("") + `<div class="axis" aria-hidden="true"><div class="ticks">${Array.from({ length: Math.floor(max / 60) + 1 }, (_, h) => `<span style="left:${pct(h * 60)}">${h ? `${h} h` : "Alta dada"}</span>`).join("")}</div></div>`;
+  $("stages").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    view.stage = view.stage === b.dataset.stage ? null : b.dataset.stage;
+    render();
+    $("stages").querySelector(`[data-stage="${b.dataset.stage}"]`).focus();
+  });
+}
+
+function renderStopped() {
+  const stage = STAGES.find((s) => s.id === view.stage);
+  const here = waiting.filter((w) => inArea(w.bed) && (!stage || w.stage === stage));
+  const list = here.filter((w) => w.late > 0).sort((a, b) => b.late - a.late);
+  $("stopped-title").textContent = `Acima da meta agora${stage ? `, ${stage.label.toLowerCase()}` : ""}`;
+  $("clear").hidden = !stage;
+  $("stopped").innerHTML = list.map((w) => `<li><a href="bed-map.html#${w.bed.id}" aria-label="Leito ${w.bed.id}, ver no mapa">${w.bed.id}</a>
+    <span><span class="name">${icon(w.stage.state)}${w.stage.label}</span><small>${w.bed.area}</small></span>
+    <span class="late">há ${time(w.minutes)}<small>${time(w.late)} além da meta</small></span></li>`).join("")
+    || `<li style="display:block">${here.length ? `${plural(here.length, "leito está", "leitos estão")} nesta situação, dentro da meta.` : "Nenhum leito nesta situação."}</li>`;
+}
+
+function renderVacate() {
+  const beds = BEDS.filter(inArea), count = (test) => beds.filter(test).length;
+  const ordered = count((b) => b.code === "D"), expected = count((b) => b.code === "H");
+  $("vacate-title").textContent = ordered + expected ? `${plural(ordered + expected, "leito pode", "leitos podem")} vagar hoje` : "Nenhuma alta para hoje";
+  $("vacate").innerHTML = [["Alta dada, aguardando a saída", ordered], ["Alta prevista para hoje", expected], ["Livres agora", count((b) => b.state === "available")]]
+    .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+}
+
+function renderAreas() {
+  const order = Object.keys(STATES);
+  $("occupancy").innerHTML = AREAS.filter((a) => !view.area || a.name === view.area).map((a) => {
+    const beds = bedsOf(a).sort((x, y) => order.indexOf(x.state) - order.indexOf(y.state));
+    const n = (s) => beds.filter((b) => b.state === s).length;
+    return `<div class="area"><span>${a.name}</span><span class="cells" aria-hidden="true">${beds.map((b) => `<i class="cell" title="Leito ${b.id}: ${STATES[b.state].label.toLowerCase()}" style="--c:var(--${b.state})"></i>`).join("")}</span>
+      <span class="value"><b>${plural(n("available"), "livre", "livres")}</b><span>${n("occupied")} de ${beds.length} ocupados</span></span></div>`;
+  }).join("");
+  const beds = BEDS.filter(inArea);
+  $("states").innerHTML = order.map((s) => `<span><i class="key" style="--c:var(--${s})"></i>${STATES[s].label}: ${beds.filter((b) => b.state === s).length}</span>`).join("");
+}
+
+$("clear").onclick = () => { const id = view.stage; view.stage = null; render(); $("stages").querySelector(`[data-stage="${id}"]`).focus(); };
+function render() {
+  choices("areas", [[null, "Todas"], ...AREAS.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; });
+  choices("periods", [[7, "7 dias"], [30, "30 dias"]], view.days, (v) => { view.days = v; });
+  renderFlow(); renderStopped(); renderVacate(); renderAreas();
+}
+render();
+</script>
+<script>
+/* Menu, the same in every prototype page. */
+(() => {
+  const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
+  const open = (value) => {
+    menu.classList.toggle("open", value);
+    toggle.setAttribute("aria-expanded", value);
+    toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas");
+  };
+  toggle.onclick = () => open(!menu.classList.contains("open"));
+  menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { open(false); toggle.focus(); } };
+  menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => {
+    document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`;
+  });
+})();
+</script>
+</body>
+</html>
