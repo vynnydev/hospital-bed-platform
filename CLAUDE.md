@@ -16,6 +16,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 - `apps/web`: regras e acesso à API fora dos componentes. O nome do produto fica só em `src/config/product.ts`.
 - Interface só na fronteira externa ou com mais de uma implementação. Camada que só repassa dados é removida.
 - Código, arquivos e commits em inglês. Tela e documentação em português.
+- `README.md` (inglês) e `README.pt-BR.md` mudam juntos.
 - Dependência nova precisa de motivo na tabela de `docs/runbooks/run-locally.md`.
 
 ## Limites

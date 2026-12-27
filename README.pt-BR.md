@@ -1,0 +1,166 @@
+# Hospital Bed Platform
+
+[English](README.md) | **Português**
+
+![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-0F172A?logo=tailwindcss&logoColor=white)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-2B5F2B?logo=nodedotjs&logoColor=white)
+![GraphQL Yoga 6](https://img.shields.io/badge/GraphQL-Yoga_6-B0107F?logo=graphql&logoColor=white)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-00796B?logo=fastapi&logoColor=white)
+![SQLAlchemy 2](https://img.shields.io/badge/SQLAlchemy-2-9A1B1E?logo=sqlalchemy&logoColor=white)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
+
+[![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+
+## Índice
+
+- [Visão geral](#visão-geral)
+- [Telas](#telas)
+- [Ciclo do leito](#ciclo-do-leito)
+- [Arquitetura](#arquitetura)
+- [Como rodar](#como-rodar)
+- [Testes](#testes)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Próximas fases](#próximas-fases)
+- [Limites](#limites)
+- [Licença](#licença)
+
+## Visão geral
+
+Gestão de leitos hospitalares: quais leitos estão livres, quais estão parados e quem precisa agir agora.
+
+Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e liberar, e cada etapa é de uma equipe diferente. Este projeto acompanha o leito nesse ciclo inteiro e mostra onde o tempo se perde.
+
+![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
+
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. As funções de leito estão desenhadas e são o próximo passo.
+
+## Telas
+
+São protótipos com dados simulados, feitos para aprovar cada tela antes de escrever o código do produto.
+
+### Mapa de leitos
+
+Quartos dos dois lados do corredor, como no andar de verdade. Os leitos ocupados ficam discretos, e os que pedem ação se destacam.
+
+![Protótipo do mapa: quartos ao longo de um corredor, cada leito com o seu estado](docs/images/bed-map.png)
+
+O modo escuro é o padrão, e um clique muda para o claro. A escolha fica guardada no navegador.
+
+![O mesmo mapa de leitos no modo claro](docs/images/bed-map-light.png)
+
+### Ficha do leito
+
+O estado atual, as ações de cada perfil e o histórico de quem fez o quê.
+
+![Protótipo da ficha: ciclo de estados, ações e histórico](docs/images/bed-details.png)
+
+### Painel
+
+A etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
+
+![Protótipo do painel: tempo em cada etapa e leitos acima da meta](docs/images/dashboard.png)
+
+## Ciclo do leito
+
+`livre` → `reservado` → `ocupado` → `aguardando limpeza` → `em limpeza` → `aguardando liberação` → `livre`
+
+![Diagrama BPMN: do pedido de leito ao leito livre de novo](docs/diagrams/bpmn/bed-cycle.png)
+
+- A reserva é opcional, e um leito também pode ficar `bloqueado`, por exemplo para manutenção.
+- Outros fluxos: [problemas](docs/diagrams/bpmn/bed-cycle-problems.png) e [transferência](docs/diagrams/bpmn/bed-transfer.png).
+- Todas as regras estão em [bed-states.md](docs/domain/bed-states.md).
+
+**Meta principal da fase 1:** 50 pedidos simultâneos pelo mesmo leito devem resultar em exatamente uma internação, com prova por teste.
+
+## Arquitetura
+
+O que funciona hoje:
+
+![Arquitetura de hoje: a web fala GraphQL com o gateway, que fala REST com o serviço de leitos, que usa o PostgreSQL](docs/diagrams/architecture/current-services.png)
+
+- **A web só conhece o gateway.** O gateway junta e traduz dados. Não tem banco nem regra de negócio.
+- **Leitos, internações e transferências ficam em um só serviço**, porque mudam na mesma transação. É isso que vai impedir dois pacientes no mesmo leito.
+- **Um serviço novo só nasce com uma funcionalidade real e dados próprios.**
+
+O que está planejado (linha cheia já existe, linha tracejada é futuro):
+
+![Diagrama de arquitetura: todos os serviços planejados, por fase](docs/diagrams/architecture/services.png)
+
+Motivos e trade-offs: [separação dos serviços](docs/adr/0001-gateway-and-services.md) e [gateway em GraphQL](docs/adr/0002-graphql-gateway.md).
+
+## Como rodar
+
+Você precisa de Docker, [uv](https://docs.astral.sh/uv/) e Node.js 24.
+
+```bash
+git clone https://github.com/vynnydev/hospital-bed-platform.git
+cd hospital-bed-platform
+nvm use
+./scripts/dev.sh
+```
+
+O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ctrl+C` desliga tudo e mantém os dados.
+
+| Parte | Endereço |
+|---|---|
+| Web | <http://localhost:5173> |
+| Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
+| Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
+
+A web mostra se o sistema está disponível:
+
+![A web real de hoje, mostrando que o sistema está disponível](docs/images/system-status.png)
+
+Para abrir os protótipos, rode o comando abaixo e acesse <http://localhost:5500/bed-map.html>.
+
+```bash
+python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
+```
+
+## Testes
+
+```bash
+uv run --directory apps/bed-service pytest -m "not integration"
+npm --prefix apps/gateway test
+npm --prefix apps/web test
+```
+
+O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
+
+## Estrutura do projeto
+
+| Pasta | Conteúdo |
+|---|---|
+| `apps/gateway` | GraphQL, única porta de entrada da web |
+| `apps/bed-service` | Leitos, internações e transferências |
+| `apps/web` | Interface |
+| `docs` | Planos, regras, decisões, diagramas e protótipos |
+| `infra` | PostgreSQL local |
+| `scripts` | `dev.sh`, que liga tudo |
+
+## Próximas fases
+
+- [x] Regras do leito, diagramas e protótipos
+- [x] Base: gateway, serviço de leitos, web e CI
+- [ ] **Fase 1, leitos:** cadastro, mapa, internação, alta, limpeza, transferência e histórico
+- [ ] **Fase 2, operação:** login, alertas, atualização ao vivo e indicadores
+- [ ] **Fase 3, IA de gestão:** assistente só de leitura e previsão de ocupação, mantida apenas se errar menos que uma média simples
+- [ ] **Fase 4, nuvem:** AWS com Terraform, testado antes na máquina local
+
+## Limites
+
+- Todos os dados são sintéticos. Nenhum paciente, profissional ou hospital real.
+- Não sugere remédio, diagnóstico ou tratamento.
+- As regras do leito são hipóteses do projeto até a validação de um profissional de enfermagem.
+- Só para uso local. Ainda não há login, então não exponha na internet.
+
+## Licença
+
+[MIT](LICENSE). As fontes mantêm a licença própria, a SIL Open Font License.

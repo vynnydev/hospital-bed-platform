@@ -1,38 +1,81 @@
 # Hospital Bed Platform
 
+**English** | [Português](README.pt-BR.md)
+
+![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-0F172A?logo=tailwindcss&logoColor=white)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-2B5F2B?logo=nodedotjs&logoColor=white)
+![GraphQL Yoga 6](https://img.shields.io/badge/GraphQL-Yoga_6-B0107F?logo=graphql&logoColor=white)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-00796B?logo=fastapi&logoColor=white)
+![SQLAlchemy 2](https://img.shields.io/badge/SQLAlchemy-2-9A1B1E?logo=sqlalchemy&logoColor=white)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
+
 [![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+## Contents
+
+- [Overview](#overview)
+- [Screens](#screens)
+- [Bed cycle](#bed-cycle)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Limits](#limits)
+- [License](#license)
+
+## Overview
 
 Hospital bed management: which beds are free, which are stuck, and who has to act next.
 
 A bed is not free the moment a patient leaves. It still has to be cleaned, checked and released, and each step belongs to a different team. This project follows a bed through that whole cycle and shows where the time goes.
 
-> **Status: work in progress.** The foundation is running: services, gateway, web app and CI. The bed features are designed and come next. The screens below are prototypes with simulated data.
+![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-![Bed map prototype: rooms on both sides of a corridor, each bed with its state](docs/images/bed-map.png)
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed features are designed and come next.
 
-<details>
-<summary>More prototypes</summary>
+## Screens
 
-**Hospitals:** every window is a bed, and each floor opens
+These are prototypes with simulated data, made to approve each screen before writing the product code. The interface is in Portuguese.
 
-![Hospitals prototype: isometric building with one floor open](docs/images/hospitals.png)
+### Bed map
 
-**Dashboard:** the stage with the longest delay comes first
+Rooms on both sides of a corridor, as on the real floor. Occupied beds stay quiet, and the ones that need action stand out.
 
-![Dashboard prototype: time spent in each stage between discharge and a free bed](docs/images/dashboard.png)
+![Bed map prototype: rooms along a corridor, each bed with its state](docs/images/bed-map.png)
 
-**Bed details:** current state, next action and history
+Dark is the default, and one click changes to the light theme. The choice is kept in the browser.
+
+![The same bed map in the light theme](docs/images/bed-map-light.png)
+
+### Bed details
+
+The current state, the actions each role can take and the history of who did what.
 
 ![Bed details prototype: state cycle, actions and history](docs/images/bed-details.png)
 
-</details>
+### Dashboard
 
-## The bed cycle
+The stage furthest over its goal comes first, from discharge to a free bed.
+
+![Dashboard prototype: time spent in each stage and beds over the goal](docs/images/dashboard.png)
+
+## Bed cycle
 
 `available` → `reserved` → `occupied` → `awaiting cleaning` → `cleaning` → `awaiting release` → `available`
 
-A reservation is optional, and a bed can also be `blocked`, for example for maintenance. The rules are in [bed-states.md](docs/domain/bed-states.md), and the flows are drawn in BPMN: [normal cycle](docs/diagrams/bpmn/bed-cycle.png), [problems](docs/diagrams/bpmn/bed-cycle-problems.png) and [transfer](docs/diagrams/bpmn/bed-transfer.png).
+![BPMN diagram, in Portuguese: from the bed request to a free bed again](docs/diagrams/bpmn/bed-cycle.png)
+
+- A reservation is optional, and a bed can also be `blocked`, for example for maintenance.
+- Other flows: [problems](docs/diagrams/bpmn/bed-cycle-problems.png) and [transfer](docs/diagrams/bpmn/bed-transfer.png).
+- All the rules are in [bed-states.md](docs/domain/bed-states.md).
 
 **Main goal of phase 1:** 50 simultaneous requests for the same bed must end in exactly one admission, proven by a test.
 
@@ -40,31 +83,19 @@ A reservation is optional, and a bed can also be `blocked`, for example for main
 
 What runs today:
 
-```mermaid
-flowchart LR
-  browser([Browser]) --> web[web<br/>React]
-  web -- GraphQL --> gateway[gateway<br/>TypeScript]
-  gateway -- REST --> beds[bed-service<br/>FastAPI]
-  beds --> db[(PostgreSQL)]
-```
+![Architecture today: web talks GraphQL to the gateway, which talks REST to the bed service, which uses PostgreSQL](docs/diagrams/architecture/current-services.png)
 
 - **The web app knows only the gateway.** The gateway joins and translates data. It has no database and no business rules.
 - **Beds, admissions and transfers stay in one service**, because they change in the same transaction. That is what will keep two patients out of the same bed.
 - **A new service appears only with a real feature and its own data.**
 
-Every planned service is in the [architecture diagram](docs/diagrams/architecture/services.png). The reasons and trade-offs are in the decision records: [service boundaries](docs/adr/0001-gateway-and-services.md) and [GraphQL gateway](docs/adr/0002-graphql-gateway.md).
+What is planned (solid lines already exist, dashed lines are the future):
 
-## Tech stack
+![Architecture diagram, in Portuguese: all planned services by phase](docs/diagrams/architecture/services.png)
 
-| Part | Technology |
-|---|---|
-| Web | React 19, TypeScript, Vite, Tailwind CSS |
-| Gateway | Node.js 24, TypeScript, GraphQL Yoga |
-| Bed service | Python 3.14, FastAPI, SQLAlchemy, Alembic |
-| Database | PostgreSQL 18 |
-| Quality | Vitest, Node test runner, pytest, ESLint, Ruff, mypy, GitHub Actions |
+Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md) and [GraphQL gateway](docs/adr/0002-graphql-gateway.md).
 
-## Run it locally
+## Getting started
 
 You need Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24.
 
@@ -75,7 +106,7 @@ nvm use
 ./scripts/dev.sh
 ```
 
-The script creates `.env` from the example, installs what is missing and starts everything. Open <http://localhost:5173>. `Ctrl+C` stops it all and keeps the data.
+The script creates `.env` from the example, installs what is missing and starts everything. `Ctrl+C` stops it all and keeps the data.
 
 | Part | Address |
 |---|---|
@@ -83,13 +114,15 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-To open the prototypes:
+The web app shows whether the system is available:
+
+![The real web app today, showing that the system is available](docs/images/system-status.png)
+
+To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
 
 ```bash
 python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```
-
-Then visit <http://localhost:5500/bed-map.html>.
 
 ## Tests
 
@@ -99,19 +132,18 @@ npm --prefix apps/gateway test
 npm --prefix apps/web test
 ```
 
-The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md) (in Portuguese).
+The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
 
 ## Project structure
 
-```
-apps/
-  gateway/       GraphQL, the only entry point of the web app
-  bed-service/   beds, admissions and transfers
-  web/           user interface
-docs/            plans, domain rules, decisions, diagrams and prototypes (in Portuguese)
-infra/           local PostgreSQL
-scripts/         dev.sh, which runs everything
-```
+| Folder | Content |
+|---|---|
+| `apps/gateway` | GraphQL, the only entry point of the web app |
+| `apps/bed-service` | Beds, admissions and transfers |
+| `apps/web` | User interface |
+| `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
+| `infra` | Local PostgreSQL |
+| `scripts` | `dev.sh`, which runs everything |
 
 ## Roadmap
 
