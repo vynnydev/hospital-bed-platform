@@ -104,8 +104,8 @@
   .strip i { flex: var(--n); background: var(--c); border-radius: 2px; }
   .inside { background: #40546f; padding: 0 8px 14px; }
   .inside div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: .9375rem; }
-  .open { display: inline-block; margin-top: 10px; background: var(--accent); color: #0b1522; font-weight: 600; text-decoration: none; border-radius: 20px; padding: 8px 16px; }
-  .open:focus-visible { outline-color: var(--text); }
+  .inside .open { display: inline-block; margin-top: 10px; background: var(--accent); color: #0b1522; font-weight: 600; text-decoration: none; border-radius: 20px; padding: 8px 16px; }
+  .inside .open:focus-visible { outline-color: var(--text); }
   .inside p { margin: 8px 0 0; font-size: .875rem; }
 
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
@@ -132,6 +132,7 @@
   .menu:not(.open) .more:has([aria-current]) .page:not([aria-current]) { display: none; }
 </style>
 <link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <header>
@@ -288,7 +289,7 @@ function drawUnit(unit, mini) {
   const base = block(0, 0, SIZE, SIZE, 0, HEIGHT, ["#4a6285", "#566f94", "#3f557a"])
     + leftFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".55"') + rightFace(0.8, 13, SIZE, 0.4, 2.5, "url(#glass)", 'opacity=".55"')
     + leftFace(5.4, 8.6, SIZE, 0, 2.7, "#f1f5f9") + leftFace(5.7, 6.9, SIZE, 0, 2.4, "#1f3a5c") + leftFace(7.1, 8.3, SIZE, 0, 2.4, "#1f3a5c")
-    + rightFace(4.8, 9.2, SIZE, 0, 2.7, "#b3202c") + rightFace(5.1, 8.9, SIZE, 0, 2.3, "#1b2a3d")
+    + rightFace(4.8, 9.2, SIZE, 0, 2.7, "#b3202c") + rightFace(5.1, 8.9, SIZE, 0, 2.3, "#1b2a3d", 'class="door"')
     + block(SIZE, 4.6, SIZE + 1.8, 9.4, 2.6, 2.9, ["#d8404c", "#b3202c", "#8f1822"]);
   const ambulance = mini ? "" : block(18.5, 10, 20.3, 13.6, 0.35, 2.1, ["#ffffff", "#dbe4ee", "#b9c7d8"]) + block(18.5, 13.6, 20.3, 14.8, 0.35, 1.5, ["#ffffff", "#8fb7dd", "#b9c7d8"])
     + rightFace(10.2, 13.4, 20.3, 0.9, 1.2, "#d8404c") + top_(19.1, 11.1, 19.7, 12.6, 2.11, "#d8404c") + top_(18.7, 11.6, 20.1, 12.1, 2.11, "#d8404c");
