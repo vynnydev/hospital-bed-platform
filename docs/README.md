@@ -3,6 +3,7 @@
 | Pasta | Conteúdo |
 |---|---|
 | `plans/` | Plano técnico de cada fase (`phase-1-beds.md`) e visão do futuro (`clinic-vision.md`), plano de telas (`screens.md`), filas do SUS (`public-health.md`) e telemedicina (`telemedicine.md`) |
+| `research/` | Pesquisas com fontes: tecnologia para hospitais do SUS e particulares (`hospital-technology-study.md`) |
 | `adr/` | Decisões de arquitetura, uma por arquivo (`0001-gateway-and-services.md`...) |
 | `domain/` | Glossário, regras do leito e perguntas para validar com a enfermagem |
 | `runbooks/` | Como rodar, testar e resolver problemas |

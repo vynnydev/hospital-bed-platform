@@ -55,8 +55,10 @@ Conferido em 27 de dezembro de 2026.
 |---|---|---|
 | [Dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/v1/) | Cadastro de hospitais, natureza pública ou privada, localização e total de leitos, inclusive do SUS | Testada: respondeu sem chave. Não tem fila nem paciente. Falta ler os termos de uso |
 | [CROSS, São Paulo](https://rota.sp.gov.br/wps/portal/integrador/catalogoApis/API/cdesp-catalogos-ses-cross) | Regulação de vagas no estado | Aparece no catálogo de APIs do estado, mas a página não abriu. Acesso e funções não confirmados |
-| SISREG | Regulação usada por estados e municípios | Não encontramos documentação pública de API |
+| [SISREG](https://webatendimento.saude.gov.br/faq/sisreg) | Regulação usada por estados e municípios | Tem API, restrita às Secretarias de Saúde. Está sendo trocado pelo e-SUS Regulação |
 | [RNDS](https://rnds-guia.saude.gov.br/docs/rnds/tools/api/) | Troca de dados clínicos em FHIR | Pede credenciamento de estabelecimento de saúde e certificado digital |
+
+Detalhes e outras fontes: [estudo de tecnologia para hospitais](../research/hospital-technology-study.md).
 
 Primeiro passo possível: o gateway buscar o cadastro aberto de hospitais e guardar uma cópia. Filas reais dependem de um órgão ou hospital parceiro.
 
