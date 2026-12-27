@@ -139,6 +139,7 @@ Estas regras variam de um hospital para outro. Os valores são escolhas nossas, 
 |---|---|---|
 | Quem escolhe o leito e registra a chegada | Gestor de leitos | Não na fase 1 |
 | Quem libera depois da limpeza | Enfermagem, sempre com conferência | Não na fase 1 |
+| Leito novo no cadastro | Começa livre: só se cadastra um leito pronto para uso | Não na fase 1 |
 | Leito desbloqueado | Sempre passa por limpeza | Não |
 | Prazo da reserva | 2 horas. O gestor pode informar outro, até 24 horas | Sim, o padrão e o limite |
 | Disputa por um leito | O gestor decide e registra o motivo | Não |

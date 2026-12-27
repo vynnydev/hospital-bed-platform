@@ -36,7 +36,7 @@ Um comando sobe o banco, os serviços e a web:
 ./scripts/dev.sh
 ```
 
-Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco.
+Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos.
 
 | Parte | Endereço | Quem chama |
 |---|---|---|
@@ -64,13 +64,32 @@ Um comando por vez, para não travar uma máquina com pouca memória. No gateway
 | Serviço, estilo | `uv run --directory apps/bed-service ruff check .` |
 | Serviço, tipos | `uv run --directory apps/bed-service mypy` |
 | Serviço, testes sem banco | `uv run --directory apps/bed-service pytest -m "not integration"` |
-| Serviço, todos os testes | `uv run --directory apps/bed-service pytest` |
+| Serviço, todos os testes, com o banco ligado | `uv run --directory apps/bed-service pytest` |
 | Web, tipos | `npm --prefix apps/web run typecheck` |
 | Web, estilo | `npm --prefix apps/web run lint` |
 | Web, testes | `npm --prefix apps/web test` |
 | Links da documentação | `python3 scripts/check_docs.py` |
 
 O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
+
+Os testes com banco criam um esquema temporário e o apagam no fim. Os seus dados locais não mudam.
+
+## Cadastro de leitos
+
+Ainda não há tela. As rotas aparecem em <http://127.0.0.1:8001/docs>:
+
+| Rota | O que faz |
+|---|---|
+| `GET /hospitals` | Lista os hospitais e os andares |
+| `GET /floors/{id}` | Devolve um andar completo: áreas, quartos e leitos |
+| `POST /hospitals/{id}/floors` | Cadastra um andar |
+| `POST /floors/{id}/departments` | Cadastra uma área |
+| `POST /departments/{id}/rooms` | Cadastra um quarto |
+| `POST /rooms/{id}/beds` | Cadastra um leito |
+
+Nome ou posição repetidos no mesmo lugar recebem `409`. Um lugar que não existe recebe `404`. Ainda não há rota para mudar ou apagar.
+
+Para criar só os dados fictícios: `uv run --directory apps/bed-service python -m bed_service.seed`.
 
 ## Problemas comuns
 

@@ -39,7 +39,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed features are designed and come next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The registry of floors, rooms and beds works in the bed service, with no screen yet. The bed map comes next.
 
 ## Screens
 

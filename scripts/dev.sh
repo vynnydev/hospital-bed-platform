@@ -30,6 +30,7 @@ trap 'exit 143' TERM
 
 "${compose[@]}" up -d --wait
 uv run --directory apps/bed-service alembic upgrade head
+(cd apps/bed-service && .venv/bin/python -m bed_service.seed)
 
 set -m
 # Without "uv run": it would repeat the stop signal, and uvicorn can hang when it gets two.

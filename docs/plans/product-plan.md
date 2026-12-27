@@ -35,7 +35,8 @@ Mostrar, a qualquer momento, a situação de cada leito, há quanto tempo ele es
 | Gateway GraphQL, serviço de leitos, web, banco local e CI | Prontos, só com a tela de situação do sistema |
 | Regras do leito, glossário, fluxos e decisões de arquitetura | Escritos |
 | Mapa, ficha, painel, cidade, filas, clínica e telemedicina | Protótipos com dados simulados |
-| Funções de leito com banco de dados | A fazer: é a fase 1 |
+| Cadastro de andar, área, quarto e leito | Funciona no serviço de leitos, ainda sem tela |
+| Outras funções de leito com banco de dados | A fazer: é a fase 1 |
 
 ## 3. Problemas e evidências
 
@@ -95,7 +96,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **5. Depois** | Mapa 3D com dados reais do cadastro, filas do SUS e módulos da clínica | Um módulo por vez |
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
 
-As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). A próxima é `feat/bed-registry`.
+As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/bed-registry`, a próxima é `feat/bed-map`.
 
 ## 6. Evidências por entrega
 

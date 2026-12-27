@@ -39,7 +39,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. As funções de leito estão desenhadas e são o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O cadastro de andares, quartos e leitos funciona no serviço de leitos, ainda sem tela. O mapa de leitos é o próximo passo.
 
 ## Telas
 
