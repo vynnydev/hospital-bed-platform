@@ -85,9 +85,15 @@ O login é simulado: escolha uma conta de demonstração e use qualquer senha. N
 
 ### Filas do SUS
 
-Quando alguém não pode ir, a vaga é oferecida à próxima pessoa, e a tela explica o motivo. O cidadão acompanha a posição dele. Problemas e fontes estão em [public-health.md](docs/plans/public-health.md).
+Só hospital público tem essas filas, mesmo quando a gestão é privada. Quando alguém não pode ir, a vaga é oferecida à próxima pessoa, e a tela explica o motivo. O cidadão acompanha a posição dele. Problemas e fontes estão em [public-health.md](docs/plans/public-health.md).
 
 ![Fila em 3D, vagas da semana e ordem explicada](docs/images/queue.png)
+
+### Telemedicina
+
+O paciente autoriza antes de entrar e pode pedir consulta presencial a qualquer momento. A médica escreve e assina o registro. A chamada é simulada, e a imagem da câmera não sai do computador. As regras e fontes estão em [telemedicine.md](docs/plans/telemedicine.md).
+
+![Sala de vídeo com a médica, medidas, calendário e próximas consultas](docs/images/telemedicine.png)
 
 ### Cidade e AIDA
 

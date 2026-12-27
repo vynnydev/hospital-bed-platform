@@ -85,9 +85,15 @@ The sign-in is simulated: pick a demo account and use any password. On first use
 
 ### Public health queues
 
-When someone cannot attend, the slot is offered to the next person and the screen explains why. Citizens can follow their own position. The problems and sources (Brazilian public health system, SUS) are in [public-health.md](docs/plans/public-health.md) (in Portuguese).
+Only public hospitals have these queues, including the ones managed by a private organization. When someone cannot attend, the slot is offered to the next person and the screen explains why. Citizens can follow their own position. The problems and sources (Brazilian public health system, SUS) are in [public-health.md](docs/plans/public-health.md) (in Portuguese).
 
 ![The line in 3D, the slots of the week and the explained order](docs/images/queue.png)
+
+### Telemedicine
+
+The patient agrees before entering and can ask for a visit in person at any time. The doctor writes and signs the record. The call is simulated, and the camera image never leaves the computer. Rules and sources are in [telemedicine.md](docs/plans/telemedicine.md) (in Portuguese).
+
+![Video room with the doctor, measures, calendar and next visits](docs/images/telemedicine.png)
 
 ### City and AIDA
 
