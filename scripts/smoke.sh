@@ -27,8 +27,9 @@ done
 (cd apps/gateway && exec node src/main.ts) >"$logs/gateway.log" 2>&1 & pids+=($!)
 
 ask() {
+  local query=$1
   curl -sS -m 5 http://127.0.0.1:8000/api/graphql \
-    -H 'content-type: application/json' -d "{\"query\":\"$1\"}" 2>/dev/null || true
+    -H 'content-type: application/json' -d "{\"query\":\"$query\"}" 2>/dev/null || true
 }
 
 for _ in $(seq 30); do
