@@ -1,38 +1,10 @@
 import assert from "node:assert/strict";
-import { createServer, type RequestListener } from "node:http";
-import type { AddressInfo } from "node:net";
-import { type TestContext, test } from "node:test";
+import { test } from "node:test";
 
 import { createGateway } from "../src/gateway.ts";
-import { createServiceClient } from "../src/service-client.ts";
+import { gatewayFor, post, startService } from "./support.ts";
 
 const STATUS_QUERY = "{ systemStatus { ready services { name ready } } }";
-
-/** A real HTTP server in place of the bed service. */
-async function startService(t: TestContext, handler: RequestListener): Promise<string> {
-  const server = createServer(handler).listen(0, "127.0.0.1");
-  await new Promise((resolve) => server.once("listening", resolve));
-  t.after(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}
-
-function gatewayFor(url: string, { isDevelopment = false, timeoutMs = 1000 } = {}) {
-  return createGateway({
-    services: [createServiceClient("bed-service", url, timeoutMs)],
-    isDevelopment,
-  });
-}
-
-function post(gateway: ReturnType<typeof createGateway>, query: string, headers = {}) {
-  return gateway.fetch("http://gateway/api/graphql", {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: JSON.stringify({ query }),
-  });
-}
 
 async function statusOf(gateway: ReturnType<typeof createGateway>) {
   const response = await post(gateway, STATUS_QUERY);
@@ -111,7 +83,9 @@ test("the request id is created by the gateway and sent to the service", async (
     response.end();
   });
 
-  const response = await post(gatewayFor(url), STATUS_QUERY, { "x-request-id": "from-browser" });
+  const response = await post(gatewayFor(url), STATUS_QUERY, {
+    headers: { "x-request-id": "from-browser" },
+  });
 
   assert.match(String(received), /^[0-9a-f-]{36}$/);
   assert.equal(response.headers.get("x-request-id"), received);
@@ -119,12 +93,13 @@ test("the request id is created by the gateway and sent to the service", async (
 
 test("unexpected errors do not reach the browser", async () => {
   const gateway = createGateway({
-    services: [
-      {
+    services: {
+      bedService: {
         name: "bed-service",
         isReady: () => Promise.reject(new Error("password=secret")),
+        get: () => Promise.resolve(null),
       },
-    ],
+    },
     isDevelopment: false,
   });
 
@@ -137,7 +112,9 @@ test("unexpected errors do not reach the browser", async () => {
 test("other sites do not get permission to read answers", async (t) => {
   const url = await startService(t, (_request, response) => response.end());
 
-  const response = await post(gatewayFor(url), STATUS_QUERY, { origin: "https://other.example" });
+  const response = await post(gatewayFor(url), STATUS_QUERY, {
+    headers: { origin: "https://other.example" },
+  });
 
   assert.equal(response.headers.get("access-control-allow-origin"), null);
 });

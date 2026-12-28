@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the bed service and the gateway, then asks one question through both.
+# Starts the bed service and the gateway, then asks two questions through both.
 # Needs a running PostgreSQL, DATABASE_URL and BED_SERVICE_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,11 +26,21 @@ done
 (cd apps/bed-service && exec .venv/bin/uvicorn bed_service.main:app --port 8001) >"$logs/bed-service.log" 2>&1 & pids+=($!)
 (cd apps/gateway && exec node src/main.ts) >"$logs/gateway.log" 2>&1 & pids+=($!)
 
+ask() {
+  local query=$1
+  curl -sS -m 5 http://127.0.0.1:8000/api/graphql \
+    -H 'content-type: application/json' -d "{\"query\":\"$query\"}" 2>/dev/null || true
+}
+
 for _ in $(seq 30); do
-  answer=$(curl -sS -m 5 http://127.0.0.1:8000/api/graphql \
-    -H 'content-type: application/json' \
-    -d '{"query":"{ systemStatus { ready } }"}' 2>/dev/null || true)
+  answer=$(ask '{ systemStatus { ready } }')
   if [[ "$answer" == *'"ready":true'* ]]; then
+    # The list may be empty here. What matters is that the three parts agree on it.
+    answer=$(ask '{ hospitals { id name floors { id name level } } }')
+    if [[ "$answer" != '{"data":{"hospitals":['* ]]; then
+      echo "O gateway não listou os hospitais: ${answer:-nenhuma resposta}" >&2
+      exit 1
+    fi
     echo "Gateway, serviço de leitos e banco responderam."
     exit 0
   fi

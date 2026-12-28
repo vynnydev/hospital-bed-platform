@@ -39,7 +39,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The registry of floors, rooms and beds works in the bed service, with no screen yet. The bed map comes next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The gateway already serves the hospitals and a complete floor, with its rooms and beds. The bed map screen comes next.
 
 ## Screens
 
@@ -161,7 +161,7 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-The web app shows whether the system is available:
+For now, the web app shows whether the system is available, in the dark or the light theme:
 
 ![The real web app today, showing that the system is available](docs/images/system-status.png)
 

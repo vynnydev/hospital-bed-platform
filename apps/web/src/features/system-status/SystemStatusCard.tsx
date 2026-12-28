@@ -23,7 +23,7 @@ export function SystemStatusCard({ systemStatus }: { systemStatus: SystemStatus 
 
   const { icon, text } = messages[state];
   return (
-    <p role="status" className="rounded-lg bg-surface p-4 shadow-lg">
+    <p role="status" className="rounded-card bg-surface p-6 shadow-lg">
       <span aria-hidden="true" className="mr-2 font-bold">
         {icon}
       </span>

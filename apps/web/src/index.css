@@ -1,14 +1,46 @@
 @import "tailwindcss";
 @import "@fontsource/marcellus/latin-400.css";
+@import "@fontsource-variable/figtree";
 
-/* First design tokens. The full set comes with the bed map prototype. */
+/* The same in both themes. */
 @theme {
   --color-band-from: #2e5489; /* blue */
   --color-band-to: #11cc99; /* green */
+  --color-on-band: #f8fafc;
+  --color-band-control: #14304fb8;
+  --color-band-control-hover: #0b1f35;
   --color-brand-from: #ffffff;
   --color-brand-to: #9ff5de;
   --font-brand: "Marcellus", serif;
-  --color-page: var(--color-black);
-  --color-surface: #2b3950; /* slate */
-  --color-content: var(--color-slate-50);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --radius-card: 24px;
+}
+
+/* These follow the theme. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-content: var(--content);
+}
+
+@layer base {
+  /* Dark is the default. src/theme.ts sets data-theme. */
+  :root {
+    color-scheme: dark;
+    --page: #15181d;
+    --surface: #1e2631;
+    --content: #eef3f8;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --page: #d9e4f0;
+    --surface: #f7fafd;
+    --content: #0f1e30;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--content);
+  }
 }

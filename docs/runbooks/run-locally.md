@@ -74,6 +74,18 @@ O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os app
 
 Os testes com banco criam um esquema temporário e o apagam no fim. Os seus dados locais não mudam.
 
+## Consultas do gateway
+
+Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
+
+| Consulta | O que devolve |
+|---|---|
+| `systemStatus` | Se o sistema pode ser usado agora |
+| `hospitals` | Hospitais e andares, sem o que há dentro de cada andar |
+| `floor(id: "...")` | Um andar completo: áreas, quartos e leitos. Vazio se não existir |
+
+Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`. O motivo fica só no terminal.
+
 ## Cadastro de leitos
 
 Ainda não há tela. As rotas aparecem em <http://127.0.0.1:8001/docs>:
@@ -114,7 +126,7 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | Ruff, mypy e pytest | Estilo, tipos e testes dos serviços |
 | graphql e graphql-yoga | Esquema e servidor do gateway |
 | React, Vite e Tailwind | Interface, build e estilos |
-| Fonte Marcellus | Nome do produto. Vai junto no build, sem buscar nada de fora |
+| Fontes Marcellus e Figtree | Nome do produto e textos da tela. Vão junto no build, sem buscar nada de fora |
 | ESLint, Vitest, jsdom e Testing Library | Estilo da web e do gateway; testes da web |
 
 O TypeScript fica na série 6.0 porque o `typescript-eslint` ainda não aceita a 7.

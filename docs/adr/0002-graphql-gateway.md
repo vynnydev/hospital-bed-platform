@@ -46,8 +46,13 @@ Condições:
 | Condição | Hoje |
 |---|---|
 | 1 e 5 | Cumpridas |
-| 2 e 4 | Entram com a primeira lista de leitos e a primeira internação |
-| 3 | Pendente, antes de publicar. Repetir um campo com apelidos já não repete a chamada ao serviço, mas ainda falta limitar o tamanho da consulta |
+| 2 | Cumprida: a lista de hospitais e um andar completo custam uma chamada cada, e um teste conta |
+| 4 | Entra com a primeira internação |
+| 3 | Pendente, antes de publicar. Repetir um campo com apelidos já não repete a chamada ao serviço, mas pedir muitos andares diferentes em uma consulta ainda faz uma chamada para cada um |
+
+### Tipos da web
+
+Por enquanto, os tipos da web são escritos à mão, porque há poucas consultas. O risco é a web e o esquema ficarem diferentes sem aviso. Gerar os tipos do esquema volta a valer a pena quando as consultas crescerem.
 
 ## Quando rever
 

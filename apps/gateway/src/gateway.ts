@@ -6,7 +6,7 @@ import { type GatewayContext, schema } from "./schema.ts";
 import type { ServiceClient } from "./service-client.ts";
 
 interface Options {
-  services: readonly ServiceClient[];
+  services: GatewayContext["services"];
   isDevelopment: boolean;
 }
 
@@ -32,16 +32,22 @@ export function createGateway({ services, isDevelopment }: Options) {
     },
     context: ({ request }) => ({
       requestId: requestIds.get(request) ?? randomUUID(),
-      services: services.map(askOncePerRequest),
+      services: { bedService: askOncePerRequest(services.bedService) },
     }),
   });
 }
 
 /** Repeating a field with aliases in one query must not repeat the call to the service. */
 function askOncePerRequest(service: ServiceClient): ServiceClient {
-  let answer: Promise<boolean> | undefined;
+  let ready: Promise<boolean> | undefined;
+  const answers = new Map<string, Promise<unknown>>();
   return {
     name: service.name,
-    isReady: (requestId) => (answer ??= service.isReady(requestId)),
+    isReady: (requestId) => (ready ??= service.isReady(requestId)),
+    get(path, requestId) {
+      const answer = answers.get(path) ?? service.get(path, requestId);
+      answers.set(path, answer);
+      return answer;
+    },
   };
 }
