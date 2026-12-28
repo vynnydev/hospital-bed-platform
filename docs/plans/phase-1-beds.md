@@ -102,7 +102,8 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 | 9 | `feat/bed-details` | Ficha do leito com histórico | Mostra quem fez cada mudança e quando |
 | 10 | `test/phase-1-e2e` | Ciclo completo em teste E2E | Passa no GitHub Actions |
 
-- A branch 2 entrega o cadastro só no serviço de leitos. O gateway passa a mostrar o andar na branch 3, com os campos que o mapa usar.
+- A branch 2 entrega o cadastro só no serviço de leitos.
+- A branch 3 foi dividida em dois PRs, para facilitar a revisão: `feat/bed-map-base`, com as consultas do gateway e o visual, e `feat/bed-map`, com a tela do mapa.
 - A branch 6 cria a tarefa de limpeza. Por isso, na branch 5, o desbloqueio leva o leito a "aguardando limpeza" e a tarefa passa a ser criada na 6.
 - A auditoria começa na branch 4 e toda branch seguinte grava os seus eventos.
 

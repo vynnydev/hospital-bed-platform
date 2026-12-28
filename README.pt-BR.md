@@ -39,7 +39,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O cadastro de andares, quartos e leitos funciona no serviço de leitos, ainda sem tela. O mapa de leitos é o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O gateway já entrega os hospitais e um andar completo, com quartos e leitos. A tela do mapa é o próximo passo.
 
 ## Telas
 
@@ -161,7 +161,7 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
 | Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
 
-A web mostra se o sistema está disponível:
+Por enquanto, a web mostra se o sistema está disponível, no tema escuro ou no claro:
 
 ![A web real de hoje, mostrando que o sistema está disponível](docs/images/system-status.png)
 
