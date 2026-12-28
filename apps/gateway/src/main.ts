@@ -6,7 +6,7 @@ import { readSettings } from "./settings.ts";
 
 const settings = readSettings(process.env);
 const gateway = createGateway({
-  services: [createServiceClient("bed-service", settings.services.bedService)],
+  services: { bedService: createServiceClient("bed-service", settings.services.bedService) },
   isDevelopment: settings.isDevelopment,
 });
 
