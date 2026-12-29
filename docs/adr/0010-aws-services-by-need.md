@@ -21,7 +21,9 @@ O projeto também serve para estudar a AWS, com pouco dinheiro e uma pessoa. O r
 | Preferências e entregas de avisos | DynamoDB | Fase 2 |
 | Assistente AIDA, só leitura | Bedrock | Fase 3 |
 | Busca em protocolos | pgvector, no próprio PostgreSQL | Estudos de IA |
-| Alarme e aviso de gasto | SNS | Antes do primeiro recurso |
+| Aviso e medida de gasto | [AWS Budgets, Cost Explorer e etiquetas](../plans/platform-operations.md) | Antes do primeiro recurso |
+| Alarme de falha | CloudWatch e SNS | Fase 4 |
+| Contas e custos do hospital | [`billing-service`](../plans/finance.md), com banco próprio na mesma instância do RDS | Fase 5 |
 | Volume grande de histórico | S3, Glue com PySpark e Athena | Laboratório, depois da fase 1 |
 
 ## Eventos entre serviços

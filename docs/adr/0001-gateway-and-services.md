@@ -1,6 +1,6 @@
 # 0001. Gateway e serviços separados por transação
 
-- **Situação:** aceita em 26/12/2026, revista em 27/12/2026
+- **Situação:** aceita em 26/12/2026, revista em 27/12/2026. Em 29/12/2026, a rota de ambulâncias saiu da lista: falta entender como seria
 - **Substitui:** a escolha inicial de um monólito modular
 - **Complementada por:** [0002](0002-graphql-gateway.md), que define a tecnologia do gateway, e [0010](0010-aws-services-by-need.md), com os serviços da AWS e os eventos
 
@@ -25,8 +25,8 @@ A plataforma terá leitos, internações, transferências, limpeza, auditoria e,
 | `assistant-service` | Nenhum: consulta os outros, só leitura | Fase 3 |
 | `queue-service` | Filas do SUS | Fase 5 |
 | `care-service` | Consultas, exames, receitas e telemedicina | Fase 5 |
-| `inventory-service` e `billing-service` | Farmácia e estoque; financeiro | Fase 5, um por vez |
-| `ambulance-service` e `staffing-service` | Rotas; escala | Fase 5, só ideias |
+| `inventory-service` e `billing-service` | Farmácia e estoque; [contas, glosas e custos](../plans/finance.md) | Fase 5, um por vez |
+| `staffing-service` | Escala da equipe | Fase 5, só ideia |
 | `clinical-ai-service` | Biblioteca de protocolos e decisões dos estudos [médico](../plans/clinical-ai.md) e [de enfermagem](../plans/nursing-care.md), em dois módulos, sem acesso ao banco dos leitos | Estudo, depois da fase 1 |
 
 Desenho: [services.png](../diagrams/architecture/services.png).

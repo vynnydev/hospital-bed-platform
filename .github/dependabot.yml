@@ -1,4 +1,11 @@
 # One pull request per app each month. New versions wait 7 days: a bad release is often found by then.
+#
+# The "ignore" rules hold back versions that need a decision and a change in several places at once:
+# - Node: .nvmrc, the image, @types/node and "engines" move together.
+# - Python: requires-python, uv.lock and the image move together. 3.14 to 3.15 counts as minor.
+# - PostgreSQL: a new major cannot read the data of the old one, and must exist on RDS.
+# - TypeScript: 7 is refused by typescript-eslint, which accepts versions below 6.1.
+# Patches still arrive. "version-update" rules do not hold back security updates.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -37,6 +44,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       gateway:
         patterns: ["*"]
@@ -52,6 +64,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       web:
         patterns: ["*"]
@@ -68,6 +85,9 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /apps/bed-service
@@ -78,6 +98,9 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       bed-service-images:
         patterns: ["*"]
@@ -91,6 +114,26 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
     groups:
       gateway-images:
         patterns: ["*"]
+
+  # Dependabot documents support up to Terraform 1.15: keep the minimum in versions.tf at or below that.
+  - package-ecosystem: terraform
+    directories:
+      - /infra/terraform/account
+      - /infra/terraform/modules/*
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      terraform:
+        patterns: ["*"]
+        update-types: [minor, patch]

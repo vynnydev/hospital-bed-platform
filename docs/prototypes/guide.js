@@ -9,6 +9,7 @@ const guide = (() => {
     hospitals: [[".scene, main > *", "Abra um andar", "Escolha um andar para ver os leitos dentro do prédio."]],
     queue: [["#services", "Escolha a fila", "Consulta, exame ou cirurgia. As filas do SUS só existem nos hospitais públicos."], ["#screen > *:first-child", "Aproveite a vaga que voltou", "Quando alguém avisa que não vai, a vaga é oferecida à próxima pessoa da ordem."], ["#mode", "Veja como o cidadão", "Ele acompanha a posição dele com o número do pedido."]],
     telemedicine: [[".stage3", "Entre na sala", "Autorize o atendimento, teste a câmera e entre. A imagem não sai do seu computador."], ["#visits", "Acompanhe as consultas", "Confirme a presença ou troque por uma consulta presencial."]],
+    platform: [[".money", "Acompanhe o gasto", "Compare o que foi gasto com o limite do mês."], ["#support", "Decida o que o suporte propõe", "Ele investiga e explica. Nada muda sem a sua aprovação."]],
     "bed-details": [["main > *", "Siga o próximo passo", "A ficha mostra só o que o seu perfil pode fazer agora."]],
   };
   const off = () => stored.get("guide-off") ?? {}, seen = { get() { try { return sessionStorage.getItem("guide-seen"); } catch { return true; } }, set() { try { sessionStorage.setItem("guide-seen", 1); } catch { /* not saved */ } } };

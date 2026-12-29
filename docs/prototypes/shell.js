@@ -14,7 +14,7 @@ const shell = (() => {
   function openMe(value) { meMenu.hidden = !value; meButton.setAttribute("aria-expanded", value); }
   function renderMe() {
     meButton.innerHTML = picture(user); meButton.setAttribute("aria-label", `${user.name}, ${user.title}. Abrir menu do usuário`);
-    meMenu.innerHTML = `<div class="person">${person(user)}</div><button type="button" class="go second" data-settings>Minhas configurações</button><h2>Trocar de usuário</h2>${USERS.map((u) => `<button type="button" class="person" data-user="${u.id}" aria-pressed="${u === user}">${person(u)}</button>`).join("")}<p>Login simulado. Cada perfil abre só as telas de que precisa.</p><button type="button" class="go second" data-leave>Sair</button>`;
+    meMenu.innerHTML = `<div class="person">${person(user)}</div><button type="button" class="go second" data-settings>Minhas configurações</button>${user.pages.includes("platform") ? `<a class="go second" href="platform.html">${PAGES.platform}</a>` : ""}<h2>Trocar de usuário</h2>${USERS.map((u) => `<button type="button" class="person" data-user="${u.id}" aria-pressed="${u === user}">${person(u)}</button>`).join("")}<p>Login simulado. Cada perfil abre só as telas de que precisa.</p><button type="button" class="go second" data-leave>Sair</button>`;
   }
   function useUser(id) {
     user = USERS.find((u) => u.id === id); stored.set("user", id); renderMe(); guard(); listeners.forEach((f) => f(user)); renderCards();

@@ -26,24 +26,16 @@ Todo recurso leva `project`, `environment`, `managed-by` e `module`. As três pr
 
 ## Testar
 
-Os testes usam um provedor simulado: não precisam de conta nem de credencial. Um comando por vez, na raiz do repositório. O primeiro `init` baixa o provedor da AWS, que é grande.
+Os testes usam um provedor simulado: não precisam de conta nem de credencial. A CI roda os dois comandos em todo PR.
 
 ```bash
 terraform fmt -check -recursive infra/terraform
 ```
 
 ```bash
-terraform -chdir=infra/terraform/account init -backend=false
+scripts/check-terraform.sh
 ```
 
-```bash
-terraform -chdir=infra/terraform/account validate
-```
-
-```bash
-terraform -chdir=infra/terraform/account test
-```
-
-Para o módulo, repita os três últimos com `infra/terraform/modules/scheduled-shutdown`.
+O segundo valida e testa cada pasta que tem testes. Na primeira vez, ele baixa o provedor da AWS, que ocupa quase 800 MB por pasta.
 
 O teste prova o que o código pede à AWS. Ele não prova que a AWS vai desligar tudo: isso só se confere na primeira demonstração.
