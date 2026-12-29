@@ -1,6 +1,8 @@
 /* The people who use the prototype, their drawn faces and the pages each one opens. Shared by the sign-in and by every page. */
 const people = (() => {
-  const PAGES = { "bed-map": "Mapa de leitos", dashboard: "Painel", city: "Cidade", clinic: "Clínica", hospitals: "Hospitais", queue: "Filas do SUS", telemedicine: "Telemedicina", "bed-details": "Ficha do leito" }, ALL = Object.keys(PAGES);
+  const PAGES = { "bed-map": "Mapa de leitos", dashboard: "Painel", city: "Cidade", clinic: "Clínica", hospitals: "Hospitais", queue: "Filas do SUS", telemedicine: "Telemedicina", "bed-details": "Ficha do leito", platform: "Central da plataforma" };
+  /* The platform page is for who builds the software. No hospital profile opens it. */
+  const ALL = Object.keys(PAGES).filter((p) => p !== "platform");
 
   /* ---------- Users ---------- */
   const face = ({ skin, hair, style, wear }) => {
@@ -11,7 +13,7 @@ const people = (() => {
   const picture = (u) => `<svg class="face" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="f-${u.id}"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#f-${u.id})"><rect width="64" height="64" fill="${u.back}"/>${u.faces.length > 1 ? u.faces.map((f, i) => `<g transform="translate(${[17, -7, 41][i] - 8} ${[4, 17, 17][i]}) scale(.72)">${face(f)}</g>`).join("") : face(u.faces[0])}</g></svg>`;
   /* role: the profile used by the clinic. pages: what this user opens. */
   const USERS = [
-    { id: "vinicius", name: "Vinicius Prudencio", title: "Administrador", role: "manager", pages: ALL, back: "#b9e6f2", faces: [{ skin: "#6b4128", hair: "#120e0d", style: "coily", wear: "#16325c" }] },
+    { id: "vinicius", name: "Vinicius Prudencio", title: "Administrador", role: "manager", pages: [...ALL, "platform"], back: "#b9e6f2", faces: [{ skin: "#6b4128", hair: "#120e0d", style: "coily", wear: "#16325c" }] },
     { id: "renata", name: "Renata Vidal", title: "Administradora", role: "manager", pages: ALL, back: "#bcd7f5", faces: [{ skin: "#e0b08c", hair: "#3b2a25", style: "long", wear: "#2f5d95" }] },
     { id: "paulo", name: "Paulo Serra", title: "Gestor de leitos", role: "desk", pages: ALL, back: "#c9e8df", faces: [{ skin: "#8d5a3c", hair: "#1f1917", style: "short", wear: "#167a6b" }] },
     { id: "sofia", name: "Sofia Lins", title: "Médica", role: "doctor", pages: ["bed-map", "bed-details", "clinic", "city", "queue", "telemedicine"], back: "#ddd5f7", faces: [{ skin: "#f0c8a8", hair: "#8a4b2a", style: "curly", wear: "#f4f7fb" }] },

@@ -2,7 +2,7 @@
 
 - **Situação:** aceita em 28/12/2026. **Nenhum recurso foi criado.**
 - **Vale para:** as fases 2 a 4. A fase 1 roda só na máquina local
-- **Ainda sem decisão:** onde a web será hospedada
+- **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web
 
 ## Contexto
 
@@ -21,7 +21,9 @@ O projeto também serve para estudar a AWS, com pouco dinheiro e uma pessoa. O r
 | Preferências e entregas de avisos | DynamoDB | Fase 2 |
 | Assistente AIDA, só leitura | Bedrock | Fase 3 |
 | Busca em protocolos | pgvector, no próprio PostgreSQL | Estudos de IA |
-| Alarme e aviso de gasto | SNS | Antes do primeiro recurso |
+| Aviso e medida de gasto | [AWS Budgets, Cost Explorer e etiquetas](../plans/platform-operations.md) | Antes do primeiro recurso |
+| Alarme de falha | CloudWatch e SNS | Fase 4 |
+| Contas e custos do hospital | [`billing-service`](../plans/finance.md), com banco próprio na mesma instância do RDS | Fase 5 |
 | Volume grande de histórico | S3, Glue com PySpark e Athena | Laboratório, depois da fase 1 |
 
 ## Eventos entre serviços
