@@ -2,7 +2,7 @@
 
 - **Situação:** aceita em 28/12/2026. **Nenhum recurso foi criado.**
 - **Vale para:** as fases 2 a 4. A fase 1 roda só na máquina local
-- **Ainda sem decisão:** onde a web será hospedada
+- **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web
 
 ## Contexto
 
