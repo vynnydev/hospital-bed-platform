@@ -21,12 +21,13 @@
 | `web-e2e` | Web pronta que não funciona no navegador: estilo, teclado, celular ou consulta fora do esquema do gateway |
 | `smoke` | Gateway, serviço de leitos e banco que não conversam |
 | `images` | Imagem que não constrói, roda como root, não migra o banco ou não para quando pedido |
+| `terraform` | Formato, sintaxe ou regra de gasto e desligamento com erro. O provedor é simulado: não há conta nem credencial |
 | `repository` | Link quebrado na documentação e erro ou falha de segurança nos workflows |
 | `dependencies` | Dependência nova com falha conhecida, alta ou crítica |
 | `ci-passed` | Qualquer uma das anteriores com falha. É a verificação obrigatória |
 | `pr-title` | Título fora do padrão `tipo(escopo): resumo` |
 
-- **Dependabot:** um PR por mês para cada app. Versões novas esperam 7 dias.
+- **Dependabot:** um PR por mês para cada app e para o Terraform. Versões novas esperam 7 dias. Versão grande de Node, Python, PostgreSQL e TypeScript não chega sozinha: o motivo está em `.github/dependabot.yml`.
 - **Ações do GitHub:** fixadas pelo código do commit, como [recomenda o GitHub](https://docs.github.com/en/actions/reference/security/secure-use), porque uma tag pode mudar de lugar.
 - **Permissão:** a esteira só lê o repositório. Não há segredo nela.
 - **Custo:** zero. Os executores padrão são [gratuitos em repositório público](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
@@ -133,4 +134,4 @@ Sem meta até haver um mês de dados.
 - **Esteira reutilizável em outro repositório:** só com um segundo projeto que precise dela.
 - **Publicação automática:** ainda não há onde publicar.
 - **Meta de cobertura de testes:** o número sobe sem provar que a regra funciona. A prova dos 50 pedidos vale mais.
-- **Rodar só o app que mudou:** a CI leva menos de um minuto.
+- **Rodar só o app que mudou:** a CI leva cerca de um minuto.

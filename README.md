@@ -182,7 +182,7 @@ npm --prefix apps/web run test:e2e
 
 The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
 
-Every pull request goes through the same checks: tests, the apps talking to each other, documentation links, workflow security and new dependencies. Details: [delivery pipeline](docs/plans/delivery-pipeline.md) (in Portuguese).
+Every pull request goes through the same checks: tests, the apps talking to each other, documentation links, Terraform, workflow security and new dependencies. Details: [delivery pipeline](docs/plans/delivery-pipeline.md) (in Portuguese).
 
 ## Project structure
 
@@ -192,7 +192,7 @@ Every pull request goes through the same checks: tests, the apps talking to each
 | `apps/bed-service` | Beds, admissions and transfers |
 | `apps/web` | User interface |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
-| `infra` | Local PostgreSQL |
+| `infra` | Local PostgreSQL, the images running together and [Terraform](infra/terraform/README.md) for AWS, not applied yet |
 | `scripts` | `dev.sh`, which runs everything |
 
 ## Roadmap
