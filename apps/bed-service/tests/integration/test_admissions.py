@@ -314,13 +314,17 @@ def test_without_the_audit_event_the_bed_stays_available(database: Engine) -> No
 
     request = ask_for_bed(database)
 
-    with pytest.raises(RuntimeError), database.begin() as connection:
-        admit_patient(
-            AdmitPatient(ICU_BEDS[0], request, DEMO_BED_MANAGER, NOW),
-            SqlBedStore(connection),
-            SqlAdmissionStore(connection),
-            BrokenAuditLog(),
-        )
+    def admit_without_audit() -> None:
+        with database.begin() as connection:
+            admit_patient(
+                AdmitPatient(ICU_BEDS[0], request, DEMO_BED_MANAGER, NOW),
+                SqlBedStore(connection),
+                SqlAdmissionStore(connection),
+                BrokenAuditLog(),
+            )
+
+    with pytest.raises(RuntimeError, match="audit is down"):
+        admit_without_audit()
 
     assert saved(database) == NOTHING
 
@@ -364,16 +368,7 @@ def test_the_database_alone_refuses_a_second_open_row(api: TestClient, database:
         select(literal(uuid4()), admissions.c.id, literal(ICU_BEDS[1]), literal(NOW)),
     )
     old_request = uuid4()
-
-    with (
-        pytest.raises(DBAPIError, match="uq_bed_occupancies_open_admission"),
-        database.begin() as connection,
-    ):
-        connection.execute(second_bed)
-    with (
-        pytest.raises(DBAPIError, match="uq_admissions_open_patient"),
-        database.begin() as connection,
-    ):
+    with database.begin() as connection:
         patient = connection.scalar(select(bed_requests.c.patient_id))
         connection.execute(
             insert(bed_requests).values(
@@ -384,11 +379,20 @@ def test_the_database_alone_refuses_a_second_open_row(api: TestClient, database:
                 closed_at=NOW,
             )
         )
-        connection.execute(
-            insert(admissions).values(
-                id=uuid4(), patient_id=patient, bed_request_id=old_request, admitted_at=NOW
-            )
-        )
+    second_admission = insert(admissions).values(
+        id=uuid4(), patient_id=patient, bed_request_id=old_request, admitted_at=NOW
+    )
+
+    with (
+        pytest.raises(DBAPIError, match="uq_bed_occupancies_open_admission"),
+        database.begin() as connection,
+    ):
+        connection.execute(second_bed)
+    with (
+        pytest.raises(DBAPIError, match="uq_admissions_open_patient"),
+        database.begin() as connection,
+    ):
+        connection.execute(second_admission)
 
 
 def test_the_name_of_the_patient_never_reaches_logs_or_errors(
@@ -401,9 +405,14 @@ def test_the_name_of_the_patient_never_reaches_logs_or_errors(
     with database.connect() as connection:
         request = SqlAdmissionStore(connection).find_request(request_id)
     assert request is not None
+    repeated = replace(request, id=uuid4())
 
-    with pytest.raises(DBAPIError) as error, database.begin() as connection:
-        SqlAdmissionStore(connection).add_request(replace(request, id=uuid4()))
+    def add_again() -> None:
+        with database.begin() as connection:
+            SqlAdmissionStore(connection).add_request(repeated)
+
+    with pytest.raises(DBAPIError) as error:
+        add_again()
 
     assert NAME not in caplog.text
     assert NAME not in str(error.value)

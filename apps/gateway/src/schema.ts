@@ -208,11 +208,14 @@ export const schema = createSchema<GatewayContext>({
         services.bedService.get("/hospitals", requestId),
       floor(_parent, { id }: { id: string }, { requestId, services }) {
         if (!areIds(id)) return null;
-        return services.bedService.get(`/floors/${id.toLowerCase()}`, requestId);
+        return services.bedService.get(`/floors/${encodeURIComponent(id.toLowerCase())}`, requestId);
       },
       bedRequests(_parent, { hospitalId }: { hospitalId: string }, { requestId, services }) {
         if (!areIds(hospitalId)) return [];
-        return services.bedService.get(`/hospitals/${hospitalId}/bed-requests`, requestId);
+        return services.bedService.get(
+          `/hospitals/${encodeURIComponent(hospitalId)}/bed-requests`,
+          requestId,
+        );
       },
       admissionCheck(
         _parent,
@@ -221,13 +224,13 @@ export const schema = createSchema<GatewayContext>({
       ) {
         if (!areIds(bedId, bedRequestId)) return null;
         return services.bedService.get(
-          `/beds/${bedId}/admission-check?bed_request_id=${bedRequestId}`,
+          `/beds/${encodeURIComponent(bedId)}/admission-check?bed_request_id=${encodeURIComponent(bedRequestId)}`,
           requestId,
         );
       },
       bedOccupant(_parent, { bedId }: { bedId: string }, { requestId, services }) {
         if (!areIds(bedId)) return null;
-        return services.bedService.get(`/beds/${bedId}/occupant`, requestId);
+        return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/occupant`, requestId);
       },
     },
     Mutation: {
@@ -239,7 +242,7 @@ export const schema = createSchema<GatewayContext>({
         const notFound = { __typename: "AdmissionRefused", reason: "not_found", warnings: [] };
         if (!areIds(input.bedId, input.bedRequestId)) return notFound;
         const { status, body } = await services.bedService.post(
-          `/beds/${input.bedId}/admissions`,
+          `/beds/${encodeURIComponent(input.bedId)}/admissions`,
           { bed_request_id: input.bedRequestId, justification: input.justification ?? "" },
           requestId,
         );
