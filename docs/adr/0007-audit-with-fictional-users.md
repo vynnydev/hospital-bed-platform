@@ -1,0 +1,37 @@
+# 0007. Auditoria com usuários fictícios antes do login
+
+- **Situação:** aceita em 29/12/2026
+- **Relacionada:** [0005](0005-one-occupancy-guaranteed-by-the-database.md)
+
+## Contexto
+
+Toda mudança de leito precisa dizer quem fez, o quê e quando. O login só chega na fase 2. Esperar por ele deixaria as primeiras internações sem histórico.
+
+## Decisão
+
+Gravar a auditoria desde a primeira internação, com um usuário fictício fixo e o perfil de gestor de leitos.
+
+- O evento é gravado **na mesma transação** da mudança. Se a auditoria falhar, a mudança não acontece.
+- Um evento não pode ser alterado nem apagado. Um gatilho no banco recusa.
+- O evento guarda leito, internação, alertas e justificativa. Não guarda o nome do paciente.
+- Quem define o usuário é o serviço. A tela não envia esse dado.
+
+## Comparação
+
+| Critério | Mesma transação | Fila de eventos | Esperar o login |
+|---|---|---|---|
+| Mudança sem registro | Não acontece | Pode acontecer, se o evento se perder | Sempre |
+| Complexidade | Uma tabela | Fila, consumidor e nova tentativa | Nenhuma agora, retrabalho depois |
+| Auditoria fora do ar | Impede internar | Não impede | Não se aplica |
+
+## Consequências
+
+- **Não é segurança.** O usuário é sempre o mesmo, então o registro ainda não identifica uma pessoa. Por isso a API roda só na máquina local e na CI.
+- Quem administra o banco ainda pode desligar o gatilho. Ele protege contra erro do código, não contra o dono do banco.
+- A justificativa é texto livre: alguém pode escrever nela um dado pessoal. A tela precisa avisar.
+- Com o login, muda só a origem do usuário.
+
+## Quando rever
+
+- Na fase 2, com o login.
+- Se um hospital pedir prazo de guarda ou cópia da auditoria em outro lugar.

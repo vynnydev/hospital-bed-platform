@@ -98,6 +98,7 @@ test("unexpected errors do not reach the browser", async () => {
         name: "bed-service",
         isReady: () => Promise.reject(new Error("password=secret")),
         get: () => Promise.resolve(null),
+        post: () => Promise.reject(new Error("password=secret")),
       },
     },
     isDevelopment: false,

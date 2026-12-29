@@ -1,0 +1,24 @@
+"""A bed with what an admission needs to know about the place around it."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from bed_service.modules.beds.domain.layout import BedState, Specialty
+
+
+class BedNotAvailableError(Exception):
+    """Only an available bed can receive a patient."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlacedBed:
+    id: UUID
+    state: BedState
+    hospital_id: UUID
+    department_specialty: Specialty | None
+    # Every bed of the room, including this one.
+    room_bed_ids: tuple[UUID, ...]
+
+    def ensure_available(self) -> None:
+        if self.state is not BedState.AVAILABLE:
+            raise BedNotAvailableError

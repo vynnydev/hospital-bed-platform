@@ -36,7 +36,7 @@ Um comando sobe o banco, os serviços e a web:
 ./scripts/dev.sh
 ```
 
-Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos.
+Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos. São 37 pacientes internados e 8 à espera de um leito, todos inventados.
 
 | Parte | Endereço | Quem chama |
 |---|---|---|
@@ -103,7 +103,35 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `hospitals` | Hospitais e andares, sem o que há dentro de cada andar |
 | `floor(id: "...")` | Um andar completo: áreas, quartos e leitos. Vazio se não existir |
 
+| `bedRequests(hospitalId: "...")` | Pacientes à espera de um leito, por hora do pedido |
+| `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
+| `bedOccupant(bedId: "...")` | Quem está no leito. Vazio se não houver ninguém |
+
 Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`. O motivo fica só no terminal.
+
+### Internar um paciente
+
+Pegue um leito livre em `floor` e um pedido em `bedRequests`:
+
+```graphql
+mutation {
+  admitPatient(input: { bedId: "...", bedRequestId: "...", justification: "..." }) {
+    ... on PatientAdmitted { admissionId }
+    ... on AdmissionRefused { reason warnings }
+  }
+}
+```
+
+A justificativa só é obrigatória quando há alerta. Não escreva nela dados pessoais.
+
+| Resposta | O que significa |
+|---|---|
+| `bed_not_available` | O leito não está livre, ou outra pessoa chegou antes |
+| `patient_already_admitted` | O paciente já está internado |
+| `different_hospital` | O pedido é de outro hospital |
+| `justification_required` | Há alerta, e falta a justificativa |
+| `not_found` | O leito ou o pedido não existe |
+| Erro `RESULT_UNKNOWN` | A resposta não chegou. **Pode ter funcionado:** consulte `bedOccupant` antes de tentar de novo |
 
 ## Cadastro de leitos
 
@@ -119,6 +147,8 @@ Ainda não há tela para cadastrar. O que for criado aparece no mapa ao recarreg
 | `POST /rooms/{id}/beds` | Cadastra um leito |
 
 Nome ou posição repetidos no mesmo lugar recebem `409`. Um lugar que não existe recebe `404`. Ainda não há rota para mudar ou apagar.
+
+A área aceita uma especialidade opcional: `intensive_care`, `internal_medicine`, `surgery` ou `pediatrics`.
 
 Para criar só os dados fictícios: `uv run --directory apps/bed-service python -m bed_service.seed`.
 

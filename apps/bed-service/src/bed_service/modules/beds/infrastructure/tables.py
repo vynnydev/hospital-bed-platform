@@ -1,7 +1,7 @@
 from sqlalchemy import CheckConstraint, Column, ForeignKey, Integer, Table, Text, UniqueConstraint
 from sqlalchemy import Uuid as UuidType
 
-from bed_service.modules.beds.domain.layout import BedKind, BedState, CorridorSide
+from bed_service.modules.beds.domain.layout import BedKind, BedState, CorridorSide, Specialty
 from bed_service.shared.tables import enum_column, metadata
 
 POSITIVE_POSITION = "position > 0"
@@ -32,6 +32,7 @@ departments = Table(
     Column("floor_id", ForeignKey("floors.id"), nullable=False),
     Column("name", Text, nullable=False),
     Column("position", Integer, nullable=False),
+    Column("specialty", enum_column(Specialty, "specialty")),
     UniqueConstraint("floor_id", "name"),
     UniqueConstraint("floor_id", "position"),
     CheckConstraint(POSITIVE_POSITION, name="position_positive"),

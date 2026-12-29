@@ -2,6 +2,8 @@ from alembic import context
 from sqlalchemy import Connection
 
 # Each module adds its tables to the metadata when it is imported.
+import bed_service.modules.admissions.infrastructure.tables
+import bed_service.modules.audit.infrastructure.tables
 import bed_service.modules.beds.infrastructure.tables  # noqa: F401
 from bed_service.shared.database import get_engine
 from bed_service.shared.tables import metadata
