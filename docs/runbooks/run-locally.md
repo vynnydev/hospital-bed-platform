@@ -68,6 +68,7 @@ Um comando por vez, para não travar uma máquina com pouca memória. No gateway
 | Web, tipos | `npm --prefix apps/web run typecheck` |
 | Web, estilo | `npm --prefix apps/web run lint` |
 | Web, testes | `npm --prefix apps/web test` |
+| Web, no navegador | `npm --prefix apps/web run test:e2e` |
 | Links da documentação | `python3 scripts/check_docs.py` |
 
 O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
@@ -133,6 +134,19 @@ A justificativa só é obrigatória quando há alerta. Não escreva nela dados p
 | `not_found` | O leito ou o pedido não existe |
 | Erro `RESULT_UNKNOWN` | A resposta não chegou. **Pode ter funcionado:** consulte `bedOccupant` antes de tentar de novo |
 
+## Testes no navegador
+
+Na primeira vez, baixe o navegador dos testes, perto de 130 MB:
+
+```bash
+npm --prefix apps/web exec -- playwright install --only-shell chromium
+```
+
+- O teste faz o build da web e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
+- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado, em `apps/web/e2e/bed-service.ts`.
+- O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
+- Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
+
 ## Cadastro de leitos
 
 Ainda não há tela para cadastrar. O que for criado aparece no mapa ao recarregar a página. As rotas aparecem em <http://127.0.0.1:8001/docs>:
@@ -177,5 +191,6 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | React, Vite e Tailwind | Interface, build e estilos |
 | Fontes Marcellus e Figtree | Nome do produto e textos da tela. Vão junto no build, sem buscar nada de fora |
 | ESLint, Vitest, jsdom e Testing Library | Estilo da web e do gateway; testes da web |
+| Playwright | Testa a web pronta em um navegador de verdade: estilo aplicado, teclado, celular e falhas, que o jsdom não mostra |
 
 O TypeScript fica na série 6.0 porque o `typescript-eslint` ainda não aceita a 7.

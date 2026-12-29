@@ -63,7 +63,7 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Farmácia | Leitura da embalagem com conferência, estoque | Protótipo |
 | WhatsApp | Mensagens, horário e atendentes por unidade | Protótipo |
 | Paciente | O que o médico liberou, autorização de IA | Protótipo |
-| Financeiro | Pagamentos e mês | Protótipo |
+| Financeiro | Mês, contas e glosas, custos por área e custo do sistema | Protótipo |
 | Central de IA | Modelos, risco e comparação | Protótipo |
 | Ajustes | Módulos e permissões | Protótipo |
 
