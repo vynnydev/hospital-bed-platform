@@ -140,7 +140,7 @@
             <a class="page" href="telemedicine.html">Telemedicina</a>
             <a class="page" href="cleaning.html">Limpeza</a>
             <a class="page" href="transfers.html">Transferências</a>
-            <button type="button" class="page">Histórico</button>
+            <a class="page" href="history.html">Histórico</a>
             <a class="page" href="city.html#configurar">Cadastro</a>
           </div>
         </div>
@@ -177,7 +177,6 @@
 </main>
 <script src="network.js"></script>
 <script src="people.js"></script>
-<script src="bed-pages.js"></script>
 <script>
 const PROFILES = {
   bed_manager: { user: "Paulo Serra", label: "gestão de leitos" },
@@ -193,8 +192,8 @@ let clock = 14 * 60 + 20;
 const events = [
   ["26/12", "09:15", "occupied", "Alta prevista confirmada para hoje", "nursing"],
   ["24/12", "16:40", "occupied", "Alta prevista mudou de 28/12 para 26/12", "nursing"],
-  ["21/12", "10:20", "occupied", "Internação de Teresa Nunes", "bed_manager"],
-  ["21/12", "09:05", "reserved", "Leito reservado para Teresa Nunes", "bed_manager", "Chegada prevista para as 10h"],
+  ["21/12", "10:20", "occupied", "Paciente internado", "bed_manager"],
+  ["21/12", "09:05", "reserved", "Leito reservado", "bed_manager", "Chegada prevista para as 10h"],
   ["21/12", "08:10", "available", "Leito liberado", "nursing"],
   ["21/12", "07:45", "awaiting_release", "Limpeza concluída", "cleaning"],
   ["21/12", "07:10", "cleaning", "Limpeza iniciada", "cleaning"],
@@ -202,16 +201,16 @@ const events = [
   ["20/12", "11:00", "blocked", "Leito bloqueado", "bed_manager", "Manutenção: troca da grade lateral"],
 ].map(([day, time, state, text, by, reason]) => ({ day, time, state, text, by, reason }));
 
-/* Follows section 2 and 3 of docs/domain/bed-states.md. */
+/* The text of an event never has the name of the patient (ADR 0007). Follows section 2 and 3 of docs/domain/bed-states.md. */
 const ACTIONS = [
-  { id: "admit", label: "Internar paciente", from: ["available"], by: "bed_manager", main: true, fields: ["patient"], to: "occupied", text: (d) => `Internação de ${d.patient}`, done: (d) => ({ patient: d.patient, expected: null, ordered: false }) },
-  { id: "reserve", label: "Reservar", from: ["available"], by: "bed_manager", fields: ["patient", "reason"], to: "reserved", text: (d) => `Leito reservado para ${d.patient}`, done: (d) => ({ patient: d.patient }) },
-  { id: "admit_reserved", label: "Internar paciente da reserva", from: ["reserved"], by: "bed_manager", main: true, to: "occupied", text: () => `Internação de ${bed.patient}`, done: () => ({ expected: null, ordered: false }) },
+  { id: "admit", label: "Internar paciente", from: ["available"], by: "bed_manager", main: true, fields: ["patient"], to: "occupied", text: () => "Paciente internado", done: (d) => ({ patient: d.patient, expected: null, ordered: false }) },
+  { id: "reserve", label: "Reservar", from: ["available"], by: "bed_manager", fields: ["patient", "reason"], to: "reserved", text: () => "Leito reservado", done: (d) => ({ patient: d.patient }) },
+  { id: "admit_reserved", label: "Internar paciente da reserva", from: ["reserved"], by: "bed_manager", main: true, to: "occupied", text: () => "Paciente internado", done: () => ({ expected: null, ordered: false }) },
   { id: "cancel", label: "Cancelar reserva", from: ["reserved"], by: "bed_manager", fields: ["reason"], to: "available", text: () => "Reserva cancelada", done: () => ({ patient: null }) },
   { id: "order", label: "Registrar alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", main: true, to: "occupied", text: () => "Alta registrada", done: () => ({ ordered: true }) },
-  { id: "depart", label: "Confirmar saída", from: ["occupied"], when: () => bed.ordered, by: "nursing", main: true, to: "awaiting_cleaning", text: () => `Saída de ${bed.patient} confirmada`, done: () => ({ patient: null, ordered: false }) },
+  { id: "depart", label: "Confirmar saída", from: ["occupied"], when: () => bed.ordered, by: "nursing", main: true, to: "awaiting_cleaning", text: () => "Saída confirmada", done: () => ({ patient: null, ordered: false }) },
   { id: "undo", label: "Cancelar alta", from: ["occupied"], when: () => bed.ordered, by: "nursing", fields: ["reason"], to: "occupied", text: () => "Alta cancelada", done: () => ({ ordered: false }) },
-  { id: "depart_other", label: "Registrar saída sem alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", fields: ["departure"], to: "awaiting_cleaning", text: () => `Saída de ${bed.patient} registrada`, done: () => ({ patient: null }) },
+  { id: "depart_other", label: "Registrar saída sem alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", fields: ["departure"], to: "awaiting_cleaning", text: () => "Saída sem alta registrada", done: () => ({ patient: null }) },
   { id: "start", label: "Iniciar limpeza", from: ["awaiting_cleaning"], by: "cleaning", main: true, to: "cleaning", text: () => "Limpeza iniciada" },
   { id: "finish", label: "Concluir limpeza", from: ["cleaning"], by: "cleaning", main: true, to: "awaiting_release", text: () => "Limpeza concluída" },
   { id: "release", label: "Liberar leito", from: ["awaiting_release"], by: "nursing", main: true, to: "available", text: () => "Leito liberado" },
