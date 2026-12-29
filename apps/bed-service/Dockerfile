@@ -1,6 +1,6 @@
-FROM ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
-FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS build
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
 WORKDIR /app/apps/bed-service
@@ -8,7 +8,7 @@ COPY pyproject.toml uv.lock ./
 # Only what uv.lock pins, ready to use: nothing runs setup code here, not even our own package.
 RUN uv sync --locked --no-dev --no-install-project --no-build
 
-FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 # Same folders as the repository. Our code runs from src, without being packaged.
 WORKDIR /app/apps/bed-service
 ENV PATH=/app/apps/bed-service/.venv/bin:$PATH PYTHONPATH=/app/apps/bed-service/src PYTHONUNBUFFERED=1
