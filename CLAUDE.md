@@ -22,7 +22,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 
 ## Limites
 
-- Pacientes 100% sintéticos. Dado público real só por hospital, sem pacientes, e apenas para testar a previsão. Nada de sugerir remédio, diagnóstico ou conduta, exceto no estudo de `docs/plans/clinical-ai.md`: opções de um protocolo, com fonte, sem dose, só para o médico, em serviço separado. IA nunca prioriza pacientes.
+- Pacientes 100% sintéticos. Dado público real só por hospital, sem pacientes, e apenas para testar a previsão. Nada de sugerir remédio, diagnóstico ou conduta, exceto nos estudos de `docs/plans/clinical-ai.md` (opções para o médico) e `docs/plans/nursing-care.md` (cuidados para o enfermeiro): de um protocolo, com fonte, sem dose, em serviço separado, só com pacientes fictícios. IA nunca prioriza pacientes.
 - Número fixo ou aleatório na tela só com o aviso "simulado".
 - Estado nunca só pela cor. Tudo funciona pelo teclado.
 - Nenhum recurso pago na nuvem sem confirmação e estimativa de custo.

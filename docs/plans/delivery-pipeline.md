@@ -94,7 +94,7 @@ A base é a [arquitetura de referência de esteiras da AWS](https://pipelines.de
 4. Ambiente de teste, destruído depois do uso.
 5. Produção só se houver motivo. Para estudo, um ambiente pode bastar.
 
-Falta decidir onde os apps vão rodar e estimar o custo com preço oficial. Será uma ADR própria.
+Os serviços estão na [ADR 0010](../adr/0010-aws-services-by-need.md): gateway e `bed-service` em ECS com Fargate, banco no RDS. Falta escolher a hospedagem da web e estimar o custo com preço oficial antes de criar.
 
 ## 5. Mudanças com IA
 
