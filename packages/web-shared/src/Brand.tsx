@@ -1,4 +1,4 @@
-import { product } from "@/config/product";
+import { product } from "./product";
 
 /** The mark is a bed seen from the side, inside an open ring. */
 export function Brand() {

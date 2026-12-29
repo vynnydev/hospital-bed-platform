@@ -1,12 +1,13 @@
 import "./index.css";
 
-import { StrictMode } from "react";
+import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { product } from "web-shared/product";
+import { applyTheme, savedTheme } from "web-shared/theme";
 
-import { product } from "@/config/product";
-import { BedMapPage } from "@/features/bed-map/BedMapPage";
-import { gatewayBedMap } from "@/features/bed-map/gateway-bed-map";
-import { applyTheme, savedTheme } from "@/theme";
+import { RemoteApp } from "./RemoteApp";
+
+const BedMap = lazy(() => import("beds/BedMap"));
 
 document.title = product.name;
 // Before the first drawing, so the page does not blink in the other theme.
@@ -17,6 +18,8 @@ if (!root) throw new Error("Missing #root element");
 
 createRoot(root).render(
   <StrictMode>
-    <BedMapPage source={gatewayBedMap} />
+    <RemoteApp title="Leitos">
+      <BedMap />
+    </RemoteApp>
   </StrictMode>,
 );

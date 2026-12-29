@@ -16,9 +16,9 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 860 } } },
   ],
-  // The final build, as it will be published.
+  // The final build of the shell and of each app, as they will be published.
   webServer: {
-    command: "npm run build && npm run preview",
+    command: "npm --prefix ../.. run build && npm run preview",
     url: address,
     reuseExistingServer: false,
     timeout: 120_000,

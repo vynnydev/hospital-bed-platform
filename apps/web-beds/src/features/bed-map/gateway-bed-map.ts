@@ -1,4 +1,4 @@
-import { queryGateway } from "@/gateway-client";
+import { queryGateway } from "../../gateway-client";
 
 import type { BedMapSource, Floor, Hospital } from "./bed-map";
 
