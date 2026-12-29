@@ -138,6 +138,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="rooms.css">
+<link rel="stylesheet" href="admission.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -155,8 +156,8 @@
           <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
             <a class="page" href="telemedicine.html">Telemedicina</a>
-            <button type="button" class="page">Limpeza</button>
-            <button type="button" class="page">Transferências</button>
+            <a class="page" href="cleaning.html">Limpeza</a>
+            <a class="page" href="transfers.html">Transferências</a>
             <button type="button" class="page">Histórico</button>
             <a class="page" href="city.html#configurar">Cadastro</a>
           </div>
@@ -194,12 +195,13 @@
   </div>
 </main>
 <script src="network.js"></script>
+<script src="bed-rules.js"></script>
 <script src="people.js"></script>
+<script src="bed-pages.js"></script>
 <script src="iso.js"></script>
 <script src="rooms.js"></script>
 <script>
 const UNIT = currentUnit("hospital"), FLOORS = UNIT.floors;
-const NAMES = ["Marina Duarte", "Caio Bastos", "Helena Prado", "Otávio Reis", "Lívia Campos", "Bruno Sales", "Teresa Nunes", "Rafael Pinho"];
 
 /* mode: "plan" or "3d". room: the room open in 3D. item: the object chosen inside it. */
 const remembered = { get() { try { return localStorage.getItem("map-view"); } catch { return null; } }, set(mode) { try { localStorage.setItem("map-view", mode); } catch { /* not saved */ } } };
@@ -365,17 +367,33 @@ function renderDetail() {
   if (!bed) { $("detail").innerHTML = "<h2>Nenhum leito escolhido</h2><p>Selecione um leito no mapa para ver a situação e o próximo passo.</p>"; return; }
   const seed = parseInt(bed.room) + (bed.letter === "B" ? 3 : 0);
   const rows = [["Área", bed.area]];
-  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", NAMES[seed % NAMES.length]]);
-  if (bed.state === "occupied") rows.push(["Internação", `há ${seed % 6 + 1} ${seed % 6 ? "dias" : "dia"}`], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
+  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", escapeText(occupant(bed).name)]);
+  const arrival = arrivals[bed.id];
+  if (arrival) rows.push(["Internação", `Hoje, por ${escapeText(arrival.by)}`], ...(arrival.reason ? [["Justificativa do alerta", escapeText(arrival.reason)]] : []), ["Alta", "Sem previsão registrada"]);
+  else if (bed.state === "occupied") rows.push(["Internação", `há ${seed % 6 + 1} ${seed % 6 ? "dias" : "dia"}`], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
   else if (bed.state === "blocked") rows.push(["Motivo", bed.code === "I" ? "Isolamento do quarto" : "Manutenção"]);
   else if (bed.state === "reserved") rows.push(["Reserva", "Vence em 1 h 20 min"]);
   else rows.push(["Neste estado", `há ${seed % 5 * 10 + 10} min`]);
   const [who, what] = bed.state === "occupied" && bed.code !== "D" ? ["Enfermagem", "Registrar a alta, quando ela for dada"] : STATES[bed.state].next;
+  /* admission.js loads last; the first drawing comes before it. */
+  const admits = bed.state === "available" && typeof admission !== "undefined" && admission.canAdmit();
+  const asks = bed.state === "occupied" && typeof shell !== "undefined" && ["nursing", "vinicius", "renata"].includes(shell.user.id);
   $("detail").innerHTML = `<h2>Leito ${bed.id}</h2><p class="now" style="--c:var(--${bed.state})">${icon(bed.state)}${STATES[bed.state].label}</p>
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="next"><strong>Próximo passo</strong>${what}. Responsável: ${who.toLowerCase()}.</p>
+    ${admits ? '<button type="button" class="go" id="admit">Internar paciente</button>' : ""}${asks ? `<p><a href="transfers.html?unidade=${UNIT.id}#pedir-${bed.id}">Pedir transferência</a></p>` : ""}
     <p><a href="bed-details.html">${UNIT.id === "modelo" && bed.id === "211-B" ? "Abrir a ficha do leito" : "Ver a ficha de exemplo, do leito 211-B"}</a></p>
     <button type="button" class="look" id="look">Ver o quarto ${bed.room} em 3D</button>`;
   $("look").onclick = () => enterRoom(bed.room);
+  if (admits) $("admit").onclick = () => admission.open(bed.id);
+}
+/* After an admission: the numbers, the filter and the drawing change, and the bed stays chosen. */
+function showBed(id) {
+  const home = FLOORS.find((f) => f.areas.flatMap(bedsOf).some((b) => b.id === id));
+  if (home.id !== view.floor || (view.area && !home.areas.some((a) => a.name === view.area && bedsOf(a).some((b) => b.id === id)))) Object.assign(view, { floor: home.id, area: null });
+  Object.assign(view, { bed: id, room: null, item: null });
+  render();
+  $("detail").querySelector("h2").insertAdjacentHTML("beforebegin", '<p class="saved"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Internação registrada</p>');
+  focusBed(id);
 }
 
 /* Arrow keys go to the nearest bed in that direction. */
@@ -424,5 +442,6 @@ openFromAddress();
 <script src="orb.js"></script>
 <script src="shell.js"></script>
 <script src="guide.js"></script>
+<script src="admission.js"></script>
 </body>
 </html>
