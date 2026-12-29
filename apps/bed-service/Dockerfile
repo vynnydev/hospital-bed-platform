@@ -3,19 +3,19 @@ FROM ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb22
 FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
-WORKDIR /app
+WORKDIR /app/apps/bed-service
 COPY pyproject.toml uv.lock ./
-# Dependencies come ready to use: none may run its own setup code.
+# Only what uv.lock pins, ready to use: nothing runs setup code here, not even our own package.
 RUN uv sync --locked --no-dev --no-install-project --no-build
-COPY src src
-RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
-ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
-WORKDIR /app
-COPY --from=build /app/.venv .venv
+# Same folders as the repository. Our code runs from src, without being packaged.
+WORKDIR /app/apps/bed-service
+ENV PATH=/app/apps/bed-service/.venv/bin:$PATH PYTHONPATH=/app/apps/bed-service/src PYTHONUNBUFFERED=1
+COPY --from=build /app/apps/bed-service/.venv .venv
 COPY alembic.ini ./
 COPY migrations migrations
+COPY src src
 # The files belong to root, so the service cannot change its own code.
 USER 10001:10001
 EXPOSE 8001

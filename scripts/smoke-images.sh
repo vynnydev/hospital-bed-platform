@@ -32,8 +32,9 @@ done
 "${compose[@]}" up -d --no-build --wait bed-service gateway
 
 ask() {
+  local query=$1
   curl -sS -m 10 http://127.0.0.1:8000/api/graphql \
-    -H 'content-type: application/json' -d "{\"query\":\"$1\"}" || true
+    -H 'content-type: application/json' -d "{\"query\":\"$query\"}" || true
 }
 answer=$(ask '{ systemStatus { ready } }')
 [[ "$answer" == *'"ready":true'* ]] || fail "sistema não está pronto: $answer"
