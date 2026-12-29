@@ -74,6 +74,25 @@ O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os app
 
 Os testes com banco criam um esquema temporário e o apagam no fim. Os seus dados locais não mudam.
 
+## Rodar as imagens
+
+As imagens servem para a nuvem e para a CI. No dia a dia, continue com `./scripts/dev.sh`.
+
+```bash
+./scripts/smoke-images.sh
+```
+
+O comando constrói as duas imagens, uma por vez, e testa tudo com um banco vazio, na memória. O seu banco local não muda. A porta 8000 precisa estar livre. No fim, os contêineres saem e as imagens ficam.
+
+| Imagem | O que roda |
+|---|---|
+| `bed-platform/bed-service:local` | O serviço e, em passos separados, a migração (`alembic upgrade head`) e os dados fictícios |
+| `bed-platform/gateway:local` | O gateway, sem o editor de consultas |
+
+- **Sem segredo dentro:** `DATABASE_URL` e `BED_SERVICE_URL` chegam só na hora de rodar.
+- **Sem privilégio:** os programas não rodam como root e não podem mudar o próprio código.
+- **Web:** não tem imagem. O build gera arquivos estáticos, que precisam ficar no mesmo endereço de `/api/graphql`.
+
 ## Consultas do gateway
 
 Teste no editor, em <http://127.0.0.1:8000/api/graphql>:

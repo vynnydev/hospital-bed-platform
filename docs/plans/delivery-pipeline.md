@@ -19,6 +19,7 @@
 |---|---|
 | `bed-service`, `gateway`, `web` | Formato, tipos, testes ou build com erro |
 | `smoke` | Gateway, serviço de leitos e banco que não conversam |
+| `images` | Imagem que não constrói, roda como root, não migra o banco ou não para quando pedido |
 | `repository` | Link quebrado na documentação e erro ou falha de segurança nos workflows |
 | `dependencies` | Dependência nova com falha conhecida, alta ou crítica |
 | `ci-passed` | Qualquer uma das anteriores com falha. É a verificação obrigatória |
@@ -88,7 +89,7 @@ A base é a [arquitetura de referência de esteiras da AWS](https://pipelines.de
 
 ### Ordem
 
-1. Criar as imagens e testar na máquina local. Não depende da AWS.
+1. Criar as imagens e testar na máquina local. **Feito:** `scripts/smoke-images.sh`. A lista de componentes, o atestado e a busca de falhas conhecidas entram com a publicação.
 2. Conta com alerta de gasto, antes de qualquer recurso.
 3. Acesso por OIDC, só leitura, com `terraform plan`.
 4. Ambiente de teste, destruído depois do uso.
