@@ -3,9 +3,9 @@ import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "@/App";
 import { product } from "@/config/product";
-import { gatewaySystemStatus } from "@/features/system-status/gateway-system-status";
+import { BedMapPage } from "@/features/bed-map/BedMapPage";
+import { gatewayBedMap } from "@/features/bed-map/gateway-bed-map";
 import { applyTheme, savedTheme } from "@/theme";
 
 document.title = product.name;
@@ -17,6 +17,6 @@ if (!root) throw new Error("Missing #root element");
 
 createRoot(root).render(
   <StrictMode>
-    <App systemStatus={gatewaySystemStatus} />
+    <BedMapPage source={gatewayBedMap} />
   </StrictMode>,
 );

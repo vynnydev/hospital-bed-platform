@@ -45,7 +45,7 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 
 | Tela | O que faz | Situação |
 |---|---|---|
-| Mapa de leitos | Planta e 3D, por andar e área | Protótipo, fase 1 |
+| Mapa de leitos | Planta e 3D, por andar e área | Planta pronta, com dados do banco. 3D em protótipo |
 | Ficha do leito | Estado, ações e histórico | Protótipo, fase 1 |
 | Painel | Tempo da alta ao leito livre | Protótipo, fase 2 |
 | Limpeza | Fila por espera, para usar no celular | A desenhar, fase 1 |

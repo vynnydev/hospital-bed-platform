@@ -88,7 +88,7 @@ Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`.
 
 ## Cadastro de leitos
 
-Ainda não há tela. As rotas aparecem em <http://127.0.0.1:8001/docs>:
+Ainda não há tela para cadastrar. O que for criado aparece no mapa ao recarregar a página. As rotas aparecem em <http://127.0.0.1:8001/docs>:
 
 | Rota | O que faz |
 |---|---|
