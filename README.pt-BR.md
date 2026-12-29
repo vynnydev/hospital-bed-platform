@@ -176,8 +176,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
-npm --prefix apps/web test
-npm --prefix apps/web run test:e2e
+npm test
+npm run test:e2e
 ```
 
 O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
@@ -190,7 +190,9 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 |---|---|
 | `apps/gateway` | GraphQL, única porta de entrada da web |
 | `apps/bed-service` | Leitos, internações e transferências |
-| `apps/web` | Interface |
+| `apps/web` | Casca da web: abre a página e cada aplicativo |
+| `apps/web-beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
+| `packages/web-shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
 | `infra` | PostgreSQL local |
 | `scripts` | `dev.sh`, que liga tudo |

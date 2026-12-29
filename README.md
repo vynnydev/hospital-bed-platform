@@ -176,8 +176,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
-npm --prefix apps/web test
-npm --prefix apps/web run test:e2e
+npm test
+npm run test:e2e
 ```
 
 The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
@@ -190,7 +190,9 @@ Every pull request goes through the same checks: tests, the apps talking to each
 |---|---|
 | `apps/gateway` | GraphQL, the only entry point of the web app |
 | `apps/bed-service` | Beds, admissions and transfers |
-| `apps/web` | User interface |
+| `apps/web` | Shell of the web app: opens the page and each app |
+| `apps/web-beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
+| `packages/web-shared` | Header, theme and colours used by the shell and the apps |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
 | `infra` | Local PostgreSQL |
 | `scripts` | `dev.sh`, which runs everything |

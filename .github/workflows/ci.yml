@@ -70,19 +70,17 @@ jobs:
       - run: npm run lint
       - run: npm test
 
+  # The shell, web-beds and what they share.
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: apps/web
     steps:
       - *checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
@@ -99,11 +97,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/*/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            apps/gateway/package-lock.json
       - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
-      - run: npm ci --ignore-scripts --prefix apps/web
-      - run: apps/web/node_modules/.bin/playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e --prefix apps/web
+      - run: npm ci --ignore-scripts
+      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
 
   # The apps talking to each other: gateway, bed service and database.
   smoke:

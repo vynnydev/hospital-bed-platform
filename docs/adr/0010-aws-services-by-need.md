@@ -2,7 +2,7 @@
 
 - **Situação:** aceita em 28/12/2026. **Nenhum recurso foi criado.**
 - **Vale para:** as fases 2 a 4. A fase 1 roda só na máquina local
-- **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web
+- **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web, e [0012](0012-microfrontends.md), que divide a web em microfrontends
 
 ## Contexto
 
@@ -43,7 +43,6 @@ O projeto também serve para estudar a AWS, com pouco dinheiro e uma pessoa. O r
 | Amazon MQ | Serve para levar um RabbitMQ ou ActiveMQ que já existe | Hospital que já use um deles |
 | Kafka e Kinesis | Não há fluxo contínuo de dados | Sinais de equipamentos em tempo real |
 | EKS | O cluster cobra por hora, mesmo vazio | Estudo de Kubernetes, primeiro na máquina local |
-| Microfrontends | Uma pessoa e um aplicativo | Um segundo aplicativo, com ritmo próprio |
 | OpenSearch | Poucos documentos | A busca no PostgreSQL ficar lenta |
 
 ## Laboratório de dados

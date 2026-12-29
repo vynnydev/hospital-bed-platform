@@ -12,6 +12,6 @@
 | `diagrams/architecture/` | Diagramas de arquitetura |
 | `diagrams/bpmn/` | Fluxos: ciclo do leito, problemas, transferência, alta com pendências, vaga entre hospitais, fila do SUS, estudo de IA clínica e guia de cuidado |
 
-Cada diagrama tem dois arquivos com o mesmo nome: `.drawio` (editável) e `.png` (exportado).
+Cada diagrama tem dois arquivos com o mesmo nome: `.drawio` (editável) e `.png` (exportado). A divisão da web está em `diagrams/architecture/microfrontends`.
 
 Em `diagrams/architecture/`: serviços de hoje (`current-services`) e planejados (`services`), alvo na AWS (`aws-target`), entrega de eventos (`event-delivery`), laboratório de dados (`data-lab`) e teste da IA de enfermagem (`nursing-ai-test`).
