@@ -1,7 +1,7 @@
 # Casos de uso
 
-> Situação: 28 de dezembro de 2026. Lista tudo o que foi planejado: 84 casos de uso.
-> **Pronto:** funciona no produto (3) · **Protótipo:** desenhado com dados simulados (37) · **Planejado:** decidido, ainda sem tela ou sem ação completa (44).
+> Situação: 28 de dezembro de 2026. Lista tudo o que foi planejado: 93 casos de uso.
+> **Pronto:** funciona no produto (3) · **Protótipo:** desenhado com dados simulados (37) · **Planejado:** decidido, ainda sem tela ou sem ação completa (53).
 > Motivos e ordem: [planejamento e evidências](../plans/product-plan.md). Termos: [glossário](glossary.md).
 
 ## Índice
@@ -65,6 +65,7 @@ Na fase 1 existem quatro perfis: gestor de leitos, enfermagem, limpeza e adminis
 | BED-20 | Bloquear um leito, com motivo | Gestor de leitos | Planejado |
 | BED-21 | Desbloquear um leito | Gestor de leitos | Planejado |
 | BED-22 | Consultar quem fez cada mudança e quando | Gestor de leitos | Planejado |
+| BED-23 | Registrar um pedido de leito, com a especialidade necessária | Gestor de leitos | Planejado |
 
 ### Operação (fase 2)
 
@@ -166,6 +167,21 @@ Na fase 1 existem quatro perfis: gestor de leitos, enfermagem, limpeza e adminis
 | CAI-06 | Não sugerir quando falta dado ou o caso está fora do protocolo | Sistema | Planejado |
 | CAI-07 | Testar o módulo com sugestões erradas de propósito | Médico convidado | Planejado |
 | CAI-08 | Desligar o módulo sem afetar o resto | Administrador | Planejado |
+
+### Estudo do guia de enfermagem (depois da fase 1)
+
+Só com pacientes fictícios. Condições e fontes: [nursing-care.md](../plans/nursing-care.md).
+
+| Código | Caso de uso | Quem | Situação |
+|---|---|---|---|
+| NUR-01 | Consultar a biblioteca de cuidados e abrir a fonte | Enfermagem | Planejado |
+| NUR-02 | Ver cuidados propostos, com fonte e o que falta | Enfermeiro | Planejado |
+| NUR-03 | Aceitar, mudar ou rejeitar a proposta, e prescrever | Enfermeiro | Planejado |
+| NUR-04 | Ver como fazer o cuidado prescrito, em vídeo e passo a passo | Técnico de enfermagem | Planejado |
+| NUR-05 | Checar o cuidado feito e anotar | Técnico de enfermagem | Planejado |
+| NUR-06 | Corrigir e assinar o rascunho da passagem de plantão | Enfermeiro | Planejado |
+| NUR-07 | Não propor quando falta dado ou o caso está fora da biblioteca | Sistema | Planejado |
+| NUR-08 | Revisar um cuidado antes de ele entrar na biblioteca | Enfermeiro | Planejado |
 
 ## 3. Casos principais da fase 1
 
@@ -316,4 +332,5 @@ Se algo muda:
 - IA que informa diagnóstico ou tratamento direto ao paciente.
 - Indicar o melhor hospital para uma doença.
 - Acessar a CROSS ou o SIRESP sem autorização.
-- Usar o estudo de IA clínica em atendimento real.
+- Usar os estudos de IA clínica ou de enfermagem em atendimento real.
+- IA que prescreve um cuidado sem a decisão do enfermeiro.
