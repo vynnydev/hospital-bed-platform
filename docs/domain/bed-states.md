@@ -97,6 +97,9 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 | Rejeitada | `rejected` | Fim |
 | Cancelada | `cancelled` | Fim |
 
+- A enfermagem pede. O pedido guarda a especialidade de que o paciente precisa naquele momento, e o alerta da seção 7 compara com ela.
+- Enquanto o pedido está pendente, a enfermagem pode desistir dele, com motivo. Ele passa a cancelado.
+- O gestor de leitos aprova ou rejeita, inicia e conclui. Depois da aprovação, só ele cancela, com motivo.
 - Aprovar reserva o leito de destino.
 - Se a reserva vencer antes do início, o pedido volta para pendente, para escolher outro leito.
 - Em andamento, a reserva do destino não vence.
@@ -154,6 +157,9 @@ Estas regras variam de um hospital para outro. Os valores são escolhas nossas, 
 | Sexo do quarto e especialidade | Alerta, com justificativa para seguir. Vale o gênero informado pelo paciente | Sim: alertar ou impedir |
 | Isolamento em quarto com mais de um leito | O gestor bloqueia os outros leitos | Não na fase 1 |
 | Quem pede a transferência de leito | Enfermagem pede, gestor aprova | Não na fase 1 |
+| Ordem da fila de limpeza | Quem espera há mais tempo desde a saída do paciente vem antes. Limpeza reprovada não volta para o fim da fila | Não na fase 1 |
+| Tempo da limpeza reprovada | A etapa recomeça a contar na reprovação. O tempo total continua desde a saída | Não |
+| Quem aparece no histórico | A pessoa e o perfil dela. Nunca só o nome da equipe | Não |
 | Tempo esperado em cada etapa | Sem meta fixa. O sistema mede e mostra o tempo real | Sim, quando houver medidas |
 
 Antes de um uso real, um profissional do hospital revisa esta tabela.

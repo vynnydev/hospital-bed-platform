@@ -12,7 +12,7 @@ Todas as telas: [screens.md](screens.md). Protótipo: `docs/prototypes/clinic.ht
 | Sala | O que faz | Quem decide | Tipo |
 |---|---|---|---|
 | WhatsApp | Lembretes, confirmação e passagem para uma pessoa, por unidade | Administrador configura, recepção atende | Gestão |
-| Financeiro | Recebido, a receber e contas do mês | Administrador | Gestão |
+| Financeiro | [Recebido, contas dos planos e do SUS, glosas e custos](finance.md) | Administrador | Gestão |
 | Ajustes | Módulos ligados e permissões por perfil | Administrador | Gestão |
 | Paciente | Consultas, exames e receitas liberados, autorização de IA | Paciente | Dado de saúde |
 | Farmácia | Estoque, receitas assinadas, leitura de embalagem por foto | Farmácia confere | Saúde |
@@ -44,8 +44,8 @@ Todas as telas: [screens.md](screens.md). Protótipo: `docs/prototypes/clinic.ht
 |---|---|---|
 | 1 | Leitos (fase 1) | É a base e já está em andamento |
 | 2 | Login, perfis e unidades (hospital ou clínica) | Todos os módulos dependem de permissão |
-| 3 | WhatsApp de agenda, primeiro com um simulador | É gestão, sem conteúdo de saúde |
-| 4 | Financeiro | É gestão, com regras conhecidas |
+| 3 | Financeiro | É gestão, com regras conhecidas |
+| 4 | WhatsApp de agenda, primeiro com um simulador | É gestão, sem conteúdo de saúde |
 | 5 | Área do paciente | Precisa dos perfis e do registro de acessos |
 | 6 | Leitura de embalagem e de resultados em PDF | Primeira IA que dá para medir contra uma regra simples |
 | 7 | Regiões em exames de imagem | Só como estudo, com base pública e licença conferida |

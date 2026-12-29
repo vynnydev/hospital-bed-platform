@@ -1,7 +1,7 @@
 # Casos de uso
 
-> Situação: 28 de dezembro de 2026. Lista tudo o que foi planejado: 93 casos de uso.
-> **Pronto:** funciona no produto (3) · **Protótipo:** desenhado com dados simulados (37) · **Planejado:** decidido, ainda sem tela ou sem ação completa (53).
+> Situação: 29 de dezembro de 2026. Lista tudo o que foi planejado: 113 casos de uso.
+> **Pronto:** funciona no produto (3) · **Protótipo:** desenhado com dados simulados (53) · **Planejado:** decidido, ainda sem tela ou sem ação completa (57).
 > Motivos e ordem: [planejamento e evidências](../plans/product-plan.md). Termos: [glossário](glossary.md).
 
 ## Índice
@@ -26,6 +26,8 @@
 | Farmácia | Conferir remédios e estoque |
 | Recepção | Confirmar consultas e atender mensagens |
 | Administrador | Cuidar do cadastro, dos perfis e dos módulos |
+| Financeiro | Receber pelas contas e acompanhar os custos |
+| Quem desenvolve | Cuidar do custo e do funcionamento do software |
 | Paciente ou cidadão | Acompanhar o que é seu e autorizar o uso de IA |
 | Sistema | Aplicar prazos e regras automáticas |
 
@@ -145,6 +147,28 @@ Na fase 1 existem quatro perfis: gestor de leitos, enfermagem, limpeza e adminis
 | CLI-11 | Autorizar ou recusar o uso de IA | Paciente | Protótipo |
 | CLI-12 | Ligar ou desligar um modelo de IA | Administrador | Protótipo |
 
+### Financeiro (fase 5)
+
+| Código | Caso de uso | Quem | Situação |
+|---|---|---|---|
+| FIN-01 | Abrir a conta da internação e somar as diárias pelo histórico do leito | Sistema | Planejado |
+| FIN-02 | Conferir a conta e ver o que falta antes de enviar | Financeiro | Protótipo |
+| FIN-03 | Enviar a conta ao plano ou gerar o registro do SUS, simulado | Financeiro | Protótipo |
+| FIN-04 | Contestar ou aceitar uma glosa, com motivo | Financeiro | Protótipo |
+| FIN-05 | Registrar o pagamento de uma conta | Financeiro | Protótipo |
+| FIN-06 | Cobrar o particular por uma empresa de pagamento | Financeiro | Planejado |
+| FIN-07 | Registrar despesas e contas a pagar por área | Financeiro | Planejado |
+| FIN-08 | Fechar o mês e corrigir só com novo lançamento | Financeiro | Planejado |
+
+### Custos do hospital (fase 5)
+
+| Código | Caso de uso | Quem | Situação |
+|---|---|---|---|
+| CST-01 | Ver o custo por área e por diária | Financeiro | Protótipo |
+| CST-02 | Comparar o custo de cada área com o orçamento | Financeiro | Protótipo |
+| CST-03 | Calcular o custo do leito parado e simular uma espera menor | Gestor de leitos | Protótipo |
+| CST-04 | Ver o custo do sistema por módulo e por internação | Administrador | Protótipo |
+
 ### Telemedicina (fase 5)
 
 | Código | Caso de uso | Quem | Situação |
@@ -182,6 +206,21 @@ Só com pacientes fictícios. Condições e fontes: [nursing-care.md](../plans/n
 | NUR-06 | Corrigir e assinar o rascunho da passagem de plantão | Enfermeiro | Planejado |
 | NUR-07 | Não propor quando falta dado ou o caso está fora da biblioteca | Sistema | Planejado |
 | NUR-08 | Revisar um cuidado antes de ele entrar na biblioteca | Enfermeiro | Planejado |
+
+### Custo e suporte do software (com a nuvem)
+
+Não é tela do hospital. Regras em [platform-operations.md](../plans/platform-operations.md).
+
+| Código | Caso de uso | Quem | Situação |
+|---|---|---|---|
+| ADM-01 | Ver o gasto na nuvem por ambiente e por módulo | Quem desenvolve | Protótipo |
+| ADM-02 | Receber aviso quando o gasto do mês chegar ao valor combinado | Quem desenvolve | Protótipo |
+| ADM-03 | Comparar o custo estimado com o real | Quem desenvolve | Protótipo |
+| ADM-04 | Desligar a demonstração na hora marcada ou na hora | Quem desenvolve | Protótipo |
+| ADM-05 | Ver serviços, versões e entregas em uma tela | Quem desenvolve | Protótipo |
+| ADM-06 | Receber a causa provável de um problema, com evidência | Quem desenvolve | Protótipo |
+| ADM-07 | Aprovar ou recusar a correção proposta | Quem desenvolve | Protótipo |
+| ADM-08 | Desligar o agente e consultar o que foi decidido | Quem desenvolve | Protótipo |
 
 ## 3. Casos principais da fase 1
 
