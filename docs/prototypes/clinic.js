@@ -17,7 +17,7 @@ const MODULES = {
   chat: { name: "WhatsApp", kind: "Gestão", text: "A conversa com o paciente, configurada em cada hospital ou clínica.", does: ["Escolher as mensagens automáticas", "Definir quem atende", "Passar a conversa para uma pessoa"], decides: "O robô cuida só de agenda e avisos. Pergunta de saúde vai para uma pessoa.", access: { manager: "Configura", desk: "Atende" } },
   patient: { name: "Paciente", kind: "Usuário", text: "O espaço do paciente: consultas, exames, receitas e privacidade.", does: ["Confirmar a consulta", "Ver exames e receitas liberados", "Autorizar ou recusar a IA"], decides: "O paciente decide sobre os próprios dados e sobre o uso de IA.", access: { patient: "Usa" } },
   pharmacy: { name: "Farmácia", kind: "Saúde", text: "Estoque, receitas assinadas e leitura da embalagem por foto.", does: ["Ler o nome e o lote pela foto", "Separar receitas assinadas", "Ver o que está acabando"], decides: "A foto preenche os campos. Uma pessoa confere antes de entrar no estoque.", access: { pharmacist: "Usa" } },
-  finance: { name: "Financeiro", kind: "Gestão", text: "O que entrou, o que falta receber e as contas da unidade.", does: ["Acompanhar o mês", "Registrar um pagamento", "Ver o que está atrasado"], decides: "O administrador registra. O financeiro não abre exame nem receita.", access: { manager: "Usa" } },
+  finance: { name: "Financeiro", kind: "Gestão", text: "O que entrou, as contas dos planos e do SUS e quanto cada área custa.", does: ["Conferir a conta antes de enviar", "Contestar uma glosa", "Comparar custo e orçamento", "Ver o custo do sistema"], decides: "O administrador registra. O financeiro não abre exame nem receita, e custo não decide cuidado.", access: { manager: "Usa" } },
   settings: { name: "Ajustes", kind: "Gestão", text: "Módulos ligados em cada unidade e o que cada perfil pode fazer.", does: ["Ligar e desligar módulos", "Ver as permissões", "Usar em hospital ou clínica"], decides: "O administrador liga módulos, mas não ganha acesso a dado de saúde.", access: { manager: "Configura" } },
 };
 let clinic = currentUnit("clinic");
@@ -37,7 +37,7 @@ const fresh = () => ({
   marks: true, spot: 0, report: "", reportSigned: false, labReleased: false, rx: [], reason: "", asked: [], rxSigned: false, handed: false,
   chat: { clinic: defaults([["Lia Moraes", "Recepção"], ["Davi Rocha", "Recepção"]]), hospital: defaults([["Nara Lopes", "Internação"], ["Igor Pires", "Central de vagas"]]) },
   confirmed: false, consent: true, boxRead: false, stock: { [MEDICINES[0]]: [42, 20], [MEDICINES[1]]: [8, 15], [MEDICINES[2]]: [31, 10] }, delivered: false,
-  bills: [["Consulta de Bruno Sales", 280, "Vence hoje", false], ["Exame de imagem de Teresa Nunes", 460, "Venceu há 6 dias", false], ["Consulta de Caio Bastos", 280, "Vence em 9 dias", false]], months: ["jul", "ago", "set", "out", "nov", "dez"].map((m, i) => [m, (FINANCE[clinic.id] ?? [[0, 0, 0, 0, 0, 0]])[0][i]]), costs: FINANCE[clinic.id]?.[1] ?? 0,
+  bills: [["Consulta de Bruno Sales", 280, "Vence hoje", false], ["Exame de imagem de Teresa Nunes", 460, "Venceu há 6 dias", false], ["Consulta de Caio Bastos", 280, "Vence em 9 dias", false]], months: ["jul", "ago", "set", "out", "nov", "dez"].map((m, i) => [m, (FINANCE[clinic.id] ?? [[0, 0, 0, 0, 0, 0]])[0][i]]), costs: FINANCE[clinic.id]?.[1] ?? 0, money: freshMoney(),
 });
 /* Each clinic keeps its own state while the page is open. */
 const opened = {}; let s = opened[clinic.id] = fresh();
@@ -114,12 +114,7 @@ const screens = {
       + `<div style="display:grid;gap:16px;align-content:start">` + box("Estoque", lines(Object.entries(s.stock).map(([name, [n, min]]) => `<span><b>${name}</b><small>Mínimo de ${min}</small></span><span class="row3">${n} ${n < min ? badge("warn", "Repor", "awaiting_cleaning") : badge("check", "Suficiente", "available")}</span>`)))
       + box("Receitas assinadas", s.rxSigned ? `<p>Bruno Sales, ${s.rx.length} ${s.rx.length === 1 ? "item" : "itens"}</p>${s.delivered ? badge("check", "Separada", "available") : button("deliver", "Separar receita")}` : `<p class="soft">Nenhuma receita para separar. Só chegam aqui as assinadas pelo médico.</p>`) + `</div>`;
   },
-  finance() {
-    const month = s.months.at(-1)[1], due = s.bills.filter((b) => !b[3]).reduce((t, b) => t + b[1], 0), top = Math.max(1, ...s.months.map((m) => m[1]));
-    return box("Dezembro", `<div class="money"><div><span>Recebido</span><b>${money(month)}</b></div><div><span>A receber</span><b>${money(due)}</b></div><div><span>Contas pagas</span><b>${money(s.costs)}</b></div></div><p class="soft" style="margin-top:12px">Valores simulados. O total a receber soma a lista abaixo.</p>`, true)
-      + box("A receber", lines(s.bills.map(([name, value, when, paid], i) => `<span><b>${name}</b><small>${money(value)}. ${paid ? "Pago hoje" : when}</small></span>${paid ? badge("check", "Pago", "available") : button(`pay:${i}`, "Registrar", { second: true })}`)))
-      + box("Recebido por mês", `<div class="months">${s.months.map(([m, v]) => `<div><small>${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</small><i style="height:${(v / top * 72).toFixed(1)}%"></i><small>${m}</small></div>`).join("")}</div><p class="soft" style="margin-top:8px">Em milhares de reais, simulado</p>`);
-  },
+  finance: () => financeRoom(),
   settings() {
     return box("Módulos ligados", Object.entries(MODULES).filter(([id]) => id !== "settings").map(([id, m]) => flip(`module:${id}`, m.name, m.kind, s.on[id])).join(""))
       + box("Hospital e clínica", `<p>Os mesmos módulos servem aos dois. O hospital acrescenta leitos e internação.</p>${lines([`<span><b>${names().clinic}</b><small>Este andar</small></span>`, `<span><b>${names().hospital}</b><small>Leitos em três andares</small></span><a href="bed-map.html">Abrir o mapa</a>`])}`)
@@ -155,6 +150,7 @@ function render(focus) {
 }
 const go = (id) => { s.room = id; s.said = ""; history.replaceState(null, "", id ? `?unidade=${clinic.id}#${id}` : `?unidade=${clinic.id}`); };
 const ACTIONS = {
+  ...FINANCE_ACTIONS,
   profile: (id) => { signIn(id); s.said = ""; }, clinic: (id) => { const room = s.room; clinic = unitById(id); stored.set("last-clinic", id); s = opened[id] ??= fresh(); s.profile = PROFILE_OF(); s.said = ""; if (!s.on[s.chosen]) s.chosen = clinic.modules[0]; go(room && s.on[room] ? room : null); }, choose: (id) => { s.chosen = id; }, enter: (id) => { signIn(enterAs(id)); go(id); scrollTo(0, 0); }, leave: () => { s.chosen = s.room; go(null); },
   step: (n) => { const all = Object.keys(MODULES).filter((id) => s.on[id]), now = all.indexOf(s.room); go(all[(now + +n + all.length) % all.length]); },
   toggle: (key) => { s[key] = !s[key]; }, spot: (i) => { s.spot = +i; }, model: (id) => { s.models[id] = !s.models[id]; }, module: (id) => { s.on[id] = !s.on[id]; clinic.modules = Object.keys(MODULES).filter((m) => s.on[m]); saveNetwork(); s.said = `${MODULES[id].name} ${s.on[id] ? "ligado" : "desligado"}.`; },
