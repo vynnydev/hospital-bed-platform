@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useState } from "react";
 
-import { PageHeader } from "@/components/PageHeader";
-import { type Answer, useAnswer } from "@/use-answer";
+import { PageHeader } from "web-shared/PageHeader";
+import { type Answer, useAnswer } from "../../use-answer";
 
 import { type BedCount, type BedMapSource, type BedState, bedsOf, countBeds, type Hospital } from "./bed-map";
 import { BedDetail } from "./BedDetail";

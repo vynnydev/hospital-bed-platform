@@ -55,7 +55,8 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /apps/web
+    # The web apps share one lock file, so React changes for all of them at the same time.
+    directory: /
     schedule:
       interval: monthly
     cooldown:
@@ -71,6 +72,8 @@ updates:
     groups:
       web:
         patterns: ["*"]
+        # Its mode is experimental: each new version is tested alone.
+        exclude-patterns: ["@module-federation/vite"]
         update-types: [minor, patch]
 
   - package-ecosystem: docker-compose
