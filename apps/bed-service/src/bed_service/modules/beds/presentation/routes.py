@@ -13,6 +13,7 @@ from bed_service.modules.beds.domain.layout import (
     Floor,
     Hospital,
     ParentNotFoundError,
+    Specialty,
 )
 from bed_service.modules.beds.infrastructure import registry, tables
 from bed_service.shared.database import get_engine
@@ -42,6 +43,7 @@ class NewFloor(NewPlace):
 
 class NewDepartment(NewPlace):
     position: Position
+    specialty: Specialty | None = None
 
 
 class NewRoom(NewPlace):

@@ -11,6 +11,8 @@ def get_engine() -> Engine:
     return create_engine(
         get_settings().database_url.get_secret_value(),
         pool_pre_ping=True,
+        # Values stay out of error messages: they can carry the name of a patient.
+        hide_parameters=True,
         connect_args={"connect_timeout": 3},
     )
 
