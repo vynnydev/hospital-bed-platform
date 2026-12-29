@@ -39,7 +39,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. O próximo passo é internar um paciente.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Os serviços já internam pacientes fictícios, e a tela para isso é o próximo passo.
 
 ## Telas
 
@@ -124,7 +124,7 @@ Uma visão do futuro: cada sala abre um módulo, como exames, receita, WhatsApp 
 - Fluxos planejados: [alta com pendências](docs/diagrams/bpmn/planned-discharge.png), [vaga entre hospitais](docs/diagrams/bpmn/inter-hospital-request.png), [vaga da fila do SUS](docs/diagrams/bpmn/sus-queue-offer.png) e [estudo de IA clínica](docs/diagrams/bpmn/clinical-ai-review.png).
 - Todas as regras estão em [bed-states.md](docs/domain/bed-states.md).
 
-**Meta principal da fase 1:** 50 pedidos simultâneos pelo mesmo leito devem resultar em exatamente uma internação, com prova por teste.
+**Meta principal da fase 1:** 50 pedidos simultâneos pelo mesmo leito devem resultar em exatamente uma internação, com prova por teste. O teste já passa, com o PostgreSQL de verdade: [como funciona](docs/adr/0005-one-occupancy-guaranteed-by-the-database.md).
 
 ## Arquitetura
 
@@ -133,7 +133,7 @@ O que funciona hoje:
 ![Arquitetura de hoje: a web fala GraphQL com o gateway, que fala REST com o serviço de leitos, que usa o PostgreSQL](docs/diagrams/architecture/current-services.png)
 
 - **A web só conhece o gateway.** O gateway junta e traduz dados. Não tem banco nem regra de negócio.
-- **Leitos, internações, transferências e limpeza ficam em um só serviço**, porque mudam na mesma transação. É isso que vai impedir dois pacientes no mesmo leito.
+- **Leitos, internações, transferências e limpeza ficam em um só serviço**, porque mudam na mesma transação. É isso que impede dois pacientes no mesmo leito.
 - **Um serviço novo só nasce com uma funcionalidade real e dados próprios.**
 
 O que está planejado (linha cheia já existe, linha tracejada é futuro):
@@ -161,9 +161,9 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
 | Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
 
-A web abre no mapa de leitos, montado a partir do cadastro. Todos os leitos estão livres, porque ainda não há internação:
+A web abre no mapa de leitos, montado a partir do cadastro. Os pacientes são fictícios e foram internados pelas mesmas regras do serviço:
 
-![A web real de hoje: o mapa do 2º andar do hospital fictício, com 26 leitos livres](docs/images/bed-map-app.png)
+![A web real de hoje: o mapa do 2º andar do hospital fictício, com leitos livres e ocupados](docs/images/bed-map-app.png)
 
 Para abrir os protótipos, rode o comando abaixo e acesse <http://localhost:5500/bed-map.html>.
 

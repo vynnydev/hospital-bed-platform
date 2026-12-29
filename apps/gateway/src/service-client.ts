@@ -7,7 +7,24 @@ export interface ServiceClient {
   isReady(requestId: string): Promise<boolean>;
   /** The JSON of one resource, or null when it does not exist. Any other answer is a failure. */
   get(path: string, requestId: string): Promise<unknown>;
+  /** Changes something. Sent once and never repeated: a second try could change it twice. */
+  post(path: string, body: unknown, requestId: string): Promise<PostAnswer>;
 }
+
+/** 404 and 409 are answers, not failures: the service understood and said no. */
+export interface PostAnswer {
+  status: "done" | "refused" | "not_found";
+  body: unknown;
+}
+
+const POST_STATUS: Partial<Record<number, PostAnswer["status"]>> = {
+  201: "done",
+  404: "not_found",
+  409: "refused",
+};
+
+// The connection was never opened, so the service received nothing.
+const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
 
 /** REST client of one service. Redirects are refused: a service never moves by itself. */
 export function createServiceClient(
@@ -15,9 +32,13 @@ export function createServiceClient(
   baseUrl: string,
   timeoutMs = TIMEOUT_MS,
 ): ServiceClient {
-  const request = (path: string, requestId: string) =>
+  const request = (path: string, requestId: string, body?: unknown) =>
     fetch(`${baseUrl}${path}`, {
-      headers: { "x-request-id": requestId },
+      ...(body !== undefined && { method: "POST", body: JSON.stringify(body) }),
+      headers: {
+        "x-request-id": requestId,
+        ...(body !== undefined && { "content-type": "application/json" }),
+      },
       redirect: "error",
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -48,12 +69,37 @@ export function createServiceClient(
       }
       throw unavailable();
     },
+    async post(path, body, requestId) {
+      try {
+        const response = await request(path, requestId, body);
+        const status = POST_STATUS[response.status];
+        if (status) return { status, body: (await response.json()) as unknown };
+        await response.body?.cancel();
+        warn(requestId, `HTTP ${response.status}`);
+        if (response.status === 422) throw invalidInput();
+      } catch (error) {
+        if (error instanceof GraphQLError) throw error;
+        const reason = describe(error);
+        warn(requestId, reason);
+        if (NEVER_SENT.has(reason)) throw unavailable();
+      }
+      throw unknownResult();
+    },
   };
 }
 
 /** What the browser may know about a failure. The reason stays in the log. */
 function unavailable() {
   return new GraphQLError("Service unavailable", { extensions: { code: "SERVICE_UNAVAILABLE" } });
+}
+
+function invalidInput() {
+  return new GraphQLError("Invalid input", { extensions: { code: "BAD_USER_INPUT" } });
+}
+
+/** The change may have been saved. Whoever asked has to look before trying again. */
+function unknownResult() {
+  return new GraphQLError("Result unknown", { extensions: { code: "RESULT_UNKNOWN" } });
 }
 
 /** Only the kind of failure. Messages can carry the address of the service. */

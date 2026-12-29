@@ -66,6 +66,8 @@ Toda saída tem um motivo:
 | Transferência | `external_transfer` | Vai para outro hospital |
 | Óbito | `death` | |
 
+Nesta fase, toda internação parte de um pedido de leito aberto. A lista de espera mostra os pedidos por hora de chegada, mas a ordem não é prioridade: quem escolhe é uma pessoa.
+
 ## 4. Regras que nunca podem ser quebradas
 
 1. Um leito tem no máximo **uma ocupação aberta**.
@@ -110,6 +112,12 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 | Sexo do quarto | Alerta: permite seguir com justificativa. O hospital pode escolher impedir |
 | Especialidade da área | Alerta: permite seguir com justificativa. O hospital pode escolher impedir |
 | Convênio | Fora da fase 1 |
+
+Quando cada alerta aparece:
+
+- **Sexo do quarto:** só entre feminino e masculino, comparando com quem já está no quarto. "Outro" e "não informado" não geram alerta, para ninguém precisar justificar o gênero de uma pessoa. Quarto vazio também não.
+- **Especialidade:** quando a área tem uma e o pedido precisa de outra. Se faltar uma das duas, não há alerta.
+- **Outro hospital:** não é alerta. O pedido e o leito precisam ser do mesmo hospital, sem exceção.
 
 A justificativa fica na auditoria. O sistema mostra os leitos compatíveis, mas a escolha é sempre de uma pessoa.
 

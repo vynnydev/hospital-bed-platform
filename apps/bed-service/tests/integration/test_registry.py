@@ -48,7 +48,7 @@ def test_a_new_floor_comes_back_complete_and_in_map_order(
         "name": "Térreo",
         "level": 0,
         "departments": [
-            {"id": icu, "name": "UTI", "position": 1, "rooms": []},
+            {"id": icu, "name": "UTI", "position": 1, "rooms": [], "specialty": None},
             {
                 "id": ward,
                 "name": "Enfermaria",
@@ -84,18 +84,17 @@ def test_a_new_floor_comes_back_complete_and_in_map_order(
                         "beds": [],
                     },
                 ],
+                "specialty": None,
             },
         ],
     }
 
 
-def test_the_example_hospital_is_loaded_once_and_read_back_equal(
-    client: TestClient, engine: Engine
-) -> None:
+def test_the_example_hospital_is_read_back_equal(client: TestClient, engine: Engine) -> None:
     expected = build_example_hospital()
 
-    assert seed(engine) is True
-    assert seed(engine) is False
+    with engine.begin() as connection:
+        add_hospital(connection, expected)
 
     with engine.connect() as connection:
         saved = [find_floor(connection, floor.id) for floor in expected.floors]

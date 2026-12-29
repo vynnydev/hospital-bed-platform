@@ -26,6 +26,13 @@ class BedState(StrEnum):
     BLOCKED = "blocked"
 
 
+class Specialty(StrEnum):
+    INTENSIVE_CARE = "intensive_care"
+    INTERNAL_MEDICINE = "internal_medicine"
+    SURGERY = "surgery"
+    PEDIATRICS = "pediatrics"
+
+
 @dataclass(frozen=True, slots=True)
 class Bed:
     id: UUID
@@ -50,6 +57,7 @@ class Department:
     name: str
     position: int
     rooms: tuple[Room, ...] = ()
+    specialty: Specialty | None = None
 
 
 @dataclass(frozen=True, slots=True)

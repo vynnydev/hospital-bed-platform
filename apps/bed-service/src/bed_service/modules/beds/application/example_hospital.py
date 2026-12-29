@@ -10,20 +10,21 @@ from bed_service.modules.beds.domain.layout import (
     Floor,
     Hospital,
     Room,
+    Specialty,
 )
 
 _NAMESPACE = UUID("6f0c8a52-6f0e-4c39-9c55-0b1f4f6f2d10")
 
-# Floor: departments, each with the first room number, rooms, beds in each room and kind.
-_LAYOUT = {
-    1: [("Observação", 101, 6, 2, BedKind.OBSERVATION)],
+# Floor: departments, each with the first room number, rooms, beds in each room, kind and specialty.
+_LAYOUT: dict[int, list[tuple[str, int, int, int, BedKind, Specialty | None]]] = {
+    1: [("Observação", 101, 6, 2, BedKind.OBSERVATION, None)],
     2: [
-        ("UTI", 201, 10, 1, BedKind.INPATIENT),
-        ("Enfermaria clínica", 211, 8, 2, BedKind.INPATIENT),
+        ("UTI", 201, 10, 1, BedKind.INPATIENT, Specialty.INTENSIVE_CARE),
+        ("Enfermaria clínica", 211, 8, 2, BedKind.INPATIENT, Specialty.INTERNAL_MEDICINE),
     ],
     3: [
-        ("Enfermaria cirúrgica", 301, 8, 2, BedKind.INPATIENT),
-        ("Pediatria", 311, 6, 2, BedKind.INPATIENT),
+        ("Enfermaria cirúrgica", 301, 8, 2, BedKind.INPATIENT, Specialty.SURGERY),
+        ("Pediatria", 311, 6, 2, BedKind.INPATIENT, Specialty.PEDIATRICS),
     ],
 }
 # One extra bed, in the last room of the clinical ward.
@@ -45,8 +46,9 @@ def build_example_hospital() -> Hospital:
                         name=name,
                         position=position,
                         rooms=_rooms(first_room, rooms, beds, kind),
+                        specialty=specialty,
                     )
-                    for position, (name, first_room, rooms, beds, kind) in enumerate(
+                    for position, (name, first_room, rooms, beds, kind, specialty) in enumerate(
                         departments, start=1
                     )
                 ),

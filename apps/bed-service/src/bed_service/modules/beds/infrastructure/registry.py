@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
-from sqlalchemy import Connection, Row, Table, insert, select
+from sqlalchemy import Connection, Row, Table, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from bed_service.modules.beds.domain.layout import (
@@ -87,6 +87,7 @@ def find_floor(connection: Connection, floor_id: UUID) -> Floor | None:
                     )
                     for room in rooms_of[row.id]
                 ),
+                specialty=row.specialty,
             )
             for row in connection.execute(
                 select(departments).where(in_floor).order_by(departments.c.position)
@@ -127,6 +128,7 @@ def add_hospital(connection: Connection, hospital: Hospital) -> None:
                 floor_id=floor.id,
                 name=department.name,
                 position=department.position,
+                specialty=department.specialty,
             )
             for room in department.rooms:
                 add_place(
@@ -149,6 +151,16 @@ def add_hospital(connection: Connection, hospital: Hospital) -> None:
                         position=bed.position,
                         state=bed.state,
                     )
+
+
+def fill_missing_specialties(connection: Connection, hospital: Hospital) -> None:
+    for floor in hospital.floors:
+        for department in floor.departments:
+            connection.execute(
+                update(departments)
+                .where(departments.c.id == department.id, departments.c.specialty.is_(None))
+                .values(specialty=department.specialty)
+            )
 
 
 def _group(rows: Iterable[Row[Any]], key: str) -> defaultdict[UUID, list[Row[Any]]]:
