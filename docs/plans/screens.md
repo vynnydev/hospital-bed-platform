@@ -46,10 +46,11 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Tela | O que faz | Situação |
 |---|---|---|
 | Mapa de leitos | Planta e 3D, por andar e área | Planta pronta, com dados do banco. 3D em protótipo |
+| Internar paciente | Abre no leito livre: pedidos em ordem de espera, alertas e justificativa | Protótipo, fase 1 |
 | Ficha do leito | Estado, ações e histórico | Protótipo, fase 1 |
 | Painel | Tempo da alta ao leito livre | Protótipo, fase 2 |
-| Limpeza | Fila por espera, para usar no celular | A desenhar, fase 1 |
-| Transferências | Pedido, aprovação e troca | A desenhar, fase 1 |
+| Limpeza | Fila por espera, para usar no celular | Protótipo, fase 1 |
+| Transferências | Pedido, aprovação e troca | Protótipo, fase 1 |
 | Histórico | Quem fez o quê e quando | A desenhar, fase 1 |
 
 ## 4. Clínica

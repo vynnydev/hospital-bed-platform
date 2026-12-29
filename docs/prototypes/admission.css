@@ -1,0 +1,75 @@
+/* Admit a patient: a window over the bed map. The colours come from theme.css. */
+.admission { width: min(660px, calc(100vw - 24px)); }
+.admission[open] { display: flex; flex-direction: column; }
+.admission form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.admission .head { padding: 24px 28px 12px; }
+.admission .head p { margin: 2px 0 0; color: var(--muted); }
+.admission h2:focus { outline: none; }
+.admission .body { flex: 1; min-height: 0; overflow: auto; padding: 4px 28px 16px; }
+.admission .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px 18px; border-top: 1px solid var(--rule); }
+.admission .foot .problem { flex: 1 1 200px; margin: 0; }
+.admission h3 { margin: 16px 0 2px; }
+.admission h3:first-child { margin-top: 4px; }
+.admission .hint { margin: 0 0 10px; color: var(--muted); }
+
+/* One option: a patient or a bed. The checks open inside the chosen one. */
+.option { border-radius: 18px; }
+.option + .option { margin-top: 4px; }
+.option:hover { background: color-mix(in srgb, var(--raised) 45%, transparent); }
+.option:has(input:checked) { background: var(--raised); }
+.option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.option > label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 2px 14px; align-items: start; padding: 12px 16px; cursor: pointer; }
+.option input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); outline: none; }
+.option b, .option small { display: block; }
+.option small { font-size: .9286rem; color: var(--muted); }
+.option:has(input:checked) small { color: var(--text); }
+.option .side-note { text-align: right; }
+.flag { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .9286rem; }
+.flag .ico { width: 15px; height: 15px; stroke: var(--awaiting_cleaning); }
+.option .inside-option { padding: 0 16px 16px 50px; }
+.checks { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--edge); }
+.checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 4px 0; }
+.checks .ico { margin-top: 2px; stroke: var(--c, var(--muted)); }
+.checks b { display: inline; }
+.why { display: block; margin-top: 12px; }
+.why > span { display: block; margin-bottom: 4px; }
+.why textarea { width: 100%; min-height: 68px; padding: 9px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--field); color: var(--text); font: inherit; resize: vertical; }
+.why textarea[aria-invalid=true] { border-color: var(--blocked); }
+.why small { margin-top: 4px; }
+.problem { display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
+.problem:empty { display: none; }
+.problem .ico { margin-top: 2px; stroke: var(--blocked); }
+
+/* Something changed while the person was choosing. */
+.changed { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px 12px; margin: 4px 0 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--awaiting_cleaning) 14%, var(--surface)); }
+.changed .ico { width: 20px; height: 20px; stroke: var(--awaiting_cleaning); }
+.changed p { margin: 0; } .changed p + p { margin-top: 4px; }
+.kept { margin: 0 0 4px; padding: 12px 16px; border-radius: 18px; background: var(--raised); }
+.kept small { display: block; font-size: .9286rem; }
+.others { margin-top: 12px; }
+.others summary { padding: 8px 4px; border-radius: 12px; cursor: pointer; }
+.nobody { padding: 28px 12px 20px; text-align: center; }
+.nobody .ico { width: 34px; height: 34px; stroke-width: 1.4; color: var(--muted); }
+.nobody h3 { margin: 10px 0 4px; } .nobody p { margin: 0; color: var(--muted); }
+
+/* Controls of the prototype, not of the product. */
+.trial { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 28px; background: color-mix(in srgb, var(--raised) 50%, transparent); font-size: .9286rem; color: var(--muted); }
+.trial select { flex: 1 1 220px; width: auto; min-height: 36px; padding: 5px 10px; border: 1px dashed var(--edge); border-radius: 12px; background: var(--field); color: var(--text); font: inherit; }
+
+/* In the card of the bed */
+#admit { width: 100%; margin: 12px 0 8px; }
+.look:is(#admit ~ *) { background: var(--raised); color: var(--text); font-weight: var(--regular); }
+.look:is(#admit ~ *):hover { background: var(--text); color: var(--inverse); }
+.saved { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; }
+.saved .ico { margin-top: 2px; stroke: var(--available); }
+
+@media (max-width: 620px) {
+  .admission { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .admission form { flex: 1; }
+  .admission .head { padding: 16px 18px 8px; } .admission .body { padding: 4px 10px 16px; }
+  .admission .body > :is(h3, .hint, .others) { margin-left: 8px; margin-right: 8px; }
+  .admission .foot { padding: 12px 18px 14px; } .admission .foot .go { flex: 1 1 130px; min-height: 46px; padding: 8px 10px; } .admission .foot .problem { flex-basis: 100%; }
+  .trial { padding: 8px 18px; }
+  .option > label { gap: 2px 12px; padding: 12px; } .option .side-note { grid-column: 2; text-align: left; }
+  .option .inside-option { padding: 0 12px 14px 44px; }
+}

@@ -1,0 +1,26 @@
+/* The cleaning queue, made for a phone in one hand: large text, large buttons, one task at a time. */
+header { padding-bottom: 28px; } main { padding-top: 20px !important; padding-bottom: 40px !important; }
+.work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px 40px; align-items: start; }
+.work h2 { margin: 0; } .work h2:focus, .task h3:focus { outline: none; }
+.work .hint { margin: 2px 0 14px; color: var(--muted); }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.task { padding: 18px 20px; border-radius: var(--card); background: var(--surface); }
+.task h3 { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: var(--light); }
+.task .top-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
+.task p { margin: 0; } .task .where { color: var(--muted); }
+.task .time { display: inline-flex; align-items: center; gap: 7px; } .task .time .ico { width: 16px; height: 16px; stroke: var(--c); }
+.task .back { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--awaiting_cleaning) 14%, var(--surface)); }
+.task .back .ico { margin-top: 2px; stroke: var(--awaiting_cleaning); }
+.task.now-cleaning { background: color-mix(in srgb, var(--cleaning) 16%, var(--surface)); }
+.task.now-cleaning .where { color: var(--text); }
+.task .act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.task .act .go { flex: 1 1 130px; min-height: 52px; border-radius: 26px; font-size: 1.0625rem; padding: 8px 12px; }
+.task.now-cleaning .go.second { background: var(--surface); }
+.task .act p { flex: 1 1 100%; }
+.none { padding: 24px 20px; border-radius: var(--card); background: var(--surface); text-align: center; color: var(--muted); }
+.none .ico { width: 30px; height: 30px; stroke-width: 1.4; } .none b { display: block; margin-top: 4px; color: var(--text); font-size: 1.0625rem; }
+#sent { margin-top: 20px; } #sent summary { padding: 12px 4px; border-radius: 12px; cursor: pointer; } #sent .lines { padding: 0 4px; }
+.trial { margin-top: 32px; padding: 12px 20px; border-radius: 18px; }
+#news .changed { margin: 0 0 20px; }
+@media (max-width: 860px) { .work { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { header { padding-bottom: 20px; } h1 { margin-top: 16px; } .places { margin-top: 14px; } .trial { padding: 12px 16px; } .task { padding: 16px; } }
