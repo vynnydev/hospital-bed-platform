@@ -46,10 +46,15 @@ const admission = (() => {
     return `<div class="option"><label><input type="radio" name="bed" value="${b.id}" ${on ? "checked" : ""}><span><b>Leito ${b.id}</b><small>${b.area}, ${floorOf(b).name} andar</small>${on ? "" : flag(alertsOf(p, b))}</span></label>${on ? insideOption(p, b) : ""}</div>`;
   }
   const people = () => state.trial === "empty" ? [] : requests;
-  const noticeHtml = () => state.notice ? `<div class="changed">${ico("alert")}<div>${state.notice.map((t) => `<p>${t}</p>`).join("")}</div></div>` : "";
+  /* A notice is plain text, { title, lines }: the same words are drawn here, escaped, and read aloud as they are. */
+  function noticeHtml() {
+    if (!state.notice) return "";
+    const { title, lines } = state.notice, bold = title ? `<p><b>${escapeText(title)}</b></p>` : "";
+    return `<div class="changed">${ico("alert")}<div>${bold}${lines.map((t) => `<p>${escapeText(t)}</p>`).join("")}</div></div>`;
+  }
 
   function patientStep() {
-    if (!people().length) return `${noticeHtml()}<div class="nobody">${ico("bed")}<h3>Ninguém espera leito agora</h3><p>O leito ${state.bed} continua livre. Nada mudou.</p></div>`;
+    if (!people().length) return `${noticeHtml()}<div class="nobody">${ico("bed")}<h3>Ninguém espera leito agora</h3><p>O leito ${escapeText(state.bed)} continua livre. Nada mudou.</p></div>`;
     return `${noticeHtml()}<h3 id="pick">Quem vai para este leito?</h3><p class="hint">Em ordem de espera. A escolha é sua.</p><div role="radiogroup" aria-labelledby="pick">${people().map(patientOption).join("")}</div>`;
   }
   /* The beds closest to the lost one come first: same area, then same floor. */
@@ -61,10 +66,10 @@ const admission = (() => {
     return `${noticeHtml()}${kept}<h3 id="pick">Escolha outro leito livre</h3><div role="radiogroup" aria-labelledby="pick">${clear.length ? clear.map(bedOption).join("") : '<p class="hint">Nenhum leito livre sem alerta.</p>'}
       ${rest.length ? `<details class="others" ${!clear.length || rest.some((b) => b.id === state.bed) ? "open" : ""}><summary>Leitos livres com alerta (${rest.length})</summary>${rest.map(bedOption).join("")}</details>` : ""}</div>`;
   }
-  const unknownStep = () => `${noticeHtml()}<div class="kept"><b>${escapeText(patientOf(state.patient).name)}</b><small>Leito ${state.bed}. A internação não é enviada de novo sozinha.</small></div>`;
+  const unknownStep = () => `${noticeHtml()}<div class="kept"><b>${escapeText(patientOf(state.patient).name)}</b><small>Leito ${escapeText(state.bed)}. A internação não é enviada de novo sozinha.</small></div>`;
 
   function draw() {
-    const bed = state.bed && bedOf(state.bed), title = { patient: "Internar paciente", bed: `O leito ${state.lost} foi ocupado`, unknown: "Não sabemos se a internação foi gravada" }[state.step];
+    const bed = state.bed && bedOf(state.bed), title = { patient: "Internar paciente", bed: `O leito ${escapeText(state.lost)} foi ocupado`, unknown: "Não sabemos se a internação foi gravada" }[state.step];
     const action = state.step === "unknown" ? "Conferir agora" : "Confirmar internação", nothing = (state.step === "patient" && !people().length) || (state.step === "bed" && !allBeds().some((b) => b.state === "available"));
     const scroll = box.querySelector(".body")?.scrollTop ?? 0;
     box.innerHTML = `<form novalidate><div class="head"><div class="bar-top"><h2 id="admission-title" tabindex="-1">${title}</h2>${shell.CLOSE}</div>${state.step === "patient" ? `<p>Leito ${bed.id}, livre. ${bed.area}, quarto ${bed.room}</p>` : ""}</div>
@@ -83,7 +88,7 @@ const admission = (() => {
   /* ---------- Actions ---------- */
   function choose(name, value) {
     if (state[name] !== value) state.reason = ""; // the reason belongs to one patient in one bed
-    state[name] = value;
+    state[name] = (name === "bed" ? bedOf(value) : patientOf(value)).id; // the id of the list, never the text of the page
     draw();
     const input = box.querySelector(`input[name=${name}][value="${value}"]`);
     input.focus({ preventScroll: true });
@@ -94,7 +99,7 @@ const admission = (() => {
   function go(step, notice) {
     Object.assign(state, { step, notice, reason: "" });
     draw(); box.querySelector(".body").scrollTop = 0;
-    box.querySelector("h2").focus(); say(notice.join(" ").replace(/<[^>]+>/g, ""));
+    box.querySelector("h2").focus(); say([notice.title, ...notice.lines].filter(Boolean).join(" "));
   }
   /* The simulated registry: the map reads the letter of the bed. Nothing is saved, so reloading starts again. */
   function occupy(id, person, reason) {
@@ -111,20 +116,20 @@ const admission = (() => {
     showBed(id);
   }
   function answer() {
-    const patient = patientOf(state.patient), name = escapeText(patient.name), trial = state.trial;
+    const patient = patientOf(state.patient), trial = state.trial;
     if (state.step === "unknown") return finish();
     state.trial = "ok"; // each problem happens once, so the next try works
     if (trial === "taken") {
       const lost = state.bed;
       occupy(lost, { name: "Beto Modelo", gender: patient.gender, by: "outra pessoa" });
       Object.assign(state, { lost, bed: null }); render();
-      return go("bed", [`Outra pessoa confirmou às ${NOW}, antes de você. A sua internação não foi gravada.`, "O mapa já foi atualizado."]);
+      return go("bed", { lines: [`Outra pessoa confirmou às ${NOW}, antes de você. A sua internação não foi gravada.`, "O mapa já foi atualizado."] });
     }
     if (trial === "admitted") {
       requests.splice(requests.indexOf(patient), 1); state.patient = null;
-      return go("patient", [`<b>${name} já tem uma internação aberta.</b>`, `Outra pessoa registrou às ${NOW}. O leito ${state.bed} continua livre e a lista foi atualizada.`]);
+      return go("patient", { title: `${patient.name} já tem uma internação aberta.`, lines: [`Outra pessoa registrou às ${NOW}. O leito ${state.bed} continua livre e a lista foi atualizada.`] });
     }
-    if (trial === "unknown") { const reason = state.reason; go("unknown", ["O servidor não respondeu a tempo. A internação pode ter sido gravada ou não.", "Confira a situação do leito antes de tentar de novo."]); state.reason = reason; return; }
+    if (trial === "unknown") { const reason = state.reason; go("unknown", { lines: ["O servidor não respondeu a tempo. A internação pode ter sido gravada ou não.", "Confira a situação do leito antes de tentar de novo."] }); state.reason = reason; return; }
     finish();
   }
   function submit() {

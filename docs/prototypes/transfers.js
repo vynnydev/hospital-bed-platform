@@ -51,20 +51,21 @@
   const clock = (t) => t.state === "pending" ? `Pedido ${ago(t.asked)}` : t.state === "approved" ? `Reserva até ${t.until}` : `Saiu ${ago(t.started)}`;
   const card = (t) => `<li class="task" style="--c:var(--${{ pending: "awaiting_cleaning", approved: "reserved", in_progress: "cleaning" }[t.state]})"><div class="top-line"><h3 tabindex="-1" id="card-${t.id}">${escapeText(t.name)}</h3><p class="time">${ico(ICON.clock)}${clock(t)}</p></div>
     <div class="route"><div>${place(t.bed)}</div>${ico(ICON.arrow)}<div class="${t.to ? "" : "open"}">${t.to ? place(t.to) : `<b>A escolher</b><small>${t.specialty ?? "Qualquer área"}</small>`}</div></div>
-    <p>${escapeText(t.reason)}</p>${t.returned ? `<div class="back">${bedIcon("alert")}<p><b>Voltou para a escolha.</b> ${t.returned}</p></div>` : ""}${t.alert ? `<p class="quiet">Seguiu com alerta: ${escapeText(t.alert)}</p>` : ""}
+    <p>${escapeText(t.reason)}</p>${t.returned ? `<div class="back">${bedIcon("alert")}<p><b>Voltou para a escolha.</b> ${escapeText(t.returned)}</p></div>` : ""}${t.alert ? `<p class="quiet">Seguiu com alerta: ${escapeText(t.alert)}</p>` : ""}
     <p class="quiet">Pedido por ${escapeText(t.by)}.${t.manager ? ` Aprovado por ${escapeText(t.manager)}.` : ""}</p>${actions(t)}</li>`;
   function draw() {
     const shown = view.trial === "empty" ? [] : transfers;
     $("role").textContent = `Você registra como ${author()}.${asks() ? "" : " Quem pede a transferência é a enfermagem."}${manages() ? "" : " Quem aprova é a gestão de leitos."}`;
     $("new").hidden = !asks(); $("new").style.display = asks() ? "" : "none";
-    $("news").innerHTML = view.news ? `<div class="changed">${bedIcon("alert")}<div><p><b>${view.news[0]}</b></p><p>${view.news[1]}</p>${view.news[2] ? `<p style="margin-top:12px"><button type="button" class="go" data-do="check:${view.news[2]}">Conferir agora</button></p>` : ""}</div></div>` : "";
+    $("news").innerHTML = view.news ? `<div class="changed">${bedIcon("alert")}<div><p><b>${escapeText(view.news[0])}</b></p><p>${escapeText(view.news[1])}</p>${view.news[2] ? `<p style="margin-top:12px"><button type="button" class="go" data-do="check:${view.news[2]}">Conferir agora</button></p>` : ""}</div></div>` : "";
     $("lanes").innerHTML = LANES.map(([state, title, hint, none]) => { const list = shown.filter((t) => t.state === state).sort((a, b) => minutes(a.asked) - minutes(b.asked));
       return `<section aria-labelledby="lane-${state}"><h2 id="lane-${state}" tabindex="-1">${title} (${list.length})</h2><p class="hint">${hint}</p>${list.length ? `<ul class="tasks">${list.map(card).join("")}</ul>` : `<div class="none">${none}</div>`}</section>`; }).join("");
     const open = $("ended").querySelector("details")?.open;
-    $("ended").innerHTML = ended.length ? `<details ${open ? "open" : ""}><summary>Encerradas hoje (${ended.length})</summary><ul class="lines">${ended.map((t) => `<li><span><b>${escapeText(t.name)}</b><small>${t.what}.${t.reason ? ` Motivo: ${escapeText(t.reason)}` : ""}</small></span><small>${t.time}, por ${escapeText(t.by)}</small></li>`).join("")}</ul></details>` : "";
+    $("ended").innerHTML = ended.length ? `<details ${open ? "open" : ""}><summary>Encerradas hoje (${ended.length})</summary><ul class="lines">${ended.map((t) => `<li><span><b>${escapeText(t.name)}</b><small>${escapeText(t.what)}.${t.reason ? ` Motivo: ${escapeText(t.reason)}` : ""}</small></span><small>${t.time}, por ${escapeText(t.by)}</small></li>`).join("")}</ul></details>` : "";
   }
   const say = (text) => { $("hear").textContent = text; }, focus = (el) => { el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: "center" }); };
-  function tell(news) { view.news = news; draw(); say(news.slice(0, 2).join(" ").replace(/<[^>]+>/g, "")); scrollTo({ top: $("news").getBoundingClientRect().top + scrollY - 16 }); }
+  /* news is plain text, [title, text, id to check]: drawn escaped, and read aloud as it is. */
+  function tell(news) { view.news = news; draw(); say(news.slice(0, 2).join(" ")); scrollTo({ top: $("news").getBoundingClientRect().top + scrollY - 16 }); }
   const useTrial = (name) => { if (view.trial !== name) return false; view.trial = "ok"; $("trial").value = "ok"; return true; }; // each problem happens once
 
   /* ---------- Changes: both beds move together, or none does ---------- */
@@ -84,14 +85,14 @@
   }
   function answerCard(what, t) {
     view.asking = view.on = view.busy = null;
-    if (what === "start" && useTrial("expired")) { const lost = t.to; bedOf(lost).state = "available"; Object.assign(t, { state: "pending", to: null, until: null, manager: null, alert: null, returned: `A reserva do leito ${lost} venceu antes do início.` }); return tell([`A reserva do leito ${lost} venceu.`, `O pedido de ${escapeText(t.name)} voltou para a escolha. O paciente continua no leito ${t.bed}.`]); }
-    if (what === "finish" && useTrial("failed")) return tell(["A troca não foi concluída.", `Nenhum dos dois leitos mudou: ${escapeText(t.name)} continua registrado no ${t.bed}, e o ${t.to} segue reservado. Tente de novo.`]);
-    if (useTrial("unknown")) { view.pending = [what, t, {}]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre ${escapeText(t.name)}. Confira antes de tentar de novo.`, t.id]); }
+    if (what === "start" && useTrial("expired")) { const lost = t.to; bedOf(lost).state = "available"; Object.assign(t, { state: "pending", to: null, until: null, manager: null, alert: null, returned: `A reserva do leito ${lost} venceu antes do início.` }); return tell([`A reserva do leito ${lost} venceu.`, `O pedido de ${t.name} voltou para a escolha. O paciente continua no leito ${t.bed}.`]); }
+    if (what === "finish" && useTrial("failed")) return tell(["A troca não foi concluída.", `Nenhum dos dois leitos mudou: ${t.name} continua registrado no ${t.bed}, e o ${t.to} segue reservado. Tente de novo.`]);
+    if (useTrial("unknown")) { view.pending = [what, t, {}]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre ${t.name}. Confira antes de tentar de novo.`, t.id]); }
     apply(what, t);
   }
 
   /* ---------- The window: ask, choose the bed, reject and cancel ---------- */
-  let box = null; const form = { kind: null, t: null, busy: false, notice: null, data: {} };
+  let box = null; const form = { kind: "", t: null, busy: false, notice: null, data: {} };
   const TITLES = { ask: "Pedir transferência", approve: "Escolher o leito de destino", reject: "Rejeitar pedido", withdraw: "Desistir do pedido", cancel: "Cancelar transferência" }, SEND = { ask: ["Enviar pedido", "Enviando…"], approve: ["Aprovar e reservar", "Aprovando…"], reject: ["Rejeitar pedido", "Rejeitando…"], withdraw: ["Desistir do pedido", "Encerrando…"], cancel: ["Cancelar transferência", "Cancelando…"] };
   const alertsOf = (t, bed) => checksOf(t, bed, beds).filter((c) => c.kind === "alert");
   const reasonField = (label, note) => `<label class="field"><span>${label} (obrigatório)</span><textarea name="reason" rows="3" maxlength="300" aria-describedby="note">${escapeText(form.data.reason ?? "")}</textarea><small id="note">${note}</small></label>`;
@@ -120,7 +121,7 @@
   function drawBox() {
     const t = form.t, scroll = box.querySelector(".body")?.scrollTop ?? 0, stuck = form.kind === "approve" && !beds.some((b) => b.state === "available");
     box.innerHTML = `<form novalidate><div class="head"><div class="bar-top"><h2 id="box-title" tabindex="-1">${TITLES[form.kind]}</h2>${shell.CLOSE}</div>${t ? `<p>${escapeText(t.name)}, leito ${t.bed}. ${bedOf(t.bed).area}</p>` : ""}</div>
-      <div class="body">${form.notice ? `<div class="changed">${bedIcon("alert")}<div>${form.notice.map((n) => `<p>${n}</p>`).join("")}</div></div>` : ""}${BODY[form.kind]()}</div>
+      <div class="body">${form.notice ? `<div class="changed">${bedIcon("alert")}<div><p><b>${escapeText(form.notice[0])}</b></p><p>${escapeText(form.notice[1])}</p></div></div>` : ""}${BODY[form.kind]()}</div>
       <div class="foot"><p class="problem" id="problem" role="alert"></p><button type="button" class="go second" data-close>Voltar</button>${stuck ? "" : `<button class="go" id="send">${SEND[form.kind][0]}</button>`}</div><p class="trial" style="margin:0;border-radius:0">Dados simulados</p><p class="hear" role="status"></p></form>`;
     box.querySelector(".body").scrollTop = scroll;
   }
@@ -138,10 +139,11 @@
         const { name, value } = e.target;
         if (name === "hours") form.data.hours = Number(value);
         if (name === "specialty") form.data.specialty = value;
-        if (name === "from") { Object.assign(form.data, { from: value, specialty: undefined }); drawBox(); box.querySelector("[name=from]").focus(); }
+        if (name === "from") { Object.assign(form.data, { from: bedOf(value)?.id ?? "", specialty: undefined }); drawBox(); box.querySelector("[name=from]").focus(); }
         if (name === "bed") {
           if (form.data.bed !== value) form.data.reason = ""; // the reason belongs to one bed
-          form.data.bed = value; drawBox();
+          form.data.bed = bedOf(value).id; // the id of the list, never the text of the page
+          drawBox();
           const input = box.querySelector(`input[value="${value}"]`), alerts = alertsOf(form.t, bedOf(value)); input.focus({ preventScroll: true }); input.closest(".option").scrollIntoView({ block: "nearest" });
           box.querySelector(".hear").textContent = alerts.length ? `Alerta: ${alerts.map((a) => a.title.toLowerCase()).join(" e ")}. Precisa de justificativa.` : "Sem alerta.";
         }
@@ -167,21 +169,21 @@
     form.busy = false;
     if (kind === "approve" && useTrial("taken")) {
       const lost = data.bed; bedOf(lost).state = "occupied"; arrivals[lost] = { name: "Beto Modelo", gender: t.gender }; Object.assign(data, { bed: null, reason: "" });
-      form.notice = [`<b>O leito ${lost} foi ocupado.</b>`, "Outra pessoa confirmou antes. O pedido continua aberto: escolha outro leito."];
-      draw(); drawBox(); box.querySelector(".body").scrollTop = 0; box.querySelector("h2").focus(); box.querySelector(".hear").textContent = form.notice.join(" ").replace(/<[^>]+>/g, ""); return;
+      form.notice = [`O leito ${lost} foi ocupado.`, "Outra pessoa confirmou antes. O pedido continua aberto: escolha outro leito."];
+      draw(); drawBox(); box.querySelector(".body").scrollTop = 0; box.querySelector("h2").focus(); box.querySelector(".hear").textContent = form.notice.join(" "); return;
     }
     const clean = { ...data, reason: data.reason?.trim(), hours: data.hours ?? 2 }; delete drafts[form.key]; form.sent = true; box.close();
     if (kind === "ask") {
       const bed = bedOf(data.from), [added] = request(data.from, { reason: clean.reason, asked: NOW, by: author(), specialty: (data.specialty ?? SPECIALTY[bed.area]) || null });
-      if (useTrial("unknown")) { view.pending = ["ask", added]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre o pedido de ${escapeText(added.name)}. Confira antes de tentar de novo.`, added.id]); }
+      if (useTrial("unknown")) { view.pending = ["ask", added]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre o pedido de ${added.name}. Confira antes de tentar de novo.`, added.id]); }
       return addRequest(added);
     }
     const free = kind === "withdraw" && beds.find((b) => b.state === "available" && !alertsOf(t, b).length);
     if (free && useTrial("approved")) {
       free.state = "reserved"; Object.assign(t, { state: "approved", to: free.id, until: limit(2), manager: MANAGER, returned: null });
-      return tell(["O pedido já foi aprovado.", `O leito ${free.id} está reservado para ${escapeText(t.name)}. Agora só a gestão de leitos pode cancelar.`]);
+      return tell(["O pedido já foi aprovado.", `O leito ${free.id} está reservado para ${t.name}. Agora só a gestão de leitos pode cancelar.`]);
     }
-    if (useTrial("unknown")) { view.pending = [kind, t, clean]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre ${escapeText(t.name)}. Confira antes de tentar de novo.`, t.id]); }
+    if (useTrial("unknown")) { view.pending = [kind, t, clean]; return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre ${t.name}. Confira antes de tentar de novo.`, t.id]); }
     apply(kind, t, clean);
   }
   function addRequest(t) { transfers.push(t); view.news = null; if (view.trial === "empty") useTrial("empty"); draw(); say(`Pedido enviado. ${t.name} espera a aprovação.`); focus($(`card-${t.id}`)); }
@@ -204,5 +206,5 @@
   draw();
   /* From the card of an occupied bed: transfers.html#pedir-211-B */
   const wanted = /^#pedir-(.+)$/.exec(decodeURIComponent(location.hash))?.[1], open = transfers.find((t) => t.bed === wanted);
-  if (open) focus($(`card-${open.id}`)); else if (wanted && asks() && bedOf(wanted)?.state === "occupied") openBox("ask", null, { from: wanted });
+  if (open) focus($(`card-${open.id}`)); else if (wanted && asks() && bedOf(wanted)?.state === "occupied") openBox("ask", null, { from: bedOf(wanted).id });
 })();
