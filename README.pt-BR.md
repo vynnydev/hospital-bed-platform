@@ -182,7 +182,7 @@ npm --prefix apps/web run test:e2e
 
 O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
 
-Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links da documentação, segurança dos workflows e dependências novas. Detalhes: [esteira de entrega](docs/plans/delivery-pipeline.md).
+Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links da documentação, Terraform, segurança dos workflows e dependências novas. Detalhes: [esteira de entrega](docs/plans/delivery-pipeline.md).
 
 ## Estrutura do projeto
 
@@ -192,7 +192,7 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 | `apps/bed-service` | Leitos, internações e transferências |
 | `apps/web` | Interface |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
-| `infra` | PostgreSQL local |
+| `infra` | PostgreSQL local, as imagens rodando juntas e o [Terraform](infra/terraform/README.md) para a AWS, ainda não aplicado |
 | `scripts` | `dev.sh`, que liga tudo |
 
 ## Próximas fases
