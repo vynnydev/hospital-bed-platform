@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** How many beds are in each state. Choosing one fades the other beds of the map. */
-export function StateFilter({ count, chosen, onChoose }: Props) {
+export function StateFilter({ count, chosen, onChoose }: Readonly<Props>) {
   const button = (state: BedState | null, total: number) => (
     <button
       key={state}
@@ -27,13 +27,12 @@ export function StateFilter({ count, chosen, onChoose }: Props) {
     </button>
   );
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label="Filtrar por estado"
       className="grid grid-cols-2 gap-1.5 rounded-card bg-surface p-2 shadow-lg sm:grid-cols-4 xl:grid-cols-8"
     >
       {button(null, count.total)}
       {BED_STATES.map((state) => button(state, count.byState[state]))}
-    </div>
+    </fieldset>
   );
 }

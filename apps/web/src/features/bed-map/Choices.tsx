@@ -6,10 +6,14 @@ interface Props<Value> {
 }
 
 /** One line of choices on the header. */
-export function Choices<Value extends string | null>({ label, options, chosen, onChoose }: Props<Value>) {
+export function Choices<Value extends string | null>({
+  label,
+  options,
+  chosen,
+  onChoose,
+}: Readonly<Props<Value>>) {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={label}
       className="flex flex-wrap items-center gap-1 rounded-card bg-band-control p-1"
     >
@@ -27,6 +31,6 @@ export function Choices<Value extends string | null>({ label, options, chosen, o
           {name}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }

@@ -2,8 +2,13 @@ import type { Department } from "./bed-map";
 import { bedLabel, KINDS, STATES } from "./labels";
 import { StateIcon } from "./StateIcon";
 
+interface Props {
+  departments: Department[];
+  bedId: string | null;
+}
+
 /** The chosen bed. On small screens it stays at the bottom, so it is visible next to the map. */
-export function BedDetail({ departments, bedId }: { departments: Department[]; bedId: string | null }) {
+export function BedDetail({ departments, bedId }: Readonly<Props>) {
   const found = departments
     .flatMap((department) => department.rooms.map((room) => ({ department, room })))
     .flatMap(({ department, room }) => room.beds.map((bed) => ({ department, room, bed })))

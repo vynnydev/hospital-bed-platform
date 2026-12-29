@@ -10,7 +10,7 @@ import { FloorPlan } from "./FloorPlan";
 import { STATES } from "./labels";
 import { StateFilter } from "./StateFilter";
 
-export function BedMapPage({ source }: { source: BedMapSource }) {
+export function BedMapPage({ source }: Readonly<{ source: BedMapSource }>) {
   const hospitals = useAnswer(source.listHospitals);
   const [hospitalId, setHospitalId] = useState<string | null>(null);
 
@@ -51,7 +51,7 @@ interface HospitalMapProps {
   hospitalChoices: ReactNode;
 }
 
-function HospitalMap({ hospital, source, hospitalChoices }: HospitalMapProps) {
+function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMapProps>) {
   // Ids that are not in the hospital or floor on the screen are ignored.
   const [chosenFloor, setChosenFloor] = useState<string | null>(null);
   const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
@@ -130,7 +130,7 @@ function HospitalMap({ hospital, source, hospitalChoices }: HospitalMapProps) {
     <Page controls={controls}>
       <StateFilter count={count} chosen={filter} onChoose={setFilter} />
       <div className="my-6 text-muted">
-        <p role="status">{describe(count, filter)}</p>
+        <output className="block">{describe(count, filter)}</output>
         {count.idleExtras > 0 && (
           <p>
             {count.idleExtras === 1
@@ -160,7 +160,7 @@ function describe({ byState }: BedCount, filter: BedState | null): string {
   return `${total} ${total === 1 ? "leito" : "leitos"} no estado ${label}. Os outros ficam apagados.`;
 }
 
-function Page({ controls, children }: { controls?: ReactNode; children: ReactNode }) {
+function Page({ controls, children }: Readonly<{ controls?: ReactNode; children: ReactNode }>) {
   return (
     <>
       <PageHeader title="Mapa de leitos">{controls}</PageHeader>
@@ -169,15 +169,17 @@ function Page({ controls, children }: { controls?: ReactNode; children: ReactNod
   );
 }
 
-const Card = ({ children }: { children: ReactNode }) => (
+const Card = ({ children }: Readonly<{ children: ReactNode }>) => (
   <div className="rounded-card bg-surface p-6 shadow-lg">{children}</div>
 );
 
-function Waiting({ answer }: { answer: Exclude<Answer<unknown>, { status: "ready" }> }) {
+type NotReady = Exclude<Answer<unknown>, { status: "ready" }>;
+
+function Waiting({ answer }: Readonly<{ answer: NotReady }>) {
   if (answer.status === "loading") {
     return (
       <Card>
-        <p role="status">Carregando o mapa…</p>
+        <output>Carregando o mapa…</output>
       </Card>
     );
   }

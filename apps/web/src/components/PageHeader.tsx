@@ -4,7 +4,7 @@ import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** The coloured band on top of a page. The first card of the page overlaps it. */
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHeader({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
   return (
     <header className="bg-linear-to-b from-band-from from-80% to-band-to pt-6 pb-24 text-on-band xl:bg-linear-to-r xl:from-0%">
       <div className="page-width">
