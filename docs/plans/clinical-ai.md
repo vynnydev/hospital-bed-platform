@@ -105,7 +105,7 @@ As condições são metas do projeto, não exigências de uma norma.
 
 Aprovado em 27 de dezembro de 2026: construir os caminhos A, B e C, nesta ordem, como estudo com pacientes fictícios. Começa depois da fase 1.
 
-**Regra do projeto:** a IA pode mostrar opções de um protocolo, com fonte, só para o médico, em módulo de estudo separado. Priorizar pacientes por IA continua fora.
+**Regra do projeto:** a IA pode mostrar opções de um protocolo, com fonte, só para o médico, em módulo de estudo separado. O estudo de [enfermagem](nursing-care.md) segue a mesma regra, com propostas só para o enfermeiro. Priorizar pacientes por IA continua fora.
 
 Antes de começar o caminho C, faltam:
 

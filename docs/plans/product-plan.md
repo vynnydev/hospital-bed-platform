@@ -77,6 +77,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | Ocupação única garantida pelo PostgreSQL | A regra vale mesmo com erro no código | Não prevista |
 | [Branches curtas e uma esteira única](../adr/0003-delivery-pipeline.md) | Problema aparece antes do merge | Se outra pessoa entrar no projeto |
 | Mapa desenhado a partir do cadastro | Leito novo aparece sem mudar código | Se um hospital exigir a planta real |
+| [Serviços da AWS escolhidos pela necessidade](../adr/0010-aws-services-by-need.md) | Estudar a nuvem sem pagar pelo que o produto não usa | Na hora de criar, com preço conferido |
 | Nuvem só depois de funcionar na máquina local | Evita custo antes de ter o que mostrar | Na fase 4, com estimativa de custo |
 
 ### Dados
@@ -96,6 +97,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **4. Nuvem** | AWS com Terraform, testado antes na máquina local | Custo estimado e aprovado antes de criar |
 | **5. Depois** | Mapa 3D com dados reais do cadastro, filas do SUS e módulos da clínica | Um módulo por vez |
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
+| **Estudo de enfermagem** | Biblioteca de cuidados, busca com fonte e proposta só ao enfermeiro | Condições de [nursing-care.md](nursing-care.md). Precisa de um enfermeiro |
 
 As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/bed-map`, a próxima é `feat/patient-admission`.
 
@@ -178,7 +180,7 @@ Este documento não é parecer jurídico.
 
 ## 11. O que falta confirmar
 
-1. Médico para revisar o estudo de IA e escolher a condição.
+1. Médico para revisar o estudo de IA e escolher a condição, e enfermeiro para revisar o guia de cuidado.
 2. Termos de uso e limites das APIs abertas.
 3. Existência e acesso de uma API da CROSS.
 4. Resolução SS 53/2020, sobre informar leitos no Portal CROSS: se continua em vigor.
@@ -198,6 +200,7 @@ Este documento não é parecer jurídico.
 | Esteira de entrega e plano para a AWS | [delivery-pipeline.md](delivery-pipeline.md) |
 | Telemedicina | [telemedicine.md](telemedicine.md) |
 | IA clínica | [clinical-ai.md](clinical-ai.md) |
+| Guia de cuidado para a enfermagem | [nursing-care.md](nursing-care.md) |
 | Estudo completo, com fontes e limites | [hospital-technology-study.md](../research/hospital-technology-study.md) |
 | Dúvidas respondidas | [questions-and-answers.md](../research/questions-and-answers.md) |
 
