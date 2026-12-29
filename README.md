@@ -177,9 +177,10 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
 npm --prefix apps/web test
+npm --prefix apps/web run test:e2e
 ```
 
-The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
+The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
 
 Every pull request goes through the same checks: tests, the apps talking to each other, documentation links, workflow security and new dependencies. Details: [delivery pipeline](docs/plans/delivery-pipeline.md) (in Portuguese).
 

@@ -89,6 +89,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The built web app in a real browser. The gateway code runs inside the test, with a simulated service.
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/*/package-lock.json
+      - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
+      - run: npm ci --ignore-scripts --prefix apps/web
+      - run: apps/web/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e --prefix apps/web
+
   # The apps talking to each other: gateway, bed service and database.
   smoke:
     runs-on: ubuntu-latest
@@ -154,7 +170,7 @@ jobs:
   # The only check that main requires. New jobs go in "needs", not in the ruleset.
   ci-passed:
     if: always()
-    needs: [bed-service, gateway, web, smoke, images, repository, dependencies]
+    needs: [bed-service, gateway, web, web-e2e, smoke, images, repository, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

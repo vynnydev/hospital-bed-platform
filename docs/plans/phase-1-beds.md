@@ -108,6 +108,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 - Toda internação parte de um pedido de leito. Por enquanto, os pedidos vêm do gerador de dados; registrar um pedido (BED-23) é uma entrega própria, depois da internação.
 - O hospital escolher impedir, em vez de alertar, fica para depois. Hoje o alerta sempre permite seguir com justificativa.
 - A branch 6 cria a tarefa de limpeza. Por isso, na branch 5, o desbloqueio leva o leito a "aguardando limpeza" e a tarefa passa a ser criada na 6.
+- Os testes no navegador começam em `test/web-playwright`, antes da branch 10. Cada tela nova traz os seus; a branch 10 fica com o ciclo completo.
 - A auditoria começa na branch 4 e toda branch seguinte grava os seus eventos.
 
 ### Regras das branches
@@ -123,7 +124,8 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 |---|---|---|
 | Unitário | Regras e mudanças de estado, sem banco | Máquina e CI |
 | Integração | Casos de uso com PostgreSQL real, incluindo a concorrência | Máquina, só o que mudou; CI, todos |
-| E2E | Ciclo completo pela tela | Só no CI |
+| Navegador | A web pronta no Chromium, com o gateway real e o serviço de leitos simulado | Máquina, só o que mudou; CI, todos |
+| E2E | Ciclo completo pela tela, com o banco | Só no CI |
 
 ### Teste dos 50 pedidos
 

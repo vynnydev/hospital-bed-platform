@@ -177,9 +177,10 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
 npm --prefix apps/web test
+npm --prefix apps/web run test:e2e
 ```
 
-O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
+O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
 
 Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links da documentação, segurança dos workflows e dependências novas. Detalhes: [esteira de entrega](docs/plans/delivery-pipeline.md).
 
