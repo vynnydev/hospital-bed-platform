@@ -32,9 +32,10 @@ Mostrar, a qualquer momento, a situação de cada leito, há quanto tempo ele es
 
 | Parte | Situação |
 |---|---|
-| Gateway GraphQL, serviço de leitos, web, banco local e CI | Prontos, só com a tela de situação do sistema |
+| Gateway GraphQL, serviço de leitos, web, banco local e CI | Prontos |
 | Regras do leito, glossário, fluxos e decisões de arquitetura | Escritos |
-| Mapa, ficha, painel, cidade, filas, clínica e telemedicina | Protótipos com dados simulados |
+| Mapa de leitos em 2D | Funciona com os dados do banco |
+| Mapa em 3D, ficha, painel, cidade, filas, clínica e telemedicina | Protótipos com dados simulados |
 | Cadastro de andar, área, quarto e leito | Funciona no serviço de leitos, ainda sem tela |
 | Outras funções de leito com banco de dados | A fazer: é a fase 1 |
 
@@ -98,7 +99,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
 | **Estudo de enfermagem** | Biblioteca de cuidados, busca com fonte e proposta só ao enfermeiro | Condições de [nursing-care.md](nursing-care.md). Precisa de um enfermeiro |
 
-As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/bed-registry`, a próxima é `feat/bed-map`.
+As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/bed-map`, a próxima é `feat/patient-admission`.
 
 ## 6. Evidências por entrega
 
