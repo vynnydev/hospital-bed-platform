@@ -102,8 +102,7 @@ jobs:
           cache-dependency-path: apps/*/package-lock.json
       - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
       - run: npm ci --ignore-scripts --prefix apps/web
-      - run: npx playwright install --with-deps --only-shell chromium
-        working-directory: apps/web
+      - run: apps/web/node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e --prefix apps/web
 
   # The apps talking to each other: gateway, bed service and database.
