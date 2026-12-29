@@ -111,6 +111,14 @@ jobs:
       - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
       - run: scripts/smoke.sh
 
+  # The images as they would run in the cloud, on ARM, the processor planned for Fargate.
+  images:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - run: scripts/smoke-images.sh
+
   repository:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -146,7 +154,7 @@ jobs:
   # The only check that main requires. New jobs go in "needs", not in the ruleset.
   ci-passed:
     if: always()
-    needs: [bed-service, gateway, web, smoke, repository, dependencies]
+    needs: [bed-service, gateway, web, smoke, images, repository, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

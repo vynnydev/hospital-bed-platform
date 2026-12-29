@@ -1,0 +1,6 @@
+# Nothing enters the image unless it is listed here.
+*
+!package.json
+!package-lock.json
+!src
+**/.env*

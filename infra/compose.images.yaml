@@ -1,0 +1,62 @@
+# Runs the images as they would run in the cloud. The database lives in memory and starts empty.
+# Separate from compose.yaml: it never touches the local development data.
+name: hospital-bed-platform-images
+
+x-app: &app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+
+x-bed-service: &bed-service
+  <<: *app
+  image: bed-platform/bed-service:local
+  environment:
+    # Temporary database with no password, reachable only inside this network.
+    DATABASE_URL: postgresql+psycopg://bed_platform@postgres:5432/bed_platform
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: bed_platform
+      POSTGRES_DB: bed_platform
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs: [/var/lib/postgresql]
+    mem_limit: 256m
+    healthcheck:
+      # Over TCP: the first start also runs a temporary server that only answers on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bed_platform"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *bed-service
+    command: [alembic, upgrade, head]
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  seed:
+    <<: *bed-service
+    command: [python, -m, bed_service.seed]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  bed-service:
+    <<: *bed-service
+    build: ../apps/bed-service
+    depends_on:
+      seed: { condition: service_completed_successfully }
+
+  gateway:
+    <<: *app
+    build: ../apps/gateway
+    image: bed-platform/gateway:local
+    environment:
+      BED_SERVICE_URL: http://bed-service:8001
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      bed-service: { condition: service_healthy }
