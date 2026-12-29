@@ -82,7 +82,7 @@ A trava organiza a disputa; o índice é a garantia final, mesmo que o código t
 | 0005 | Ocupação única garantida pelo banco |
 | 0006 | Clean Architecture com teste que protege o domínio |
 | 0007 | Auditoria com usuários fictícios antes do login |
-| 0008 | Mapa 2D montado a partir do cadastro; 3D como experimento |
+| [0008](../adr/0008-bed-map-from-the-registry.md) | Mapa 2D montado a partir do cadastro; 3D como experimento (aceita) |
 | 0009 | PostgreSQL como banco principal |
 
 ## 6. Branches

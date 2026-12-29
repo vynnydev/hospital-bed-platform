@@ -39,11 +39,11 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O gateway já entrega os hospitais e um andar completo, com quartos e leitos. A tela do mapa é o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. O próximo passo é internar um paciente.
 
 ## Telas
 
-São protótipos com dados simulados, feitos para aprovar cada tela antes de escrever o código do produto.
+São protótipos com dados simulados, feitos para aprovar cada tela antes de escrever o código do produto. A tela que já funciona está em [Como rodar](#como-rodar).
 
 ### Mapa de leitos
 
@@ -161,9 +161,9 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
 | Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
 
-Por enquanto, a web mostra se o sistema está disponível, no tema escuro ou no claro:
+A web abre no mapa de leitos, montado a partir do cadastro. Todos os leitos estão livres, porque ainda não há internação:
 
-![A web real de hoje, mostrando que o sistema está disponível](docs/images/system-status.png)
+![A web real de hoje: o mapa do 2º andar do hospital fictício, com 26 leitos livres](docs/images/bed-map-app.png)
 
 Para abrir os protótipos, rode o comando abaixo e acesse <http://localhost:5500/bed-map.html>.
 

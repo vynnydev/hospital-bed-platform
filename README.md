@@ -39,11 +39,11 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The gateway already serves the hospitals and a complete floor, with its rooms and beds. The bed map screen comes next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. Admitting a patient comes next.
 
 ## Screens
 
-These are prototypes with simulated data, made to approve each screen before writing the product code. The interface is in Portuguese.
+These are prototypes with simulated data, made to approve each screen before writing the product code. The interface is in Portuguese. The screen that already works is in [Getting started](#getting-started).
 
 ### Bed map
 
@@ -161,9 +161,9 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-For now, the web app shows whether the system is available, in the dark or the light theme:
+The web app opens on the bed map, drawn from the registry. Every bed is available, because there are no admissions yet:
 
-![The real web app today, showing that the system is available](docs/images/system-status.png)
+![The real web app today: the map of the 2nd floor of the fictional hospital, with 26 available beds](docs/images/bed-map-app.png)
 
 To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
 
