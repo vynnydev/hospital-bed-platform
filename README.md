@@ -71,6 +71,30 @@ The current state, the actions each role can take and the history of who did wha
 
 ![Bed details prototype: state cycle, actions and history](docs/images/bed-details.png)
 
+### Admit a patient
+
+Requests are listed by waiting time, with alerts for the sex of the room and for the specialty. Going ahead with an alert requires a reason, and a person always decides.
+
+![Admission window over the map: requests by waiting time, some with an alert](docs/images/admission.png)
+
+### Cleaning
+
+Made for phones, with large buttons. The wait counts from the moment the patient left. A rejected cleaning shows the reason and does not go to the end of the queue.
+
+![Cleaning queue: beds being cleaned on the left and beds waiting on the right](docs/images/cleaning.png)
+
+### Transfers
+
+Nursing asks, and the bed manager picks the new bed, starts the move and completes it. The new bed stays reserved until then.
+
+![Transfers in three columns: waiting for approval, approved and on the way](docs/images/transfers.png)
+
+### Bed history
+
+What changed, when, why and who did it, with filters by bed, type of change and person. It does not show the name of the patient.
+
+![History as a timeline, with the reason and the person behind each change](docs/images/history.png)
+
 ### Dashboard
 
 The stage furthest over its goal comes first, from discharge to a free bed.
@@ -109,7 +133,7 @@ AIDA opens from the sphere in the corner. In the prototype it answers by rules, 
 
 ### Clinic
 
-A look at the future: each room opens a module, such as exams, prescriptions, WhatsApp and finance. Everything is simulated, and a doctor signs whatever concerns health. The order is in [clinic-vision.md](docs/plans/clinic-vision.md) (in Portuguese).
+A look at the future: each room opens a module, such as exams, prescriptions, WhatsApp and finance. Everything is simulated, and a doctor signs whatever concerns health. The order is in [clinic-vision.md](docs/plans/clinic-vision.md), and the money rules are in [finance.md](docs/plans/finance.md) (both in Portuguese): cost and payment method never decide care.
 
 ![The clinic in 3D, with one room for each module](docs/images/clinic-3d.png)
 
@@ -140,7 +164,7 @@ What is planned (solid lines already exist, dashed lines are the future):
 
 ![Architecture diagram, in Portuguese: all planned services by phase](docs/diagrams/architecture/services.png)
 
-Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md) and [GraphQL gateway](docs/adr/0002-graphql-gateway.md).
+Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md), [GraphQL gateway](docs/adr/0002-graphql-gateway.md) and [web hosting](docs/adr/0011-web-hosting.md).
 
 ## Getting started
 
@@ -176,8 +200,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
-npm --prefix apps/web test
-npm --prefix apps/web run test:e2e
+npm test
+npm run test:e2e
 ```
 
 The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
@@ -190,7 +214,9 @@ Every pull request goes through the same checks: tests, the apps talking to each
 |---|---|
 | `apps/gateway` | GraphQL, the only entry point of the web app |
 | `apps/bed-service` | Beds, admissions and transfers |
-| `apps/web` | User interface |
+| `apps/web` | Shell of the web app: opens the page and each app |
+| `apps/web-beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
+| `packages/web-shared` | Header, theme and colours used by the shell and the apps |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
 | `infra` | Local PostgreSQL, the images running together and [Terraform](infra/terraform/README.md) for AWS, not applied yet |
 | `scripts` | `dev.sh`, which runs everything |
@@ -204,7 +230,8 @@ Decisions and evidence: [product plan](docs/plans/product-plan.md). What each pe
 - [ ] **Phase 1, beds:** registry, map, admission, discharge, cleaning, transfer and history
 - [ ] **Phase 2, operation:** login, alerts, live updates and indicators
 - [ ] **Phase 3, management AI:** read-only assistant and occupancy forecast, kept only if it beats a simple average
-- [ ] **Phase 4, cloud:** AWS with Terraform, tested locally first
+- [ ] **Phase 4, cloud:** AWS with Terraform, tested locally first. The images and the spend control are ready
+- [ ] **Phase 5, later:** finance first, then the 3D map with real data, public health queues and clinic modules
 
 ## Limits
 

@@ -71,6 +71,30 @@ O estado atual, as ações de cada perfil e o histórico de quem fez o quê.
 
 ![Protótipo da ficha: ciclo de estados, ações e histórico](docs/images/bed-details.png)
 
+### Internar paciente
+
+Os pedidos aparecem por ordem de espera, com alertas de sexo do quarto e de especialidade. Seguir com alerta exige justificativa, e a decisão é sempre de uma pessoa.
+
+![Janela de internação sobre o mapa: pedidos em ordem de espera, alguns com alerta](docs/images/admission.png)
+
+### Limpeza
+
+Feita para o celular, com botões grandes. A espera conta desde a saída do paciente. Uma limpeza reprovada mostra o motivo e não vai para o fim da fila.
+
+![Fila de limpeza: leitos em limpeza à esquerda e leitos esperando à direita](docs/images/cleaning.png)
+
+### Transferências
+
+A enfermagem pede, e o gestor de leitos escolhe o destino, inicia e conclui. O leito de destino fica reservado até a troca.
+
+![Transferências em três colunas: esperam aprovação, aprovadas e a caminho](docs/images/transfers.png)
+
+### Histórico do leito
+
+O que mudou, quando, por quê e quem fez, com filtros por leito, tipo de mudança e pessoa. Não mostra o nome do paciente.
+
+![Histórico em linha do tempo, com o motivo e a pessoa de cada mudança](docs/images/history.png)
+
 ### Painel
 
 A etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
@@ -109,7 +133,7 @@ A AIDA abre pela esfera no canto da tela. No protótipo ela responde por regras,
 
 ### Clínica
 
-Uma visão do futuro: cada sala abre um módulo, como exames, receita, WhatsApp e financeiro. Tudo é simulado, e o médico assina o que é de saúde. A ordem está em [clinic-vision.md](docs/plans/clinic-vision.md).
+Uma visão do futuro: cada sala abre um módulo, como exames, receita, WhatsApp e financeiro. Tudo é simulado, e o médico assina o que é de saúde. A ordem está em [clinic-vision.md](docs/plans/clinic-vision.md), e as regras do dinheiro em [finance.md](docs/plans/finance.md): custo e forma de pagamento nunca decidem cuidado.
 
 ![Clínica em 3D, com uma sala para cada módulo](docs/images/clinic-3d.png)
 
@@ -140,7 +164,7 @@ O que está planejado (linha cheia já existe, linha tracejada é futuro):
 
 ![Diagrama de arquitetura: todos os serviços planejados, por fase](docs/diagrams/architecture/services.png)
 
-Motivos e trade-offs: [separação dos serviços](docs/adr/0001-gateway-and-services.md) e [gateway em GraphQL](docs/adr/0002-graphql-gateway.md).
+Motivos e trade-offs: [separação dos serviços](docs/adr/0001-gateway-and-services.md), [gateway em GraphQL](docs/adr/0002-graphql-gateway.md) e [hospedagem da web](docs/adr/0011-web-hosting.md).
 
 ## Como rodar
 
@@ -176,8 +200,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
-npm --prefix apps/web test
-npm --prefix apps/web run test:e2e
+npm test
+npm run test:e2e
 ```
 
 O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
@@ -190,7 +214,9 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 |---|---|
 | `apps/gateway` | GraphQL, única porta de entrada da web |
 | `apps/bed-service` | Leitos, internações e transferências |
-| `apps/web` | Interface |
+| `apps/web` | Casca da web: abre a página e cada aplicativo |
+| `apps/web-beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
+| `packages/web-shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
 | `infra` | PostgreSQL local, as imagens rodando juntas e o [Terraform](infra/terraform/README.md) para a AWS, ainda não aplicado |
 | `scripts` | `dev.sh`, que liga tudo |
@@ -204,7 +230,8 @@ Decisões e evidências: [planejamento](docs/plans/product-plan.md). Tudo o que 
 - [ ] **Fase 1, leitos:** cadastro, mapa, internação, alta, limpeza, transferência e histórico
 - [ ] **Fase 2, operação:** login, alertas, atualização ao vivo e indicadores
 - [ ] **Fase 3, IA de gestão:** assistente só de leitura e previsão de ocupação, mantida apenas se errar menos que uma média simples
-- [ ] **Fase 4, nuvem:** AWS com Terraform, testado antes na máquina local
+- [ ] **Fase 4, nuvem:** AWS com Terraform, testado antes na máquina local. As imagens e o controle de gasto já estão prontos
+- [ ] **Fase 5, depois:** financeiro primeiro, em seguida mapa 3D com dados reais, filas do SUS e módulos da clínica
 
 ## Limites
 
