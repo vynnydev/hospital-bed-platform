@@ -67,6 +67,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | O que protege o paciente é fixo | Uma ocupação por leito, limpeza e conferência não se desligam |
 | A prioridade na fila vem da equipe de saúde, nunca da IA | Decisão clínica |
 | Nenhuma tela aponta "o melhor hospital" | Decisão clínica |
+| Custo e forma de pagamento nunca decidem cuidado nem prioridade | O financeiro serve para receber e planejar |
 
 ### Arquitetura
 
@@ -94,8 +95,8 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **2. Operação** | Login, perfis, alertas, atualização ao vivo, alta prevista com pendências, quem paga o leito e indicadores | Cada perfil só acessa o que precisa, conferido no servidor |
 | **2b. Rede** | Cadastro de hospitais pelos dados abertos e pedido de vaga entre unidades | Todo pedido tem prazo, resposta e motivo |
 | **3. IA de gestão** | Assistente só de leitura e previsão de ocupação | A previsão erra menos que a regra simples |
-| **4. Nuvem** | AWS com Terraform, testado antes na máquina local | Custo estimado e aprovado antes de criar |
-| **5. Depois** | Mapa 3D com dados reais do cadastro, filas do SUS e módulos da clínica | Um módulo por vez |
+| **4. Nuvem** | AWS com Terraform, testado antes na máquina local, com [alerta de gasto e desligamento marcado](platform-operations.md) | Custo estimado e aprovado antes de criar |
+| **5. Depois** | [Financeiro e custos](finance.md) primeiro. Depois, mapa 3D com dados reais do cadastro, filas do SUS e módulos da clínica | Um módulo por vez |
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
 | **Estudo de enfermagem** | Biblioteca de cuidados, busca com fonte e proposta só ao enfermeiro | Condições de [nursing-care.md](nursing-care.md). Precisa de um enfermeiro |
 
@@ -197,6 +198,8 @@ Este documento não é parecer jurídico.
 | Telas | [screens.md](screens.md) |
 | Filas do SUS | [public-health.md](public-health.md) |
 | Clínica, exames e WhatsApp | [clinic-vision.md](clinic-vision.md) |
+| Financeiro e custos do hospital | [finance.md](finance.md) |
+| Custo e suporte do software | [platform-operations.md](platform-operations.md) |
 | Esteira de entrega e plano para a AWS | [delivery-pipeline.md](delivery-pipeline.md) |
 | Telemedicina | [telemedicine.md](telemedicine.md) |
 | IA clínica | [clinical-ai.md](clinical-ai.md) |
