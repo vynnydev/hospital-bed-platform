@@ -39,7 +39,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. Admitting a patient comes next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. The services already admit fictional patients, and the screen for it comes next.
 
 ## Screens
 
@@ -124,7 +124,7 @@ A look at the future: each room opens a module, such as exams, prescriptions, Wh
 - Planned flows: [discharge with pending items](docs/diagrams/bpmn/planned-discharge.png), [requests between hospitals](docs/diagrams/bpmn/inter-hospital-request.png), [public queue slots](docs/diagrams/bpmn/sus-queue-offer.png) and the [clinical AI study](docs/diagrams/bpmn/clinical-ai-review.png).
 - All the rules are in [bed-states.md](docs/domain/bed-states.md).
 
-**Main goal of phase 1:** 50 simultaneous requests for the same bed must end in exactly one admission, proven by a test.
+**Main goal of phase 1:** 50 simultaneous requests for the same bed must end in exactly one admission, proven by a test. The test already passes, on a real PostgreSQL: [how it works](docs/adr/0005-one-occupancy-guaranteed-by-the-database.md) (in Portuguese).
 
 ## Architecture
 
@@ -133,7 +133,7 @@ What runs today:
 ![Architecture today: web talks GraphQL to the gateway, which talks REST to the bed service, which uses PostgreSQL](docs/diagrams/architecture/current-services.png)
 
 - **The web app knows only the gateway.** The gateway joins and translates data. It has no database and no business rules.
-- **Beds, admissions, transfers and cleaning stay in one service**, because they change in the same transaction. That is what will keep two patients out of the same bed.
+- **Beds, admissions, transfers and cleaning stay in one service**, because they change in the same transaction. That is what keeps two patients out of the same bed.
 - **A new service appears only with a real feature and its own data.**
 
 What is planned (solid lines already exist, dashed lines are the future):
@@ -161,9 +161,9 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-The web app opens on the bed map, drawn from the registry. Every bed is available, because there are no admissions yet:
+The web app opens on the bed map, drawn from the registry. The patients are fictional and were admitted by the same rules of the service:
 
-![The real web app today: the map of the 2nd floor of the fictional hospital, with 26 available beds](docs/images/bed-map-app.png)
+![The real web app today: the map of the 2nd floor of the fictional hospital, with available and occupied beds](docs/images/bed-map-app.png)
 
 To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
 
@@ -177,9 +177,10 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 uv run --directory apps/bed-service pytest -m "not integration"
 npm --prefix apps/gateway test
 npm --prefix apps/web test
+npm --prefix apps/web run test:e2e
 ```
 
-The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
+The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
 
 Every pull request goes through the same checks: tests, the apps talking to each other, documentation links, workflow security and new dependencies. Details: [delivery pipeline](docs/plans/delivery-pipeline.md) (in Portuguese).
 

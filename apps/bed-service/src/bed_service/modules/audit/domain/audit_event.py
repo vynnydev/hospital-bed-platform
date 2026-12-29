@@ -1,0 +1,31 @@
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from uuid import UUID
+
+
+class Role(StrEnum):
+    BED_MANAGER = "bed_manager"
+
+
+class AuditAction(StrEnum):
+    PATIENT_ADMITTED = "patient_admitted"
+
+
+@dataclass(frozen=True, slots=True)
+class Actor:
+    name: str
+    role: Role
+
+
+@dataclass(frozen=True, slots=True)
+class AuditEvent:
+    """Who did what, when and in which bed. Never carries the name of the patient."""
+
+    actor: Actor
+    action: AuditAction
+    occurred_at: datetime
+    bed_id: UUID
+    admission_id: UUID
+    details: Mapping[str, object] = field(default_factory=dict)

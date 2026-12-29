@@ -23,6 +23,9 @@
 | Termo | No código | Significado |
 |---|---|---|
 | Paciente | `Patient` | Pessoa internada. Neste projeto, sempre fictícia |
+| Pedido de leito | `BedRequest` | Paciente à espera de um leito em um hospital. Fecha quando o paciente é internado |
+| Especialidade | `Specialty` | Tipo de cuidado: intensivo, clínico, cirúrgico ou pediátrico. A área pode ter uma, e o pedido pode precisar de uma |
+| Gênero informado | `Gender` | Dito pelo paciente: feminino, masculino, outro ou não informado |
 | Internação | `Admission` | Período entre a entrada e a saída do paciente. Pode passar por vários leitos |
 | Ocupação | `BedOccupancy` | Período em que uma internação usou um leito. Trocar de leito encerra uma ocupação e abre outra |
 | Alta prevista | `expected_discharge_date` | Data estimada da alta. É informação da internação e não muda o estado do leito |

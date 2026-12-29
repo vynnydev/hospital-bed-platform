@@ -36,7 +36,7 @@ Um comando sobe o banco, os serviços e a web:
 ./scripts/dev.sh
 ```
 
-Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos.
+Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos. São 37 pacientes internados e 8 à espera de um leito, todos inventados.
 
 | Parte | Endereço | Quem chama |
 |---|---|---|
@@ -68,11 +68,31 @@ Um comando por vez, para não travar uma máquina com pouca memória. No gateway
 | Web, tipos | `npm --prefix apps/web run typecheck` |
 | Web, estilo | `npm --prefix apps/web run lint` |
 | Web, testes | `npm --prefix apps/web test` |
+| Web, no navegador | `npm --prefix apps/web run test:e2e` |
 | Links da documentação | `python3 scripts/check_docs.py` |
 
 O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
 
 Os testes com banco criam um esquema temporário e o apagam no fim. Os seus dados locais não mudam.
+
+## Rodar as imagens
+
+As imagens servem para a nuvem e para a CI. No dia a dia, continue com `./scripts/dev.sh`.
+
+```bash
+./scripts/smoke-images.sh
+```
+
+O comando constrói as duas imagens, uma por vez, e testa tudo com um banco vazio, na memória. O seu banco local não muda. A porta 8000 precisa estar livre. No fim, os contêineres saem e as imagens ficam.
+
+| Imagem | O que roda |
+|---|---|
+| `bed-platform/bed-service:local` | O serviço e, em passos separados, a migração (`alembic upgrade head`) e os dados fictícios |
+| `bed-platform/gateway:local` | O gateway, sem o editor de consultas |
+
+- **Sem segredo dentro:** `DATABASE_URL` e `BED_SERVICE_URL` chegam só na hora de rodar.
+- **Sem privilégio:** os programas não rodam como root e não podem mudar o próprio código.
+- **Web:** não tem imagem. O build gera arquivos estáticos, que precisam ficar no mesmo endereço de `/api/graphql`.
 
 ## Consultas do gateway
 
@@ -84,7 +104,48 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `hospitals` | Hospitais e andares, sem o que há dentro de cada andar |
 | `floor(id: "...")` | Um andar completo: áreas, quartos e leitos. Vazio se não existir |
 
+| `bedRequests(hospitalId: "...")` | Pacientes à espera de um leito, por hora do pedido |
+| `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
+| `bedOccupant(bedId: "...")` | Quem está no leito. Vazio se não houver ninguém |
+
 Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`. O motivo fica só no terminal.
+
+### Internar um paciente
+
+Pegue um leito livre em `floor` e um pedido em `bedRequests`:
+
+```graphql
+mutation {
+  admitPatient(input: { bedId: "...", bedRequestId: "...", justification: "..." }) {
+    ... on PatientAdmitted { admissionId }
+    ... on AdmissionRefused { reason warnings }
+  }
+}
+```
+
+A justificativa só é obrigatória quando há alerta. Não escreva nela dados pessoais.
+
+| Resposta | O que significa |
+|---|---|
+| `bed_not_available` | O leito não está livre, ou outra pessoa chegou antes |
+| `patient_already_admitted` | O paciente já está internado |
+| `different_hospital` | O pedido é de outro hospital |
+| `justification_required` | Há alerta, e falta a justificativa |
+| `not_found` | O leito ou o pedido não existe |
+| Erro `RESULT_UNKNOWN` | A resposta não chegou. **Pode ter funcionado:** consulte `bedOccupant` antes de tentar de novo |
+
+## Testes no navegador
+
+Na primeira vez, baixe o navegador dos testes, perto de 130 MB:
+
+```bash
+npm --prefix apps/web exec -- playwright install --only-shell chromium
+```
+
+- O teste faz o build da web e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
+- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado, em `apps/web/e2e/bed-service.ts`.
+- O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
+- Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
 
 ## Cadastro de leitos
 
@@ -100,6 +161,8 @@ Ainda não há tela para cadastrar. O que for criado aparece no mapa ao recarreg
 | `POST /rooms/{id}/beds` | Cadastra um leito |
 
 Nome ou posição repetidos no mesmo lugar recebem `409`. Um lugar que não existe recebe `404`. Ainda não há rota para mudar ou apagar.
+
+A área aceita uma especialidade opcional: `intensive_care`, `internal_medicine`, `surgery` ou `pediatrics`.
 
 Para criar só os dados fictícios: `uv run --directory apps/bed-service python -m bed_service.seed`.
 
@@ -128,5 +191,6 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | React, Vite e Tailwind | Interface, build e estilos |
 | Fontes Marcellus e Figtree | Nome do produto e textos da tela. Vão junto no build, sem buscar nada de fora |
 | ESLint, Vitest, jsdom e Testing Library | Estilo da web e do gateway; testes da web |
+| Playwright | Testa a web pronta em um navegador de verdade: estilo aplicado, teclado, celular e falhas, que o jsdom não mostra |
 
 O TypeScript fica na série 6.0 porque o `typescript-eslint` ainda não aceita a 7.

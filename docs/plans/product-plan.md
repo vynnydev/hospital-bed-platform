@@ -75,10 +75,11 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 |---|---|---|
 | [Gateway e serviços separados por transação](../adr/0001-gateway-and-services.md) | Leito, internação, transferência, limpeza e histórico mudam juntos | Quando outro módulo tiver função e dados próprios |
 | [Gateway em TypeScript com GraphQL](../adr/0002-graphql-gateway.md) | A web pede só o que precisa, em uma chamada | Se houver uma tela só e poucos dados |
-| Ocupação única garantida pelo PostgreSQL | A regra vale mesmo com erro no código | Não prevista |
+| [Ocupação única garantida pelo PostgreSQL](../adr/0005-one-occupancy-guaranteed-by-the-database.md) | A regra vale mesmo com erro no código | Não prevista |
 | [Branches curtas e uma esteira única](../adr/0003-delivery-pipeline.md) | Problema aparece antes do merge | Se outra pessoa entrar no projeto |
 | Mapa desenhado a partir do cadastro | Leito novo aparece sem mudar código | Se um hospital exigir a planta real |
 | [Serviços da AWS escolhidos pela necessidade](../adr/0010-aws-services-by-need.md) | Estudar a nuvem sem pagar pelo que o produto não usa | Na hora de criar, com preço conferido |
+| [Web em S3 com CloudFront](../adr/0011-web-hosting.md) | A API não fica aberta à internet antes do login | Quando houver login |
 | Nuvem só depois de funcionar na máquina local | Evita custo antes de ter o que mostrar | Na fase 4, com estimativa de custo |
 
 ### Dados
@@ -100,7 +101,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
 | **Estudo de enfermagem** | Biblioteca de cuidados, busca com fonte e proposta só ao enfermeiro | Condições de [nursing-care.md](nursing-care.md). Precisa de um enfermeiro |
 
-As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/bed-map`, a próxima é `feat/patient-admission`.
+As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/patient-admission`, a próxima é `feat/patient-admission-screen`.
 
 ## 6. Evidências por entrega
 

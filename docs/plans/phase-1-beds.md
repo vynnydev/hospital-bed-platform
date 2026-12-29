@@ -64,12 +64,12 @@ A branch `docs/phase-0-discovery` termina quando houver:
 
 ### Como o banco evita dois pacientes no mesmo leito
 
-1. A operação trava a linha do leito antes de conferir o estado (`SELECT ... FOR UPDATE`).
+1. A operação trava o quarto, o leito e o pedido de leito, sempre nessa ordem, antes de conferir as regras.
 2. Um índice único parcial aceita só uma ocupação aberta por leito, e outro só uma por internação.
 3. Quem perde a disputa recebe `409 Conflict`, com uma mensagem clara.
 4. Transferências travam os dois leitos sempre na mesma ordem, para evitar deadlock.
 
-A trava organiza a disputa; o índice é a garantia final, mesmo que o código tenha um erro.
+A trava organiza a disputa; o índice é a garantia final, mesmo que o código tenha um erro. Motivos e prova: [0005](../adr/0005-one-occupancy-guaranteed-by-the-database.md).
 
 ## 5. ADRs a escrever
 
@@ -79,9 +79,9 @@ A trava organiza a disputa; o índice é a garantia final, mesmo que o código t
 | [0002](../adr/0002-graphql-gateway.md) | Gateway em TypeScript com GraphQL (aceita) |
 | [0003](../adr/0003-delivery-pipeline.md) | Esteira de entrega (aceita) |
 | 0004 | React com Vite em vez de Next.js |
-| 0005 | Ocupação única garantida pelo banco |
+| [0005](../adr/0005-one-occupancy-guaranteed-by-the-database.md) | Ocupação única garantida pelo banco (aceita) |
 | 0006 | Clean Architecture com teste que protege o domínio |
-| 0007 | Auditoria com usuários fictícios antes do login |
+| [0007](../adr/0007-audit-with-fictional-users.md) | Auditoria com usuários fictícios antes do login (aceita) |
 | [0008](../adr/0008-bed-map-from-the-registry.md) | Mapa 2D montado a partir do cadastro; 3D como experimento (aceita) |
 | 0009 | PostgreSQL como banco principal |
 
@@ -104,7 +104,11 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 
 - A branch 2 entrega o cadastro só no serviço de leitos.
 - A branch 3 foi dividida em dois PRs, para facilitar a revisão: `feat/bed-map-base`, com as consultas do gateway e o visual, e `feat/bed-map`, com a tela do mapa.
+- A branch 4 também foi dividida em dois PRs: `feat/patient-admission`, com o serviço e o gateway, e `feat/patient-admission-screen`, com a tela.
+- Toda internação parte de um pedido de leito. Por enquanto, os pedidos vêm do gerador de dados; registrar um pedido (BED-23) é uma entrega própria, depois da internação.
+- O hospital escolher impedir, em vez de alertar, fica para depois. Hoje o alerta sempre permite seguir com justificativa.
 - A branch 6 cria a tarefa de limpeza. Por isso, na branch 5, o desbloqueio leva o leito a "aguardando limpeza" e a tarefa passa a ser criada na 6.
+- Os testes no navegador começam em `test/web-playwright`, antes da branch 10. Cada tela nova traz os seus; a branch 10 fica com o ciclo completo.
 - A auditoria começa na branch 4 e toda branch seguinte grava os seus eventos.
 
 ### Regras das branches
@@ -120,7 +124,8 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 |---|---|---|
 | Unitário | Regras e mudanças de estado, sem banco | Máquina e CI |
 | Integração | Casos de uso com PostgreSQL real, incluindo a concorrência | Máquina, só o que mudou; CI, todos |
-| E2E | Ciclo completo pela tela | Só no CI |
+| Navegador | A web pronta no Chromium, com o gateway real e o serviço de leitos simulado | Máquina, só o que mudou; CI, todos |
+| E2E | Ciclo completo pela tela, com o banco | Só no CI |
 
 ### Teste dos 50 pedidos
 

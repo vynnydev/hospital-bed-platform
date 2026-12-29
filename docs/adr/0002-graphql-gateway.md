@@ -47,8 +47,12 @@ Condições:
 |---|---|
 | 1 e 5 | Cumpridas |
 | 2 | Cumprida: a lista de hospitais e um andar completo custam uma chamada cada, e um teste conta |
-| 4 | Entra com a primeira internação |
+| 4 | Cumprida: `admitPatient` devolve `PatientAdmitted` ou `AdmissionRefused`, com o motivo. A operação nunca é repetida pelo gateway |
 | 3 | Pendente, antes de publicar. Repetir um campo com apelidos já não repete a chamada ao serviço, mas pedir muitos andares diferentes em uma consulta ainda faz uma chamada para cada um |
+
+### Só JSON
+
+O gateway aceita apenas `application/json`. Um formulário em outro site consegue enviar dados para um endereço local sem o navegador pedir permissão, e assim internaria um paciente. Com JSON, o navegador pergunta antes e o gateway não autoriza.
 
 ### Tipos da web
 

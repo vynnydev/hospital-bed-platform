@@ -1,0 +1,9 @@
+# Nothing enters the image unless it is listed here.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!src
+!migrations
+**/__pycache__
+**/.env*
