@@ -19,7 +19,7 @@
 |---|---|
 | `bed-service`, `gateway`, `web` | Formato, tipos, testes ou build com erro |
 | `web-e2e` | Web pronta que não funciona no navegador: estilo, teclado, celular, consulta fora do esquema do gateway ou aplicativo que falha sem aviso |
-| `smoke` | Gateway, serviço de leitos e banco que não conversam |
+| `smoke` | Web, gateway, serviço de leitos e banco que não conversam. Interna um paciente fictício no navegador, recarrega a página e confere se ficou gravado, sem nada simulado |
 | `images` | Imagem que não constrói, roda como root, não migra o banco ou não para quando pedido |
 | `terraform` | Formato, sintaxe ou regra de gasto e desligamento com erro. O provedor é simulado: não há conta nem credencial |
 | `repository` | Link quebrado na documentação e erro ou falha de segurança nos workflows |
