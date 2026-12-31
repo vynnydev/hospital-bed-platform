@@ -1,7 +1,7 @@
 # Casos de uso
 
 > Situação: 29 de dezembro de 2026. Lista tudo o que foi planejado: 113 casos de uso.
-> **Pronto:** funciona no produto (3) · **Protótipo:** desenhado com dados simulados (53) · **Planejado:** decidido, ainda sem tela ou sem ação completa (57).
+> **Pronto:** funciona no produto (5) · **Protótipo:** desenhado com dados simulados (53) · **Planejado:** decidido, ainda sem tela ou sem ação completa (55).
 > Motivos e ordem: [planejamento e evidências](../plans/product-plan.md). Termos: [glossário](glossary.md).
 
 ## Índice
@@ -50,8 +50,8 @@ Na fase 1 existem quatro perfis: gestor de leitos, enfermagem, limpeza e adminis
 | BED-03 | Ver o mapa de leitos por andar e área | Todos os perfis | Pronto |
 | BED-04 | Filtrar o mapa por estado | Todos os perfis | Pronto |
 | BED-05 | Abrir a ficha do leito, com estado e histórico | Todos os perfis | Protótipo |
-| BED-06 | Internar um paciente em um leito | Gestor de leitos | Planejado |
-| BED-07 | Seguir com um leito em alerta, com justificativa | Gestor de leitos | Planejado |
+| BED-06 | Internar um paciente em um leito | Gestor de leitos | Pronto |
+| BED-07 | Seguir com um leito em alerta, com justificativa | Gestor de leitos | Pronto |
 | BED-08 | Reservar um leito, com motivo e prazo | Gestor de leitos | Planejado |
 | BED-09 | Cancelar uma reserva, com motivo | Gestor de leitos | Planejado |
 | BED-10 | Encerrar a reserva vencida | Sistema | Planejado |

@@ -16,6 +16,7 @@ from bed_service.modules.beds.application.example_hospital import build_example_
 from bed_service.modules.beds.domain.layout import Specialty
 
 HOSPITAL = build_example_hospital()
+BED = HOSPITAL.floors[1].departments[0].rooms[0].beds[0].id
 NAME = "Paciente Fictício de Teste"
 NOW = datetime(2026, 12, 29, 12, tzinfo=UTC)
 
@@ -50,3 +51,13 @@ def together[T](attempts: list[Callable[[], T]]) -> list[T]:
 
     with ThreadPoolExecutor(len(attempts)) as pool:
         return list(pool.map(run, attempts))
+
+
+def block(api: TestClient, bed_id: UUID = BED, **body: Any) -> tuple[int, Any]:
+    response = api.post(f"/beds/{bed_id}/block", json={"reason": "maintenance", **body})
+    return response.status_code, response.json()
+
+
+def unblock(api: TestClient, bed_id: UUID = BED) -> tuple[int, Any]:
+    response = api.post(f"/beds/{bed_id}/unblock", json={})
+    return response.status_code, response.json()

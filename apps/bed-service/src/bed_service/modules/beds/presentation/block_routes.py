@@ -21,6 +21,7 @@ from bed_service.modules.beds.domain.bed_block import (
 )
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.block_store import OpenBlock, SqlBlockStore
+from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
 from bed_service.shared.database import get_engine
 from bed_service.shared.input import FreeText
 
@@ -76,6 +77,7 @@ def create_block(bed_id: UUID, new: NewBlock, database: Database) -> BlockChange
                 datetime.now(UTC),
                 SqlBedStore(connection),
                 SqlBlockStore(connection),
+                SqlCleaningStore(connection),
                 SqlAuditLog(connection),
             )
     except BedNotFoundError as error:
@@ -96,6 +98,7 @@ def end_block(bed_id: UUID, database: Database) -> BlockChanged:
                 datetime.now(UTC),
                 SqlBedStore(connection),
                 SqlBlockStore(connection),
+                SqlCleaningStore(connection),
                 SqlAuditLog(connection),
             )
     except BedNotFoundError as error:

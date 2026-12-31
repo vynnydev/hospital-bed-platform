@@ -19,13 +19,17 @@
 |---|---|
 | `bed-service`, `gateway`, `web` | Formato, tipos, testes ou build com erro |
 | `web-e2e` | Web pronta que não funciona no navegador: estilo, teclado, celular, consulta fora do esquema do gateway ou aplicativo que falha sem aviso |
-| `smoke` | Gateway, serviço de leitos e banco que não conversam |
+| `smoke` | Web, gateway, serviço de leitos e banco que não conversam. Interna um paciente fictício no navegador, recarrega a página e confere se ficou gravado, sem nada simulado |
 | `images` | Imagem que não constrói, roda como root, não migra o banco ou não para quando pedido |
 | `terraform` | Formato, sintaxe ou regra de gasto e desligamento com erro. O provedor é simulado: não há conta nem credencial |
 | `repository` | Link quebrado na documentação e erro ou falha de segurança nos workflows |
 | `dependencies` | Dependência nova com falha conhecida, alta ou crítica |
 | `ci-passed` | Qualquer uma das anteriores com falha. É a verificação obrigatória |
 | `pr-title` | Título fora do padrão `tipo(escopo): resumo` |
+
+O job `smoke` é o teste de ponta a ponta (E2E) do produto inteiro:
+
+![Do envio do código ao resultado: computador temporário, programas, banco e os cinco passos do teste](../diagrams/architecture/ci-whole-product.png)
 
 - **Dependabot:** um PR por mês para cada app e para o Terraform. Versões novas esperam 7 dias. Versão grande de Node, Python, PostgreSQL e TypeScript não chega sozinha: o motivo está em `.github/dependabot.yml`.
 - **Ações do GitHub:** fixadas pelo código do commit, como [recomenda o GitHub](https://docs.github.com/en/actions/reference/security/secure-use), porque uma tag pode mudar de lugar.

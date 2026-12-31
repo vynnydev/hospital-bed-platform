@@ -1,11 +1,16 @@
 import { type Page, test as base } from "@playwright/test";
 
 import { createGateway } from "../../gateway/src/gateway.ts";
-import { answerOf } from "./bed-service.ts";
+import { createServiceClient } from "../../gateway/src/service-client.ts";
+import { type BedService, startBedService } from "./bed-service.ts";
+
+// The gateway writes each failure of the service, and here the failures are on purpose.
+console.warn = () => {};
 
 interface SimulatedGateway {
   /** What the browser gets instead of an answer. Null puts the gateway back to work. */
   failWith: (failure: "no connection" | "HTTP 502" | "service down" | null) => void;
+  service: BedService;
 }
 
 /**
@@ -14,19 +19,10 @@ interface SimulatedGateway {
  */
 async function simulateGateway(page: Page): Promise<SimulatedGateway> {
   let failure: Parameters<SimulatedGateway["failWith"]>[0] = null;
+  const service = await startBedService();
   const gateway = createGateway({
     isDevelopment: false,
-    services: {
-      bedService: {
-        name: "bed-service",
-        isReady: () => Promise.resolve(true),
-        get: async (path) => {
-          if (failure === "service down") throw new Error("down");
-          return answerOf(path);
-        },
-        post: () => Promise.reject(new Error("The map only reads")),
-      },
-    },
+    services: { bedService: createServiceClient("bed-service", service.url) },
   });
 
   // The log of each request would hide the results of the tests.
@@ -47,11 +43,24 @@ async function simulateGateway(page: Page): Promise<SimulatedGateway> {
       body: await answer.text(),
     });
   });
-  return { failWith: (next) => (failure = next) };
+  return {
+    failWith(next) {
+      failure = next;
+      service.isDown = next === "service down";
+    },
+    service,
+  };
 }
 
 export const test = base.extend<{ gateway: SimulatedGateway; problems: string[] }>({
-  gateway: [async ({ page }, use) => use(await simulateGateway(page)), { auto: true }],
+  gateway: [
+    async ({ page }, use) => {
+      const gateway = await simulateGateway(page);
+      await use(gateway);
+      await gateway.service.stop();
+    },
+    { auto: true },
+  ],
   /** What the browser complained about. */
   problems: [
     async ({ page }, use) => {

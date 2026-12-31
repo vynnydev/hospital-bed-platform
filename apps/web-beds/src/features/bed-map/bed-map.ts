@@ -51,8 +51,19 @@ export interface BedMapSource {
   findFloor: (id: string) => Promise<Floor>;
 }
 
+export interface PlacedBed {
+  bed: Bed;
+  room: Room;
+  department: Department;
+}
+
+export const placedBedsOf = (departments: Department[]): PlacedBed[] =>
+  departments.flatMap((department) =>
+    department.rooms.flatMap((room) => room.beds.map((bed) => ({ bed, room, department }))),
+  );
+
 export const bedsOf = (departments: Department[]): Bed[] =>
-  departments.flatMap((department) => department.rooms.flatMap((room) => room.beds));
+  placedBedsOf(departments).map(({ bed }) => bed);
 
 /** An extra bed counts only while it is occupied. */
 const counts = (bed: Bed) => bed.kind !== "extra" || bed.state === "occupied";

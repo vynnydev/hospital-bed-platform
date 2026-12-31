@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 export type Answer<Data> =
   | { status: "loading" }
   | { status: "failed"; retry: () => void }
-  | { status: "ready"; data: Data };
+  /** `refresh` asks again and keeps this data on the screen until the new one comes. */
+  | { status: "ready"; data: Data; refresh: () => void };
 
 /**
  * Asks when the screen opens and again when `ask` changes, so `ask` must be stable.
@@ -31,7 +32,8 @@ export function useAnswer<Data>(ask: () => Promise<Data>): Answer<Data> {
     };
   }, [ask, attempt]);
 
-  if (last?.ask !== ask || last.attempt !== attempt) return { status: "loading" };
-  if (!last.result) return { status: "failed", retry: () => setAttempt(attempt + 1) };
-  return { status: "ready", data: last.result.data };
+  const askAgain = () => setAttempt((current) => current + 1);
+  if (last?.ask !== ask) return { status: "loading" };
+  if (last.result) return { status: "ready", data: last.result.data, refresh: askAgain };
+  return last.attempt === attempt ? { status: "failed", retry: askAgain } : { status: "loading" };
 }

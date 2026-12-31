@@ -118,12 +118,18 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
 | `bedOccupant(bedId: "...")` | Quem está no leito. Vazio se não houver ninguém |
 | `bedBlock(bedId: "...")` | Por que o leito está bloqueado e desde quando. Vazio se não estiver |
+| `cleaningTasks(hospitalId: "...")` | Leitos em limpeza ou à espera dela ou da liberação. Quem espera há mais tempo vem antes |
 
 Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`. O motivo fica só no terminal.
 
 ### Internar um paciente
 
-Pegue um leito livre em `floor` e um pedido em `bedRequests`:
+Pela tela: escolha um leito livre no mapa e depois **Internar paciente**.
+
+- A tela envia a internação uma vez só. Se a resposta não chegar, ela não deixa enviar de novo antes de conferir quem está no leito.
+- Uma queda da rede ou um erro do gateway conta como "não sabemos": a internação pode ter sido gravada.
+
+Pelo editor do gateway, pegue um leito livre em `floor` e um pedido em `bedRequests`:
 
 ```graphql
 mutation {
@@ -157,7 +163,7 @@ mutation {
 ```
 
 - **Motivos:** `maintenance`, `isolation`, `staff_shortage` ou `other`. O detalhe (`note`) só é obrigatório em `other`. Não escreva nele dados pessoais.
-- **Desbloquear:** `unblockBed(bedId: "...")`, com o resultado `BedUnblocked` ou `BedChangeRefused`. O leito vai para "aguardando limpeza" e, por enquanto, fica nele: limpar e liberar chegam na próxima entrega.
+- **Desbloquear:** `unblockBed(bedId: "...")`, com o resultado `BedUnblocked` ou `BedChangeRefused`. O leito vai para "aguardando limpeza" e entra na fila.
 
 | Resposta | O que significa |
 |---|---|
@@ -169,6 +175,25 @@ mutation {
 | `not_found` | O leito não existe |
 | Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `bedBlock` antes de tentar de novo |
 
+### Limpar e liberar um leito
+
+Pegue o `id` da tarefa em `cleaningTasks` e siga a ordem. Cada operação devolve `CleaningStepTaken`, com o novo estado do leito, ou `CleaningRefused`, com o motivo:
+
+| Operação | O leito passa a |
+|---|---|
+| `startCleaning(taskId: "...")` | Em limpeza |
+| `finishCleaning(taskId: "...")` | Aguardando liberação |
+| `releaseBed(taskId: "...")` | Livre |
+| `rejectCleaning(input: { taskId: "...", note: "..." })` | Aguardando limpeza, no mesmo lugar da fila. O motivo é obrigatório; não escreva nele dados pessoais |
+
+| Resposta | O que significa |
+|---|---|
+| `step_changed` | Outra pessoa agiu antes, ou ainda não é a hora desta etapa |
+| `task_closed` | O leito já foi liberado, ou foi bloqueado |
+| `note_required` | Falta o motivo da reprovação |
+| `not_found` | A tarefa não existe |
+| Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `cleaningTasks` antes de tentar de novo |
+
 ## Testes no navegador
 
 Na primeira vez, baixe o navegador dos testes, perto de 130 MB:
@@ -178,9 +203,17 @@ npm exec -- playwright install --only-shell chromium
 ```
 
 - O teste faz o build da casca e do `web-beds` e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
-- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado, em `apps/web/e2e/bed-service.ts`.
+- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `apps/web/e2e/bed-service.ts`, que também sabe perder uma resposta.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
 - Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
+
+### Com o banco de verdade, só na CI
+
+O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `apps/web/e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado.
+
+- **Grava no banco**, e ainda não há alta para desfazer. Por isso, só roda no GitHub Actions e em um banco que começa vazio. O `npm run test:e2e` não o inclui.
+- Fora da CI, `scripts/smoke.sh` só aplica as migrações e faz as duas consultas de sempre.
+- Se falhar, o fim dos logs do serviço e do gateway aparece no próprio job.
 
 ## Cadastro de leitos
 

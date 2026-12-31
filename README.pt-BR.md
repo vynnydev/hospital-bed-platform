@@ -39,7 +39,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Os serviços já internam pacientes fictícios, e a tela para isso é o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre. Os serviços também já bloqueiam leitos, e a tela para isso é o próximo passo.
 
 ## Telas
 
@@ -54,6 +54,12 @@ Quartos dos dois lados do corredor, como no andar de verdade. Os leitos ocupados
 O modo escuro é o padrão, e um clique muda para o claro. A escolha fica guardada no navegador.
 
 ![O mesmo mapa de leitos no modo claro](docs/images/bed-map-light.png)
+
+### Mapa compacto
+
+O hospital inteiro em uma tela, com o tempo de cada leito no estado atual.
+
+![Todos os leitos do hospital juntos, por andar e área](docs/images/bed-map-compact.png)
 
 ### Andar e quarto em 3D
 
@@ -88,6 +94,12 @@ Feita para o celular, com botões grandes. A espera conta desde a saída do paci
 A enfermagem pede, e o gestor de leitos escolhe o destino, inicia e conclui. O leito de destino fica reservado até a troca.
 
 ![Transferências em três colunas: esperam aprovação, aprovadas e a caminho](docs/images/transfers.png)
+
+### Movimentos do dia
+
+As entradas, saídas e transferências previstas para hoje, por área. A tela só mostra o que já está pedido ou marcado: não prevê como o dia vai terminar.
+
+![Tabela por área e três listas: entradas, saídas e transferências](docs/images/movements.png)
 
 ### Histórico do leito
 
@@ -164,7 +176,9 @@ O que está planejado (linha cheia já existe, linha tracejada é futuro):
 
 ![Diagrama de arquitetura: todos os serviços planejados, por fase](docs/diagrams/architecture/services.png)
 
-Motivos e trade-offs: [separação dos serviços](docs/adr/0001-gateway-and-services.md), [gateway em GraphQL](docs/adr/0002-graphql-gateway.md) e [hospedagem da web](docs/adr/0011-web-hosting.md).
+A web também é dividida: a casca abre a página e carrega cada aplicativo, publicado em separado ([desenho](docs/diagrams/architecture/microfrontends.png)).
+
+Motivos e trade-offs: [separação dos serviços](docs/adr/0001-gateway-and-services.md), [gateway em GraphQL](docs/adr/0002-graphql-gateway.md), [microfrontends](docs/adr/0012-microfrontends.md) e [hospedagem da web](docs/adr/0011-web-hosting.md). Todos os desenhos estão no [índice de diagramas](docs/diagrams/README.md).
 
 ## Como rodar
 
@@ -185,9 +199,13 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
 | Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
 
-A web abre no mapa de leitos, montado a partir do cadastro. Os pacientes são fictícios e foram internados pelas mesmas regras do serviço:
+A web abre no mapa de leitos, montado a partir do cadastro. Para internar um paciente fictício, escolha um leito livre e depois **Internar paciente**. Quem já está nos leitos foi internado pelas mesmas regras do serviço:
 
 ![A web real de hoje: o mapa do 2º andar do hospital fictício, com leitos livres e ocupados](docs/images/bed-map-app.png)
+
+A internação de verdade, com os alertas e a justificativa:
+
+![Janela Internar paciente na web real: dois alertas e o campo de justificativa](docs/images/admission-app.png)
 
 Para abrir os protótipos, rode o comando abaixo e acesse <http://localhost:5500/bed-map.html>.
 
@@ -205,6 +223,12 @@ npm run test:e2e
 ```
 
 O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
+
+### Produto inteiro, no GitHub
+
+A cada PR, o GitHub Actions liga um computador temporário com a web, o gateway, o serviço de leitos e um PostgreSQL de verdade. O teste de ponta a ponta (E2E) interna um paciente fictício no navegador, recarrega a página e confere se o leito continua ocupado. No fim, tudo é apagado.
+
+![Do envio do código ao resultado: o computador temporário, os programas, o banco e os cinco passos do teste](docs/diagrams/architecture/ci-whole-product.png)
 
 Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links da documentação, Terraform, segurança dos workflows e dependências novas. Detalhes: [esteira de entrega](docs/plans/delivery-pipeline.md).
 

@@ -19,6 +19,11 @@ interface BlockBedInput {
   note?: string | null;
 }
 
+interface RejectCleaningInput {
+  taskId: string;
+  note: string;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
@@ -29,6 +34,22 @@ function blockResult(done: "BedBlocked" | "BedUnblocked", { status, body }: Post
   if (status === "done") return { __typename: done, blockId: (body as { id: string }).id };
   const reason = status === "not_found" ? "not_found" : (body as { detail: string }).detail;
   return { __typename: "BedChangeRefused", reason };
+}
+
+/** Takes one step of a cleaning task and says how the bed is now. */
+async function takeCleaningStep(
+  { requestId, services }: GatewayContext,
+  taskId: string,
+  step: "start" | "finish" | "release" | "reject",
+  body: { note?: string } = {},
+) {
+  const refused = (reason: string) => ({ __typename: "CleaningRefused", reason });
+  if (!areIds(taskId)) return refused("not_found");
+  const path = `/cleaning-tasks/${encodeURIComponent(taskId)}/${step}`;
+  const answer = await services.bedService.post(path, body, requestId);
+  if (answer.status === "not_found") return refused("not_found");
+  if (answer.status === "refused") return refused((answer.body as { detail: string }).detail);
+  return { __typename: "CleaningStepTaken", bedState: (answer.body as { state: string }).state };
 }
 
 const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
@@ -50,6 +71,11 @@ export const schema = createSchema<GatewayContext>({
       bedOccupant(bedId: ID!): BedOccupant
       "Why the bed is out of use now. Null when it is not blocked."
       bedBlock(bedId: ID!): BedBlock
+      """
+      Beds that wait for cleaning, are in cleaning or wait for the release. Longest wait first.
+      Never says who was in the bed, or why they left.
+      """
+      cleaningTasks(hospitalId: ID!): [CleaningTask!]!
     }
 
     type Mutation {
@@ -68,6 +94,61 @@ export const schema = createSchema<GatewayContext>({
       After RESULT_UNKNOWN, read bedBlock before trying again.
       """
       unblockBed(bedId: ID!): UnblockBedResult!
+      """
+      The four steps of a cleaning task. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read cleaningTasks before trying again.
+      """
+      startCleaning(taskId: ID!): CleaningResult!
+      finishCleaning(taskId: ID!): CleaningResult!
+      "The bed is clean and checked, and can receive a patient."
+      releaseBed(taskId: ID!): CleaningResult!
+      "The bed goes back to the queue, in the same place."
+      rejectCleaning(input: RejectCleaningInput!): CleaningResult!
+    }
+
+    input RejectCleaningInput {
+      taskId: ID!
+      "What is missing. Goes to the audit. At most 500 characters."
+      note: String!
+    }
+
+    union CleaningResult = CleaningStepTaken | CleaningRefused
+
+    type CleaningStepTaken {
+      bedState: BedState!
+    }
+
+    type CleaningRefused {
+      reason: CleaningRefusal!
+    }
+
+    enum CleaningRefusal {
+      "Somebody took this step before, or it is not time for it."
+      step_changed
+      "The bed was released or blocked."
+      task_closed
+      note_required
+      not_found
+    }
+
+    type CleaningTask {
+      id: ID!
+      bedId: ID!
+      bedName: String!
+      roomName: String!
+      departmentName: String!
+      floorId: ID!
+      floorName: String!
+      "The step of the task."
+      state: BedState!
+      "ISO 8601. Gives the order, and does not change when the cleaning is rejected."
+      waitingSince: String!
+      "ISO 8601. When the bed entered the state it is in."
+      stepStartedAt: String!
+      "Who started this cleaning. Null while the bed waits."
+      startedBy: String
+      "Why the last cleaning was rejected. Null after the new one is finished."
+      rejectionNote: String
     }
 
     input BlockBedInput {
@@ -310,6 +391,13 @@ export const schema = createSchema<GatewayContext>({
         if (!areIds(bedId)) return null;
         return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/block`, requestId);
       },
+      cleaningTasks(_parent, { hospitalId }: { hospitalId: string }, { requestId, services }) {
+        if (!areIds(hospitalId)) return [];
+        return services.bedService.get(
+          `/hospitals/${encodeURIComponent(hospitalId)}/cleaning-tasks`,
+          requestId,
+        );
+      },
     },
     Mutation: {
       async admitPatient(
@@ -345,6 +433,14 @@ export const schema = createSchema<GatewayContext>({
         const path = `/beds/${encodeURIComponent(bedId)}/unblock`;
         return blockResult("BedUnblocked", await services.bedService.post(path, {}, requestId));
       },
+      startCleaning: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "start"),
+      finishCleaning: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "finish"),
+      releaseBed: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "release"),
+      rejectCleaning: (_parent, { input }: { input: RejectCleaningInput }, context) =>
+        takeCleaningStep(context, input.taskId, "reject", { note: input.note }),
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
@@ -355,6 +451,18 @@ export const schema = createSchema<GatewayContext>({
     },
     BedBlock: {
       startedAt: (block: { started_at: string }) => block.started_at,
+    },
+    CleaningTask: {
+      bedId: (task: { bed_id: string }) => task.bed_id,
+      bedName: (task: { bed_name: string }) => task.bed_name,
+      roomName: (task: { room_name: string }) => task.room_name,
+      departmentName: (task: { department_name: string }) => task.department_name,
+      floorId: (task: { floor_id: string }) => task.floor_id,
+      floorName: (task: { floor_name: string }) => task.floor_name,
+      waitingSince: (task: { waiting_since: string }) => task.waiting_since,
+      stepStartedAt: (task: { step_started_at: string }) => task.step_started_at,
+      startedBy: (task: { started_by: string | null }) => task.started_by,
+      rejectionNote: (task: { rejection_note: string | null }) => task.rejection_note,
     },
     Patient: {
       birthDate: (patient: { birth_date: string }) => patient.birth_date,
