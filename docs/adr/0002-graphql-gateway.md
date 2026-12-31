@@ -47,7 +47,7 @@ Condições:
 |---|---|
 | 1 e 5 | Cumpridas |
 | 2 | Cumprida: a lista de hospitais e um andar completo custam uma chamada cada, e um teste conta |
-| 4 | Cumprida: `admitPatient` devolve `PatientAdmitted` ou `AdmissionRefused`, com o motivo. A operação nunca é repetida pelo gateway |
+| 4 | Cumprida: `admitPatient` devolve `PatientAdmitted` ou `AdmissionRefused`, com o motivo. Bloquear e desbloquear seguem o mesmo modelo. Nenhuma mudança é repetida pelo gateway |
 | 3 | Pendente, antes de publicar. Repetir um campo com apelidos já não repete a chamada ao serviço, mas pedir muitos andares diferentes em uma consulta ainda faz uma chamada para cada um |
 
 ### Só JSON

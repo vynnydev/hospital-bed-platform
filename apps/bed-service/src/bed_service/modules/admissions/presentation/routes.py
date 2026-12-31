@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine
 
 from bed_service.modules.admissions.application.admit_patient import (
@@ -30,6 +30,7 @@ from bed_service.modules.audit.infrastructure.audit_log import SqlAuditLog
 from bed_service.modules.beds.domain.placed_bed import BedNotAvailableError
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.shared.database import get_engine
+from bed_service.shared.input import FreeText
 
 router = APIRouter(tags=["admissions"])
 
@@ -40,10 +41,7 @@ class NewAdmission(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     bed_request_id: UUID
-    # PostgreSQL does not store the null character.
-    justification: Annotated[
-        str, StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^[^\x00]*$")
-    ] = ""
+    justification: FreeText = ""
 
 
 class Admitted(BaseModel):

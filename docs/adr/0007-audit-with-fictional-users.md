@@ -13,7 +13,7 @@ Gravar a auditoria desde a primeira internação, com um usuário fictício fixo
 
 - O evento é gravado **na mesma transação** da mudança. Se a auditoria falhar, a mudança não acontece.
 - Um evento não pode ser alterado nem apagado. Um gatilho no banco recusa.
-- O evento guarda leito, internação, alertas e justificativa. Não guarda o nome do paciente.
+- O evento de internar guarda leito, internação, alertas e justificativa. O de bloquear guarda leito, motivo e detalhe, sem internação. Nenhum guarda o nome do paciente.
 - Quem define o usuário é o serviço. A tela não envia esse dado.
 
 ## Comparação
@@ -28,7 +28,7 @@ Gravar a auditoria desde a primeira internação, com um usuário fictício fixo
 
 - **Não é segurança.** O usuário é sempre o mesmo, então o registro ainda não identifica uma pessoa. Por isso a API roda só na máquina local e na CI.
 - Quem administra o banco ainda pode desligar o gatilho. Ele protege contra erro do código, não contra o dono do banco.
-- A justificativa é texto livre: alguém pode escrever nela um dado pessoal. A tela precisa avisar.
+- A justificativa e o detalhe do bloqueio são texto livre: alguém pode escrever neles um dado pessoal. A tela precisa avisar.
 - Com o login, muda só a origem do usuário.
 
 ## Quando rever

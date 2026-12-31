@@ -18,6 +18,7 @@ export interface PostAnswer {
 }
 
 const POST_STATUS: Partial<Record<number, PostAnswer["status"]>> = {
+  200: "done",
   201: "done",
   404: "not_found",
   409: "refused",

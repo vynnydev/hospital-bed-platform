@@ -11,6 +11,8 @@ class Role(StrEnum):
 
 class AuditAction(StrEnum):
     PATIENT_ADMITTED = "patient_admitted"
+    BED_BLOCKED = "bed_blocked"
+    BED_UNBLOCKED = "bed_unblocked"
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,5 +29,6 @@ class AuditEvent:
     action: AuditAction
     occurred_at: datetime
     bed_id: UUID
-    admission_id: UUID
+    # Only what happens to a patient has one.
+    admission_id: UUID | None = None
     details: Mapping[str, object] = field(default_factory=dict)

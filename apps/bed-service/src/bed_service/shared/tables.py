@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from sqlalchemy import Enum, MetaData
+from sqlalchemy import Column, Enum, Index, MetaData
 
 # Fixed names, so migrations can refer to each constraint.
 metadata = MetaData(
@@ -24,3 +24,8 @@ def enum_column(values: type[StrEnum], name: str) -> Enum:
         length=20,
         values_callable=lambda members: [member.value for member in members],
     )
+
+
+def one_open(name: str, column: Column[object], end: Column[object]) -> Index:
+    """The final guarantee: the database refuses a second open row, whatever the code does."""
+    return Index(name, column, unique=True, postgresql_where=end.is_(None))

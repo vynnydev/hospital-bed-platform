@@ -20,6 +20,7 @@ Internar é uma transação só, com duas proteções:
 | `uq_bed_occupancies_open_admission` | Uma ocupação aberta por internação |
 | `uq_admissions_open_patient` | Uma internação aberta por paciente |
 | `uq_bed_requests_open_patient` | Um pedido de leito aberto por paciente |
+| `uq_bed_blocks_open_bed` | Um bloqueio aberto por leito |
 
 O quarto entra na trava por causa do alerta de gênero, que depende de quem está nos outros leitos. Sem ela, um homem e uma mulher entram juntos no mesmo quarto e ninguém vê o alerta. Nenhum índice cobre esse caso.
 
@@ -39,6 +40,8 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 - Toda operação nova que mudar um leito segue a mesma ordem de travas, para uma não prender a outra.
 - O gateway não repete a internação. Se a resposta não chegar, ele devolve `RESULT_UNKNOWN`, e a tela consulta o leito antes de tentar de novo.
 
+- Nenhum índice impede um leito ocupado e bloqueado ao mesmo tempo, porque são tabelas diferentes. Essa regra depende da trava, usada tanto para internar quanto para bloquear.
+
 ## Como foi provado
 
 `tests/integration/test_admissions.py`, com PostgreSQL de verdade e uma conexão para cada pedido:
@@ -47,6 +50,11 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 - O mesmo teste sem a trava, só com o índice: mesmo resultado.
 - Um paciente e vários leitos: uma internação.
 - Dois gêneros disputando o mesmo quarto: um entra e o outro recebe o alerta.
+
+Em `tests/integration/test_blocks.py`:
+
+- Internar e bloquear o mesmo leito ao mesmo tempo: só um consegue.
+- 20 bloqueios do mesmo leito, com a trava e só com o índice: um bloqueio e um evento.
 
 ## Quando rever
 
