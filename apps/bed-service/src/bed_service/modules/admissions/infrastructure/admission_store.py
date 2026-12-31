@@ -1,6 +1,6 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -14,6 +14,7 @@ from bed_service.modules.admissions.domain.admission import (
     Patient,
     PatientAlreadyAdmittedError,
 )
+from bed_service.modules.admissions.domain.discharge import Admission
 from bed_service.modules.admissions.infrastructure.tables import (
     ONE_OPEN_OCCUPANCY_PER_BED,
     admissions,
@@ -29,6 +30,8 @@ class Occupant:
     admission_id: UUID
     admitted_at: datetime
     patient: Patient
+    expected_discharge_date: date | None
+    discharge_ordered_at: datetime | None
 
 
 class SqlAdmissionStore:
@@ -96,11 +99,68 @@ class SqlAdmissionStore:
 
     def find_occupant(self, bed_id: UUID) -> Occupant | None:
         row = self._connection.execute(
-            select(admissions.c.id.label("admission_id"), admissions.c.admitted_at, *_PATIENT)
+            select(
+                admissions.c.id.label("admission_id"),
+                admissions.c.admitted_at,
+                admissions.c.expected_discharge_date,
+                admissions.c.discharge_ordered_at,
+                *_PATIENT,
+            )
             .select_from(bed_occupancies.join(admissions).join(patients))
             .where(bed_occupancies.c.bed_id == bed_id, bed_occupancies.c.ended_at.is_(None))
         ).one_or_none()
-        return Occupant(row.admission_id, row.admitted_at, _to_patient(row)) if row else None
+        if row is None:
+            return None
+        return Occupant(
+            row.admission_id,
+            row.admitted_at,
+            _to_patient(row),
+            row.expected_discharge_date,
+            row.discharge_ordered_at,
+        )
+
+    def find_admission(self, admission_id: UUID) -> Admission | None:
+        row = self._connection.execute(
+            select(
+                admissions.c.id,
+                bed_occupancies.c.bed_id,
+                admissions.c.admitted_at,
+                admissions.c.expected_discharge_date,
+                admissions.c.discharge_ordered_at,
+                admissions.c.closed_at,
+                admissions.c.departure_reason,
+            )
+            .select_from(admissions.join(bed_occupancies))
+            .where(admissions.c.id == admission_id)
+            # The open occupancy, or the last one.
+            .order_by(
+                bed_occupancies.c.ended_at.desc().nulls_first(),
+                bed_occupancies.c.started_at.desc(),
+            )
+            .limit(1)
+        ).one_or_none()
+        return Admission(**row._mapping) if row else None
+
+    def save_admission(self, admission: Admission) -> None:
+        self._connection.execute(
+            update(admissions)
+            .where(admissions.c.id == admission.id)
+            .values(
+                expected_discharge_date=admission.expected_discharge_date,
+                discharge_ordered_at=admission.discharge_ordered_at,
+                closed_at=admission.closed_at,
+                departure_reason=admission.departure_reason,
+            )
+        )
+        if admission.closed_at:
+            self._connection.execute(
+                update(bed_occupancies)
+                .where(
+                    bed_occupancies.c.admission_id == admission.id,
+                    bed_occupancies.c.ended_at.is_(None),
+                )
+                .values(ended_at=admission.closed_at)
+            )
 
     def add_request(self, request: BedRequest) -> None:
         """Adds the patient and the request. Only the example data uses it for now."""

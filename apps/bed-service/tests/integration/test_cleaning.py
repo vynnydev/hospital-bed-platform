@@ -5,9 +5,9 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from conftest import run_migrations
+from conftest import run_migrations, schema_version
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, insert, select, text, update
+from sqlalchemy import Engine, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from support import BED, HOSPITAL, NOW, admit, ask_for_bed, block, together, unblock
 
@@ -308,11 +308,9 @@ def test_the_migration_is_not_undone_after_a_cleaning(
     api: TestClient, engine: Engine, database: Engine
 ) -> None:
     waiting_task(api, "start")
-    before = saved(database)
+    before = saved(database), schema_version(engine)
 
     with pytest.raises(DBAPIError):
         run_migrations(engine, "base")
 
-    assert saved(database) == before
-    with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
+    assert (saved(database), schema_version(engine)) == before

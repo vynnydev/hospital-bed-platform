@@ -43,6 +43,8 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 
 - Nenhum índice impede um leito ocupado e bloqueado ao mesmo tempo, porque são tabelas diferentes. Essa regra depende da trava, usada tanto para internar quanto para bloquear.
 - Nenhuma restrição garante que um leito à espera de limpeza tenha uma tarefa. As duas mudanças são gravadas na mesma transação, e os testes conferem isso depois de cada disputa.
+- As operações de alta e saída recebem a internação. O serviço acha o leito, trava e lê a internação de novo: se o paciente já saiu ou mudou de leito, recusa.
+- O banco só aceita uma internação encerrada com o motivo da saída.
 
 ## Como foi provado
 
@@ -59,6 +61,13 @@ Em `tests/integration/test_blocks.py`:
 - 20 bloqueios do mesmo leito, com a trava e só com o índice: um bloqueio e um evento.
 
 Em `tests/integration/test_cleaning.py`, liberar contra reprovar, iniciar contra bloquear e liberar contra internar.
+
+Em `tests/integration/test_discharge.py`:
+
+- 20 confirmações da mesma saída: uma saída, uma tarefa de limpeza e um evento.
+- O mesmo teste sem a trava, só com o índice, em 10 tentativas: uma saída.
+- Sair contra cancelar a alta: só um consegue. Sair contra internar outro paciente: ninguém entra antes da limpeza.
+- Pacientes do mesmo quarto saindo juntos: todos saem.
 
 ## Quando rever
 

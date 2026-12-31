@@ -24,6 +24,21 @@ interface RejectCleaningInput {
   note: string;
 }
 
+interface PlanDischargeInput {
+  admissionId: string;
+  date?: string | null;
+}
+
+interface CancelDischargeInput {
+  admissionId: string;
+  reason: string;
+}
+
+interface ConfirmDepartureInput {
+  admissionId: string;
+  reason: string;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
@@ -50,6 +65,22 @@ async function takeCleaningStep(
   if (answer.status === "not_found") return refused("not_found");
   if (answer.status === "refused") return refused((answer.body as { detail: string }).detail);
   return { __typename: "CleaningStepTaken", bedState: (answer.body as { state: string }).state };
+}
+
+/** Changes how or when a patient leaves. */
+async function changeAdmission(
+  { requestId, services }: GatewayContext,
+  admissionId: string,
+  action: "expected-discharge" | "discharge" | "discharge/cancel" | "departure",
+  body: { date?: string | null; reason?: string } = {},
+) {
+  const refused = (reason: string) => ({ __typename: "DischargeRefused", reason });
+  if (!areIds(admissionId)) return refused("not_found");
+  const path = `/admissions/${encodeURIComponent(admissionId)}/${action}`;
+  const answer = await services.bedService.post(path, body, requestId);
+  if (answer.status === "not_found") return refused("not_found");
+  if (answer.status === "refused") return refused((answer.body as { detail: string }).detail);
+  return { __typename: "DischargeSaved", admissionId: (answer.body as { id: string }).id };
 }
 
 const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
@@ -104,6 +135,65 @@ export const schema = createSchema<GatewayContext>({
       releaseBed(taskId: ID!): CleaningResult!
       "The bed goes back to the queue, in the same place."
       rejectCleaning(input: RejectCleaningInput!): CleaningResult!
+      """
+      Saves the estimate of the team, or removes it. Never repeated by the gateway, like the three below.
+      After RESULT_UNKNOWN, read bedOccupant before trying again.
+      """
+      planDischarge(input: PlanDischargeInput!): DischargeResult!
+      "Records the decision of the doctor. The patient is still in the bed."
+      orderDischarge(admissionId: ID!): DischargeResult!
+      cancelDischarge(input: CancelDischargeInput!): DischargeResult!
+      "The patient left. The bed goes to cleaning, never straight to available."
+      confirmDeparture(input: ConfirmDepartureInput!): DischargeResult!
+    }
+
+    input PlanDischargeInput {
+      admissionId: ID!
+      "YYYY-MM-DD. Null removes the date, and leaving the field out is refused."
+      date: String
+    }
+
+    input CancelDischargeInput {
+      admissionId: ID!
+      "Goes to the audit. At most 500 characters."
+      reason: String!
+    }
+
+    input ConfirmDepartureInput {
+      admissionId: ID!
+      reason: DepartureReason!
+    }
+
+    enum DepartureReason {
+      "The only one that needs the discharge ordered before."
+      discharge
+      withdrawal
+      evasion
+      external_transfer
+      death
+    }
+
+    union DischargeResult = DischargeSaved | DischargeRefused
+
+    type DischargeSaved {
+      admissionId: ID!
+    }
+
+    type DischargeRefused {
+      reason: DischargeRefusal!
+    }
+
+    enum DischargeRefusal {
+      "The patient already left."
+      admission_closed
+      "The patient went to another bed meanwhile."
+      bed_changed
+      discharge_not_ordered
+      discharge_already_ordered
+      reason_required
+      "Before the day of the admission."
+      invalid_date
+      not_found
     }
 
     input RejectCleaningInput {
@@ -245,9 +335,14 @@ export const schema = createSchema<GatewayContext>({
     }
 
     type BedOccupant {
+      admissionId: ID!
       patient: Patient!
       "ISO 8601."
       admittedAt: String!
+      "YYYY-MM-DD. An estimate of the team. Null when nobody informed it."
+      expectedDischargeDate: String
+      "ISO 8601. Null while the discharge is not ordered."
+      dischargeOrderedAt: String
     }
 
     "Always fictional."
@@ -441,12 +536,25 @@ export const schema = createSchema<GatewayContext>({
         takeCleaningStep(context, taskId, "release"),
       rejectCleaning: (_parent, { input }: { input: RejectCleaningInput }, context) =>
         takeCleaningStep(context, input.taskId, "reject", { note: input.note }),
+      planDischarge: (_parent, { input }: { input: PlanDischargeInput }, context) =>
+        changeAdmission(context, input.admissionId, "expected-discharge", { date: input.date }),
+      orderDischarge: (_parent, { admissionId }: { admissionId: string }, context) =>
+        changeAdmission(context, admissionId, "discharge"),
+      cancelDischarge: (_parent, { input }: { input: CancelDischargeInput }, context) =>
+        changeAdmission(context, input.admissionId, "discharge/cancel", { reason: input.reason }),
+      confirmDeparture: (_parent, { input }: { input: ConfirmDepartureInput }, context) =>
+        changeAdmission(context, input.admissionId, "departure", { reason: input.reason }),
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
       requestedAt: (request: { requested_at: string }) => request.requested_at,
     },
     BedOccupant: {
+      admissionId: (occupant: { admission_id: string }) => occupant.admission_id,
+      expectedDischargeDate: (occupant: { expected_discharge_date: string | null }) =>
+        occupant.expected_discharge_date,
+      dischargeOrderedAt: (occupant: { discharge_ordered_at: string | null }) =>
+        occupant.discharge_ordered_at,
       admittedAt: (occupant: { admitted_at: string }) => occupant.admitted_at,
     },
     BedBlock: {
