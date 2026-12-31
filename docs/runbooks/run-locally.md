@@ -103,10 +103,10 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `systemStatus` | Se o sistema pode ser usado agora |
 | `hospitals` | Hospitais e andares, sem o que há dentro de cada andar |
 | `floor(id: "...")` | Um andar completo: áreas, quartos e leitos. Vazio se não existir |
-
 | `bedRequests(hospitalId: "...")` | Pacientes à espera de um leito, por hora do pedido |
 | `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
 | `bedOccupant(bedId: "...")` | Quem está no leito. Vazio se não houver ninguém |
+| `bedBlock(bedId: "...")` | Por que o leito está bloqueado e desde quando. Vazio se não estiver |
 
 Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`. O motivo fica só no terminal.
 
@@ -133,6 +133,30 @@ A justificativa só é obrigatória quando há alerta. Não escreva nela dados p
 | `justification_required` | Há alerta, e falta a justificativa |
 | `not_found` | O leito ou o pedido não existe |
 | Erro `RESULT_UNKNOWN` | A resposta não chegou. **Pode ter funcionado:** consulte `bedOccupant` antes de tentar de novo |
+
+### Bloquear e desbloquear um leito
+
+```graphql
+mutation {
+  blockBed(input: { bedId: "...", reason: maintenance, note: "..." }) {
+    ... on BedBlocked { blockId }
+    ... on BedChangeRefused { reason }
+  }
+}
+```
+
+- **Motivos:** `maintenance`, `isolation`, `staff_shortage` ou `other`. O detalhe (`note`) só é obrigatório em `other`. Não escreva nele dados pessoais.
+- **Desbloquear:** `unblockBed(bedId: "...")`, com o resultado `BedUnblocked` ou `BedChangeRefused`. O leito vai para "aguardando limpeza" e, por enquanto, fica nele: limpar e liberar chegam na próxima entrega.
+
+| Resposta | O que significa |
+|---|---|
+| `bed_occupied` | Há um paciente no leito. Ele sai ou é transferido antes |
+| `bed_reserved` | O leito está reservado. A reserva é cancelada antes |
+| `already_blocked` | O leito já está bloqueado |
+| `not_blocked` | Só se desbloqueia um leito bloqueado |
+| `note_required` | Falta o detalhe do motivo `other` |
+| `not_found` | O leito não existe |
+| Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `bedBlock` antes de tentar de novo |
 
 ## Testes no navegador
 
