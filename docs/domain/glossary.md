@@ -31,7 +31,8 @@
 | Alta prevista | `expected_discharge_date` | Data estimada da alta. É informação da internação e não muda o estado do leito |
 | Alta dada | `discharge_ordered_at` | Momento em que a alta foi registrada. O paciente ainda pode estar no leito |
 | Desistência do tratamento | `withdrawal` | Saída por decisão do paciente, sem autorização médica e com aviso à equipe. Também chamada de alta a pedido |
-| Saída | `departed_at` | Momento em que o paciente deixou o leito. Encerra a internação e a ocupação |
+| Saída | `closed_at` | Momento em que o paciente deixou o leito. Encerra a internação e a ocupação |
+| Motivo da saída | `departure_reason` | Alta, desistência do tratamento, evasão, transferência para outro hospital ou óbito |
 
 ## Operação
 
