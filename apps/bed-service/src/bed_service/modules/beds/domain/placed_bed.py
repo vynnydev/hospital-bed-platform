@@ -22,3 +22,16 @@ class PlacedBed:
     def ensure_available(self) -> None:
         if self.state is not BedState.AVAILABLE:
             raise BedNotAvailableError
+
+
+@dataclass(frozen=True, slots=True)
+class BedPlace:
+    """Where somebody finds the bed."""
+
+    bed_id: UUID
+    state: BedState
+    bed_name: str
+    room_name: str
+    department_name: str
+    floor_id: UUID
+    floor_name: str

@@ -1,9 +1,10 @@
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import Connection, select, update
 
 from bed_service.modules.beds.domain.layout import BedState
-from bed_service.modules.beds.domain.placed_bed import PlacedBed
+from bed_service.modules.beds.domain.placed_bed import BedPlace, PlacedBed
 from bed_service.modules.beds.infrastructure.tables import beds, departments, floors, rooms
 
 
@@ -40,6 +41,22 @@ class SqlBedStore:
             self._connection.execute(row.with_for_update(key_share=True))
         # Read after the lock, so it sees what the previous transaction saved.
         return self.find(bed_id)
+
+    def places_in(self, hospital_id: UUID, states: Collection[BedState]) -> list[BedPlace]:
+        rows = self._connection.execute(
+            select(
+                beds.c.id.label("bed_id"),
+                beds.c.state,
+                beds.c.name.label("bed_name"),
+                rooms.c.name.label("room_name"),
+                departments.c.name.label("department_name"),
+                floors.c.id.label("floor_id"),
+                floors.c.name.label("floor_name"),
+            )
+            .select_from(beds.join(rooms).join(departments).join(floors))
+            .where(floors.c.hospital_id == hospital_id, beds.c.state.in_(states))
+        )
+        return [BedPlace(**row._mapping) for row in rows]
 
     def change_state(self, bed_id: UUID, state: BedState) -> None:
         self._connection.execute(update(beds).where(beds.c.id == bed_id).values(state=state))
