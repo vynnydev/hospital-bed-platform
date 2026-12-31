@@ -91,10 +91,8 @@ select, textarea { background: var(--field); border-radius: 12px; border-color: 
 .btn.main, .btn.main:hover { font-weight: var(--medium); background: var(--accent); color: var(--accent-ink); }
 .btn.main:hover { filter: brightness(1.1); }
 .warning { border-left: 0; border-radius: var(--item); box-shadow: inset 0 0 0 1px var(--awaiting_cleaning); }
-.event::before { width: 1px; } .history .day { font-weight: var(--medium); }
-.event.new > div { border-radius: var(--item); }
 @keyframes arrive { from { background: color-mix(in srgb, var(--accent) 30%, var(--page)); } to { background: transparent; } }
-.event .who, .notice { font-size: .9375rem; }
+.notice { font-size: .9375rem; }
 
 /* Dashboard */
 .flow h2 { font-size: 1.75rem; font-weight: var(--light); }
@@ -141,8 +139,8 @@ select, textarea { background: var(--field); border-radius: 12px; border-color: 
 /* The green stays below the text also when the open menu makes the header taller. */
 @media (max-width: 1310px) { header { background: linear-gradient(to bottom, var(--band-from) 80%, var(--band-to)); } }
 
-/* The bed card starts at the same height as the rooms: it skips the line of text and the name of the area. */
-@media (min-width: 1201px) { .layout > aside { margin-top: calc(1.7813rem + 66px); } }
+/* The bed card starts at the same height as the rooms: it skips the name of the area. */
+@media (min-width: 1201px) { .layout > aside { margin-top: calc(1.7813rem + 10px); } }
 
 /* Light theme: each state brings a little of its own colour. */
 [data-theme=light] .state[style*="--c"] { background: color-mix(in srgb, var(--c) 14%, var(--surface)); }

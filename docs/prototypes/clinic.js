@@ -132,7 +132,7 @@ function renderClinic() {
   const { svg, box: size, places } = drawClinic(s.chosen), m = MODULES[s.chosen], as = enterAs(s.chosen);
   const pos = ([x, y]) => `left:${((x - size[0]) / size[2] * 100).toFixed(2)}%;top:${((y - size[1]) / size[3] * 100).toFixed(2)}%`;
   const pick = (id, cls, extra = "") => `<button type="button" class="${cls}" ${extra} data-do="choose:${id}" aria-pressed="${s.chosen === id}" aria-label="${MODULES[id].name}${s.on[id] ? "" : ", desligado"}" title="${MODULES[id].name}">${ico(s.on[id] ? id : "lock")}<span>${MODULES[id].name}</span></button>`;
-  $("view").innerHTML = `<div class="map"><div><p class="soft" style="margin:0 0 14px">Cada sala é uma parte do sistema. Escolha uma para ver o que ela faz e entrar.</p><div class="ward"><div class="stage3"><svg viewBox="${size.join(" ")}" aria-hidden="true">${svg}</svg>${places.map((p) => pick(p.id, "tag3", `style="${pos(p.at)}"`)).join("")}</div></div>
+  $("view").innerHTML = `<div class="map into-band"><div><div class="ward"><p class="soft lead3">Cada sala é uma parte do sistema. Escolha uma para ver o que ela faz e entrar.</p><div class="stage3"><svg viewBox="${size.join(" ")}" aria-hidden="true">${svg}</svg>${places.map((p) => pick(p.id, "tag3", `style="${pos(p.at)}"`)).join("")}</div></div>
     <div class="rooms">${Object.keys(MODULES).map((id) => pick(id, "")).join("")}</div></div>
     <aside aria-live="polite"><h2>${m.name}</h2><p>${m.text}</p><ul class="plainlist">${m.does.map((d) => `<li>${d}</li>`).join("")}</ul><dl><dt>Quem decide</dt><dd>${m.decides}</dd></dl>
     ${s.on[s.chosen] ? `<button type="button" class="look" data-do="enter:${s.chosen}">${as === s.profile ? "Entrar na sala" : `Entrar como ${PROFILES[as]}`}</button>` : `<p class="alert">Módulo desligado nesta unidade. Ligue em Ajustes.</p>`}</aside></div>`;
@@ -141,7 +141,7 @@ function renderClinic() {
 function renderRoom() {
   const id = s.room, m = MODULES[id], { svg, box: size } = drawModule(id);
   const body = opens(id) ? screens[id]() : `<div class="box wide locked">${ico("lock")}<h3 style="margin-top:10px">${PROFILES[s.profile]} não abre esta sala</h3><p>${m.decides}</p><div class="row3">${Object.keys(m.access).map((p) => button(`profile:${p}`, `Ver como ${PROFILES[p]}`, { second: true })).join("")}</div></div>`;
-  $("view").innerHTML = `<div class="inside3"><div class="ward"><div class="tour"><button type="button" data-do="leave">Voltar à clínica</button><div><button type="button" data-do="step:-1">Anterior</button><button type="button" data-do="step:1">Próxima</button></div></div>
+  $("view").innerHTML = `<div class="inside3 into-band"><div class="ward"><div class="tour"><button type="button" data-do="leave">Voltar à clínica</button><div><button type="button" data-do="step:-1">Anterior</button><button type="button" data-do="step:1">Próxima</button></div></div>
     <div class="stage3"><svg viewBox="${size.join(" ")}" aria-hidden="true">${svg}</svg></div><div class="about"><h2>${m.name}</h2><p>${m.text}</p></div></div><div class="work"><p class="said" role="status">${s.said}</p>${body}</div></div>`;
 }
 function render(focus) {

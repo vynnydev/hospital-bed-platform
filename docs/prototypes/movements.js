@@ -35,10 +35,12 @@
 
   let trial = "ok";
   function draw() {
-    if (trial === "failed") { $("screen").innerHTML = '<div class="none"><b>Não foi possível carregar os movimentos</b>O servidor não respondeu. Nada foi perdido.<br><button type="button" class="go" id="retry">Tentar de novo</button></div>'; return; }
-    if (trial === "empty") { $("screen").innerHTML = "<div class=\"none\"><b>Nada mais previsto para hoje</b>Um pedido, uma alta ou uma transferência aparece aqui assim que for registrado.</div>"; return; }
+    if (trial !== "ok") $("screen").innerHTML = "";
+    if (trial === "failed") { $("top").innerHTML = '<div class="none"><b>Não foi possível carregar os movimentos</b>O servidor não respondeu. Nada foi perdido.<br><button type="button" class="go" id="retry">Tentar de novo</button></div>'; return; }
+    if (trial === "empty") { $("top").innerHTML = "<div class=\"none\"><b>Nada mais previsto para hoje</b>Um pedido, uma alta ou uma transferência aparece aqui assim que for registrado.</div>"; return; }
     const arrivals = reserved.length + REQUESTS.length, STAGE = { in_progress: (t) => ["moving", `A caminho do ${bedLink(t.to).replace("Leito ", "leito ")}, há ${waited(t.time)}`], approved: (t) => ["reserved", `Aprovada para o ${bedLink(t.to).replace("Leito ", "leito ")}, reserva até ${t.time}`], pending: (t) => ["waiting", `Espera aprovação há ${waited(t.time)}`] };
-    $("screen").innerHTML = `${balance(arrivals)}<div class="lanes">${lane("in", "Entradas", arrivals, "Reservas primeiro, depois os pedidos por hora de chegada.",
+    $("top").innerHTML = balance(arrivals);
+    $("screen").innerHTML = `<div class="lanes">${lane("in", "Entradas", arrivals, "Reservas primeiro, depois os pedidos por hora de chegada.",
       [...reserved.map((b) => row("reserved", `<b>${escapeText(occupant(b).name)}</b>`, `${bedLink(b.id)} reservado até 15:40. ${b.area}`)), ...REQUESTS.map((r) => row("no_bed", `<b>${escapeText(r.name)}</b>`, `Sem leito, espera há ${waited(r.asked)}. ${r.specialty ?? "Especialidade não informada"}`))],
       "Ninguém espera leito.", foot("bed-map", "Escolher um leito livre no mapa"))}${lane("out", "Saídas", leaving.length + expected.length, "Quem já teve alta vem primeiro.",
       [...leaving.map((b) => [b, "Alta dada, falta sair"]), ...expected.map((b) => [b, "Alta prevista para hoje"])].map(([b, text]) => row("occupied", `<b>${escapeText(occupant(b).name)}</b>`, `${bedLink(b.id)}. ${text}. ${b.area}`)),
@@ -48,7 +50,7 @@
   }
   $("unit").textContent = `${UNIT.name}, unidade fictícia`;
   $("trial").innerHTML = Object.entries(TRIALS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-  $("trial").onchange = (e) => { trial = e.target.value; draw(); $("hear").textContent = $("screen").querySelector(".none b")?.textContent ?? ""; };
-  $("screen").addEventListener("click", (e) => { if (e.target.id !== "retry") return; trial = $("trial").value = "ok"; draw(); $("hear").textContent = "Movimentos carregados."; const title = $("lane-in"); title.tabIndex = -1; title.focus({ preventScroll: true }); });
+  $("trial").onchange = (e) => { trial = e.target.value; draw(); $("hear").textContent = $("top").querySelector(".none b")?.textContent ?? ""; };
+  $("top").addEventListener("click", (e) => { if (e.target.id !== "retry") return; trial = $("trial").value = "ok"; draw(); $("hear").textContent = "Movimentos carregados."; const title = $("lane-in"); title.tabIndex = -1; title.focus({ preventScroll: true }); });
   shell.onUser(draw); draw();
 })();

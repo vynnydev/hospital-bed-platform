@@ -58,6 +58,7 @@
     $("role").textContent = `Você registra como ${author()}.${asks() ? "" : " Quem pede a transferência é a enfermagem."}${manages() ? "" : " Quem aprova é a gestão de leitos."}`;
     $("new").hidden = !asks(); $("new").style.display = asks() ? "" : "none";
     $("news").innerHTML = view.news ? `<div class="changed">${bedIcon("alert")}<div><p><b>${escapeText(view.news[0])}</b></p><p>${escapeText(view.news[1])}</p>${view.news[2] ? `<p style="margin-top:12px"><button type="button" class="go" data-do="check:${view.news[2]}">Conferir agora</button></p>` : ""}</div></div>` : "";
+    $("counts").innerHTML = LANES.map(([state, title]) => `<div><dt>${title}</dt><dd>${shown.filter((t) => t.state === state).length}</dd></div>`).join("");
     $("lanes").innerHTML = LANES.map(([state, title, hint, none]) => { const list = shown.filter((t) => t.state === state).sort((a, b) => minutes(a.asked) - minutes(b.asked));
       return `<section aria-labelledby="lane-${state}"><h2 id="lane-${state}" tabindex="-1">${title} (${list.length})</h2><p class="hint">${hint}</p>${list.length ? `<ul class="tasks">${list.map(card).join("")}</ul>` : `<div class="none">${none}</div>`}</section>`; }).join("");
     const open = $("ended").querySelector("details")?.open;

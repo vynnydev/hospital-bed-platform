@@ -165,6 +165,9 @@ const shell = (() => {
   const openMenu = (value) => { menu.classList.toggle("open", value); toggle.setAttribute("aria-expanded", value); toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas"); };
   /* The page in use is always visible, also when it lives in the closed part of the menu. */
   const here = menu.querySelector(".more [aria-current]"); if (here) here.closest(".more").before(here);
+  /* A page outside the menu, such as the platform page: on a narrow screen its name fills the closed menu. */
+  const file = location.pathname.split("/").pop().replace(".html", "");
+  if (!menu.querySelector("[aria-current]") && PAGES[file]) menu.querySelector(".pages").insertAdjacentHTML("afterbegin", `<a class="page outside" href="${file}.html" aria-current="page">${PAGES[file]}</a>`);
   toggle.onclick = () => openMenu(!menu.classList.contains("open"));
   menu.onkeydown = (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { openMenu(false); toggle.focus(); } };
   menu.querySelectorAll("button.page").forEach((b) => b.onclick = () => { document.getElementById("notice").textContent = `A tela ${b.textContent} ainda não foi desenhada.`; });

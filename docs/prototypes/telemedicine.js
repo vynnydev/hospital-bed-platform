@@ -98,7 +98,7 @@ function hint(text) { c.said = text; $("hint").textContent = text || (c.view ===
 function render() {
   const role = shell.user.role, can = !["doctor", "patient"].includes(role); $("views").parentElement.style.display = can ? "" : "none";
   $("views").innerHTML = `<legend>Ver como</legend>${[["patient", "Paciente"], ["doctor", "Médica"]].map(([id, t]) => `<button type="button" class="choice" data-do="view:${id}" aria-pressed="${c.view === id}">${t}</button>`).join("")}`;
-  if (!$("stage")) $("screen").innerHTML = '<div class="tele"><div><section class="stage3" id="stage" aria-label="Sala de vídeo"></section><section class="box" id="visits"></section></div><div id="side"></div></div>';
+  if (!$("stage")) $("screen").innerHTML = '<div class="tele into-band"><div><div class="box room3"><p class="result" id="hint" role="status"></p><section class="stage3" id="stage" aria-label="Sala de vídeo"></section></div><section class="box" id="visits"></section></div><div id="side"></div></div>';
   drawStage(); drawVisits(); drawSide(); hint(c.said);
 }
 const DO = {
