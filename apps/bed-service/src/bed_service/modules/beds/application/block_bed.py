@@ -13,6 +13,7 @@ from bed_service.modules.beds.domain.bed_block import (
     ensure_can_unblock,
 )
 from bed_service.modules.beds.domain.layout import BedState
+from bed_service.modules.housekeeping.application.cleaning_store import CleaningStore
 
 
 class BedNotFoundError(Exception):
@@ -33,12 +34,14 @@ def block_bed(
     at: datetime,
     beds: BedStore,
     blocks: BlockStore,
+    tasks: CleaningStore,
     audit: AuditLog,
 ) -> UUID:
     ensure_can_block(_lock(bed_id, beds))
     block.ensure_explained()
 
     block_id = blocks.open_block(bed_id, block, at)
+    cancelled = tasks.cancel_open_task(bed_id, at)
     beds.change_state(bed_id, BedState.BLOCKED)
     audit.record(
         AuditEvent(
@@ -46,27 +49,35 @@ def block_bed(
             action=AuditAction.BED_BLOCKED,
             occurred_at=at,
             bed_id=bed_id,
-            details={"block_id": str(block_id), "reason": block.reason, "note": block.note},
+            details={"block_id": str(block_id), "reason": block.reason, "note": block.note}
+            | ({"cancelled_cleaning_task_id": str(cancelled)} if cancelled else {}),
         )
     )
     return block_id
 
 
 def unblock_bed(
-    bed_id: UUID, actor: Actor, at: datetime, beds: BedStore, blocks: BlockStore, audit: AuditLog
+    bed_id: UUID,
+    actor: Actor,
+    at: datetime,
+    beds: BedStore,
+    blocks: BlockStore,
+    tasks: CleaningStore,
+    audit: AuditLog,
 ) -> UUID:
     ensure_can_unblock(_lock(bed_id, beds))
 
     block_id = blocks.close_block(bed_id, at)
     # Never straight to available: nobody knows what happened to the bed meanwhile.
     beds.change_state(bed_id, BedState.AWAITING_CLEANING)
+    task_id = tasks.open_task(bed_id, at)
     audit.record(
         AuditEvent(
             actor=actor,
             action=AuditAction.BED_UNBLOCKED,
             occurred_at=at,
             bed_id=bed_id,
-            details={"block_id": str(block_id)},
+            details={"block_id": str(block_id), "cleaning_task_id": str(task_id)},
         )
     )
     return block_id

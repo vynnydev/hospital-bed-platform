@@ -2,14 +2,14 @@ import logging
 from collections.abc import Callable
 from threading import Barrier
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from conftest import run_migrations
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, insert, select, update
 from sqlalchemy.exc import DBAPIError
-from support import HOSPITAL, NOW, admit, ask_for_bed, together
+from support import BED, NOW, admit, ask_for_bed, block, together, unblock
 
 from bed_service.modules.audit.application.audit_log import DEMO_BED_MANAGER
 from bed_service.modules.audit.domain.audit_event import AuditEvent
@@ -21,26 +21,17 @@ from bed_service.modules.beds.domain.layout import BedState
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.block_store import SqlBlockStore
 from bed_service.modules.beds.infrastructure.tables import bed_blocks, beds
+from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
+from bed_service.modules.housekeeping.infrastructure.tables import cleaning_tasks
 
 pytestmark = pytest.mark.integration
 
-BED = HOSPITAL.floors[1].departments[0].rooms[0].beds[0].id
 MAINTENANCE = BedBlock(BlockReason.MAINTENANCE)
 CANNOT_BLOCK = {
     BedState.OCCUPIED: "bed_occupied",
     BedState.RESERVED: "bed_reserved",
     BedState.BLOCKED: "already_blocked",
 }
-
-
-def block(api: TestClient, bed_id: UUID = BED, **body: Any) -> tuple[int, Any]:
-    response = api.post(f"/beds/{bed_id}/block", json={"reason": "maintenance", **body})
-    return response.status_code, response.json()
-
-
-def unblock(api: TestClient, bed_id: UUID = BED) -> tuple[int, Any]:
-    response = api.post(f"/beds/{bed_id}/unblock", json={})
-    return response.status_code, response.json()
 
 
 def set_state(database: Engine, state: BedState) -> None:
@@ -83,6 +74,7 @@ def test_blocking_and_unblocking_send_the_bed_to_cleaning(
     assert admit(api, BED, ask_for_bed(database))[1]["detail"] == "bed_not_available"
     with database.connect() as connection:
         events = connection.execute(select(audit_events).order_by(audit_events.c.id)).all()
+        task_id = connection.scalar(select(cleaning_tasks.c.id))
     assert [(e.actor_role, e.bed_id, e.admission_id, e.details) for e in events] == [
         (
             "bed_manager",
@@ -94,7 +86,7 @@ def test_blocking_and_unblocking_send_the_bed_to_cleaning(
                 "note": "Troca da grade lateral",
             },
         ),
-        ("bed_manager", BED, None, {"block_id": body["id"]}),
+        ("bed_manager", BED, None, {"block_id": body["id"], "cleaning_task_id": str(task_id)}),
     ]
 
 
@@ -196,6 +188,7 @@ def test_many_blocks_at_the_same_time_make_one(
                     NOW,
                     store,
                     SqlBlockStore(connection),
+                    SqlCleaningStore(connection),
                     SqlAuditLog(connection),
                 )
         except BlockRefusedError as error:
@@ -230,6 +223,7 @@ def test_without_the_audit_event_nothing_changes(api: TestClient, database: Engi
                 NOW,
                 SqlBedStore(connection),
                 SqlBlockStore(connection),
+                SqlCleaningStore(connection),
                 BrokenAuditLog(),
             )
 
@@ -241,6 +235,7 @@ def test_without_the_audit_event_nothing_changes(api: TestClient, database: Engi
                 NOW,
                 SqlBedStore(connection),
                 SqlBlockStore(connection),
+                SqlCleaningStore(connection),
                 BrokenAuditLog(),
             )
 
