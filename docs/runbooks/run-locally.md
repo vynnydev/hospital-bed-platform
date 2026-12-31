@@ -225,7 +225,7 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | Ruff, mypy e pytest | Estilo, tipos e testes dos serviços |
 | graphql e graphql-yoga | Esquema e servidor do gateway |
 | React, Vite e Tailwind | Interface, build e estilos |
-| `@module-federation/vite` | Liga a casca aos aplicativos da web, publicados em separado. O modo é experimental, então a versão é exata |
+| `@module-federation/vite` | Liga a casca aos aplicativos da web, publicados em separado. O modo é experimental, então a versão é exata. Ele traz o `ws` 8.23.1, com falhas conhecidas: o `overrides` do `package.json` o troca pelo 8.23.4. Tirar a regra quando o plugin pedir uma versão corrigida |
 | sirv | A casca serve o `web-beds` já construído, na máquina e nos testes |
 | Fontes Marcellus e Figtree | Nome do produto e textos da tela. Vão junto no build, sem buscar nada de fora |
 | ESLint, Vitest, jsdom e Testing Library | Estilo da web e do gateway; testes da web |
