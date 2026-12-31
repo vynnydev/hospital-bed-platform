@@ -39,7 +39,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Os serviços já internam pacientes fictícios, e a tela para isso é o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre. Os serviços também já bloqueiam leitos, e a tela para isso é o próximo passo.
 
 ## Telas
 
@@ -185,7 +185,7 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Editor de GraphQL | <http://127.0.0.1:8000/api/graphql> |
 | Documentação da API de leitos | <http://127.0.0.1:8001/docs> |
 
-A web abre no mapa de leitos, montado a partir do cadastro. Os pacientes são fictícios e foram internados pelas mesmas regras do serviço:
+A web abre no mapa de leitos, montado a partir do cadastro. Para internar um paciente fictício, escolha um leito livre e depois **Internar paciente**. Quem já está nos leitos foi internado pelas mesmas regras do serviço:
 
 ![A web real de hoje: o mapa do 2º andar do hospital fictício, com leitos livres e ocupados](docs/images/bed-map-app.png)
 

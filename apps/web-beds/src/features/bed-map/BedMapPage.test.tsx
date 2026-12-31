@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
+import type { AdmissionSource } from "../admission/admission";
+
 import { type Bed, BED_STATES, type BedMapSource, type Floor, type Hospital } from "./bed-map";
 import { BedMapPage } from "./BedMapPage";
 import { STATES } from "./labels";
@@ -45,8 +47,15 @@ const source = (changes: Partial<BedMapSource> = {}): BedMapSource => ({
   ...changes,
 });
 
+const admission: AdmissionSource = {
+  listRequests: () => Promise.resolve([]),
+  check: () => Promise.resolve([]),
+  admit: () => Promise.resolve({ status: "not_sent" }),
+  findOccupant: () => Promise.resolve(null),
+};
+
 async function openMap(changes?: Partial<BedMapSource>) {
-  render(<BedMapPage source={source(changes)} />);
+  render(<BedMapPage source={source(changes)} admission={admission} />);
   await screen.findByRole("heading", { name: "UTI" });
 }
 
@@ -152,7 +161,7 @@ test("a floor without beds and a hospital without floors say so", async () => {
 });
 
 test("without hospitals, the screen says so", async () => {
-  render(<BedMapPage source={source({ listHospitals: () => Promise.resolve([]) })} />);
+  render(<BedMapPage source={source({ listHospitals: () => Promise.resolve([]) })} admission={admission} />);
 
   expect(screen.getByRole("status")).toHaveTextContent("Carregando o mapa");
   expect(await screen.findByText("Nenhum hospital cadastrado.")).toBeVisible();
@@ -162,7 +171,7 @@ test.each(["listHospitals", "findFloor"] as const)("when %s fails, trying again 
   const working = source();
   const ask = vi.fn<() => Promise<never>>().mockRejectedValueOnce(new Error("down"));
   ask.mockImplementation(working[call] as () => Promise<never>);
-  render(<BedMapPage source={{ ...working, [call]: ask }} />);
+  render(<BedMapPage source={{ ...working, [call]: ask }} admission={admission} />);
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Sistema indisponível");
   click(screen.getByRole("button", { name: "Tentar de novo" }));
@@ -177,7 +186,7 @@ test("a late answer from the previous floor does not replace the current one", a
     id === "f2"
       ? new Promise<Floor>((resolve) => (answerSecondFloor = resolve))
       : Promise.resolve(emptyFloor);
-  render(<BedMapPage source={source({ findFloor })} />);
+  render(<BedMapPage source={source({ findFloor })} admission={admission} />);
 
   click(await screen.findByRole("button", { name: "3º andar" }));
   await screen.findByText("Este andar ainda não tem leitos.");
@@ -185,4 +194,29 @@ test("a late answer from the previous floor does not replace the current one", a
   await Promise.resolve();
 
   expect(screen.queryByRole("heading", { name: "UTI" })).not.toBeInTheDocument();
+});
+
+test("only a free bed can receive a patient", async () => {
+  await openMap();
+
+  for (const [index, state] of BED_STATES.entries()) {
+    click(bedButton(`L${index}`));
+    const admit = screen.queryByRole("button", { name: "Internar paciente" });
+    expect(admit !== null, state).toBe(state === "available");
+  }
+});
+
+test("the card of an occupied bed says who is there, and a failure can be tried again", async () => {
+  const findOccupant = vi
+    .fn<AdmissionSource["findOccupant"]>()
+    .mockRejectedValueOnce(new Error("down"))
+    .mockResolvedValue({ patient: { id: "p1", name: "Íris Modelo" }, admittedAt: "2026-12-26T14:20:00Z" });
+  render(<BedMapPage source={source()} admission={{ ...admission, findOccupant }} />);
+  await screen.findByRole("heading", { name: "UTI" });
+
+  click(bedButton(`L${BED_STATES.indexOf("occupied")}`));
+  expect(await screen.findByText(/Não foi possível ler o paciente/)).toBeVisible();
+  click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+  expect(await screen.findByText("Íris Modelo")).toBeVisible();
 });

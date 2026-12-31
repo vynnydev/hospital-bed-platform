@@ -39,7 +39,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. The services already admit fictional patients, and the screen for it comes next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed. The services also block beds, and the screen for that comes next.
 
 ## Screens
 
@@ -185,7 +185,7 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-The web app opens on the bed map, drawn from the registry. The patients are fictional and were admitted by the same rules of the service:
+The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service:
 
 ![The real web app today: the map of the 2nd floor of the fictional hospital, with available and occupied beds](docs/images/bed-map-app.png)
 
