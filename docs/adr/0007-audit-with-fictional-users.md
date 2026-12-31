@@ -9,11 +9,11 @@ Toda mudança de leito precisa dizer quem fez, o quê e quando. O login só cheg
 
 ## Decisão
 
-Gravar a auditoria desde a primeira internação, com usuários fictícios fixos: um gestor de leitos e, para a limpeza e a liberação, um da limpeza e um da enfermagem.
+Gravar a auditoria desde a primeira internação, com usuários fictícios fixos: um gestor de leitos, um da limpeza e um da enfermagem, que registra a alta e a saída e libera o leito.
 
 - O evento é gravado **na mesma transação** da mudança. Se a auditoria falhar, a mudança não acontece.
 - Um evento não pode ser alterado nem apagado. Um gatilho no banco recusa.
-- O evento de internar guarda leito, internação, alertas e justificativa. O de bloquear guarda leito, motivo e detalhe, sem internação. Os da limpeza guardam a tarefa e o motivo da reprovação. Nenhum guarda o nome do paciente.
+- O evento de internar guarda leito, internação, alertas e justificativa. O de bloquear guarda leito, motivo e detalhe, sem internação. Os da limpeza guardam a tarefa e o motivo da reprovação. Os da alta guardam a internação e, conforme o caso, a data anterior e a nova, o motivo do cancelamento ou o motivo da saída com a tarefa criada. Nenhum guarda o nome do paciente.
 - Quem define o usuário é o serviço. A tela não envia esse dado.
 
 ## Comparação
@@ -28,7 +28,7 @@ Gravar a auditoria desde a primeira internação, com usuários fictícios fixos
 
 - **Não é segurança.** O usuário é sempre o mesmo, então o registro ainda não identifica uma pessoa. Por isso a API roda só na máquina local e na CI.
 - Quem administra o banco ainda pode desligar o gatilho. Ele protege contra erro do código, não contra o dono do banco.
-- A justificativa e o detalhe do bloqueio são texto livre: alguém pode escrever neles um dado pessoal. A tela precisa avisar.
+- A justificativa, o detalhe do bloqueio e os motivos da reprovação e do cancelamento da alta são texto livre: alguém pode escrever neles um dado pessoal. A tela precisa avisar.
 - Com o login, muda só a origem do usuário.
 
 ## Quando rever
