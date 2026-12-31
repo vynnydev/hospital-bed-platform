@@ -19,14 +19,14 @@ nvm use
 ```
 
 ```bash
-npm --prefix apps/web ci
+npm ci
 ```
 
 ```bash
 npm --prefix apps/gateway ci
 ```
 
-O `.env` fica só na sua máquina. O Git ignora esse arquivo.
+O primeiro `npm ci` instala todos os aplicativos da web de uma vez; o segundo, o gateway. O `.env` fica só na sua máquina. O Git ignora esse arquivo.
 
 ## Dia a dia
 
@@ -45,6 +45,17 @@ Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na
 | Serviço de leitos | <http://127.0.0.1:8001/docs> | O gateway |
 | Banco | `127.0.0.1:5433` | O serviço de leitos |
 
+### Mudar o mapa de leitos
+
+A web tem uma casca, em `apps/web`, e um aplicativo por assunto. O mapa fica em `apps/web-beds`. O motivo está na [ADR 0012](../adr/0012-microfrontends.md).
+
+- **Com o `dev.sh`:** depois de mudar o mapa, espere o build terminar e recarregue a página.
+- **Só o mapa, com a mudança na hora:** com o `dev.sh` ligado, rode em outro terminal e abra <http://localhost:5174/beds/>:
+
+```bash
+npm run dev -w apps/web-beds
+```
+
 ## Ver os protótipos
 
 As telas ainda não programadas são arquivos à parte:
@@ -57,7 +68,7 @@ Abra <http://localhost:5500/dashboard.html>.
 
 ## Conferir antes de um PR
 
-Um comando por vez, para não travar uma máquina com pouca memória. No gateway, os comandos são os da web: troque `apps/web` por `apps/gateway`.
+Um comando por vez, para não travar uma máquina com pouca memória. Os comandos da web valem para a casca, o `web-beds` e o `web-shared` juntos. No gateway, são os mesmos, com `--prefix apps/gateway`.
 
 | Parte | Comando |
 |---|---|
@@ -65,10 +76,10 @@ Um comando por vez, para não travar uma máquina com pouca memória. No gateway
 | Serviço, tipos | `uv run --directory apps/bed-service mypy` |
 | Serviço, testes sem banco | `uv run --directory apps/bed-service pytest -m "not integration"` |
 | Serviço, todos os testes, com o banco ligado | `uv run --directory apps/bed-service pytest` |
-| Web, tipos | `npm --prefix apps/web run typecheck` |
-| Web, estilo | `npm --prefix apps/web run lint` |
-| Web, testes | `npm --prefix apps/web test` |
-| Web, no navegador | `npm --prefix apps/web run test:e2e` |
+| Web, tipos | `npm run typecheck` |
+| Web, estilo | `npm run lint` |
+| Web, testes | `npm test` |
+| Web, no navegador | `npm run test:e2e` |
 | Links da documentação | `python3 scripts/check_docs.py` |
 
 O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
@@ -163,10 +174,10 @@ mutation {
 Na primeira vez, baixe o navegador dos testes, perto de 130 MB:
 
 ```bash
-npm --prefix apps/web exec -- playwright install --only-shell chromium
+npm exec -- playwright install --only-shell chromium
 ```
 
-- O teste faz o build da web e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
+- O teste faz o build da casca e do `web-beds` e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
 - O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado, em `apps/web/e2e/bed-service.ts`.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
 - Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
@@ -199,6 +210,7 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | `Field required` para `database_url`, ou `BED_SERVICE_URL must be an http(s) URL` | Falta o `.env`, ou ele está sem uma linha do `.env.example` |
 | `Unexpected error` na resposta do gateway | O motivo está no terminal, com o mesmo código do cabeçalho `x-request-id` |
 | `error getting credentials` ao baixar a imagem no WSL | O WSL não conseguiu falar com o Docker Desktop do Windows. Tente de novo ou reinicie o Docker Desktop |
+| A tela mostra "Esta parte do sistema não abriu" | O `web-beds` não foi construído, ou o build falhou. O motivo está no terminal do `dev.sh` |
 | Senha recusada depois de mudar o `.env` | O PostgreSQL guarda a senha da primeira vez. `down -v` recria o banco e **apaga os dados locais** |
 
 ## Por que cada dependência existe
@@ -213,6 +225,8 @@ Para criar só os dados fictícios: `uv run --directory apps/bed-service python 
 | Ruff, mypy e pytest | Estilo, tipos e testes dos serviços |
 | graphql e graphql-yoga | Esquema e servidor do gateway |
 | React, Vite e Tailwind | Interface, build e estilos |
+| `@module-federation/vite` | Liga a casca aos aplicativos da web, publicados em separado. O modo é experimental, então a versão é exata |
+| sirv | A casca serve o `web-beds` já construído, na máquina e nos testes |
 | Fontes Marcellus e Figtree | Nome do produto e textos da tela. Vão junto no build, sem buscar nada de fora |
 | ESLint, Vitest, jsdom e Testing Library | Estilo da web e do gateway; testes da web |
 | Playwright | Testa a web pronta em um navegador de verdade: estilo aplicado, teclado, celular e falhas, que o jsdom não mostra |

@@ -97,6 +97,9 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 | Rejeitada | `rejected` | Fim |
 | Cancelada | `cancelled` | Fim |
 
+- A enfermagem pede. O pedido guarda a especialidade de que o paciente precisa naquele momento, e o alerta da seção 7 compara com ela.
+- Enquanto o pedido está pendente, a enfermagem pode desistir dele, com motivo. Ele passa a cancelado.
+- O gestor de leitos aprova ou rejeita, inicia e conclui. Depois da aprovação, só ele cancela, com motivo.
 - Aprovar reserva o leito de destino.
 - Se a reserva vencer antes do início, o pedido volta para pendente, para escolher outro leito.
 - Em andamento, a reserva do destino não vence.

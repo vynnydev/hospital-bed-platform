@@ -138,6 +138,8 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="rooms.css">
+<link rel="stylesheet" href="admission.css">
+<link rel="stylesheet" href="compact-map.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -155,9 +157,9 @@
           <a class="page" href="queue.html">Filas</a>
           <div class="more" id="more">
             <a class="page" href="telemedicine.html">Telemedicina</a>
-            <button type="button" class="page">Limpeza</button>
-            <button type="button" class="page">Transferências</button>
-            <button type="button" class="page">Histórico</button>
+            <a class="page" href="cleaning.html">Limpeza</a>
+            <a class="page" href="transfers.html">Transferências</a>
+            <a class="page" href="history.html">Histórico</a>
             <a class="page" href="city.html#configurar">Cadastro</a>
           </div>
         </div>
@@ -183,8 +185,9 @@
     <div>
       <div class="bar">
         <p class="result" id="result" role="status"></p>
-        <div class="switch" id="switch" role="group" aria-label="Forma de ver o setor">
+        <div class="switch" id="switch" role="group" aria-label="Forma de ver os leitos">
           <button type="button" data-mode="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v8M15 12v8"/></svg>Planta</button>
+          <button type="button" data-mode="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 15h4v4H4zM10 15h4v4h-4zM16 15h4v4h-4z"/></svg>Compacto</button>
           <button type="button" data-mode="3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
         </div>
       </div>
@@ -194,22 +197,24 @@
   </div>
 </main>
 <script src="network.js"></script>
+<script src="bed-rules.js"></script>
+<script src="compact-map.js"></script>
 <script src="people.js"></script>
 <script src="iso.js"></script>
 <script src="rooms.js"></script>
 <script>
 const UNIT = currentUnit("hospital"), FLOORS = UNIT.floors;
-const NAMES = ["Marina Duarte", "Caio Bastos", "Helena Prado", "Otávio Reis", "Lívia Campos", "Bruno Sales", "Teresa Nunes", "Rafael Pinho"];
 
-/* mode: "plan" or "3d". room: the room open in 3D. item: the object chosen inside it. */
+/* mode: "plan", "compact" (the whole hospital) or "3d". room: the room open in 3D. item: the object chosen inside it. */
 const remembered = { get() { try { return localStorage.getItem("map-view"); } catch { return null; } }, set(mode) { try { localStorage.setItem("map-view", mode); } catch { /* not saved */ } } };
-const view = { floor: (FLOORS[1] ?? FLOORS[0]).id, area: null, state: null, bed: null, mode: remembered.get() === "3d" ? "3d" : "plan", room: null, item: null };
+const view = { floor: (FLOORS[1] ?? FLOORS[0]).id, area: null, state: null, bed: null, mode: ["3d", "compact"].includes(remembered.get()) ? remembered.get() : "plan", room: null, item: null };
 const $ = (id) => document.getElementById(id);
 const icon = (s) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
 
 const floor = () => FLOORS.find((f) => f.id === view.floor);
 const visibleAreas = () => floor().areas.filter((a) => !view.area || a.name === view.area);
-const visibleBeds = () => visibleAreas().flatMap(bedsOf);
+const visibleBeds = () => view.mode === "compact" ? bedsIn(UNIT) : visibleAreas().flatMap(bedsOf);
+const floorOfBed = (id) => FLOORS.find((f) => f.areas.flatMap(bedsOf).some((b) => b.id === id));
 const tagOf = (bed) => ({ H: "Alta hoje", D: "Alta dada" })[bed.code];
 
 function choices(id, items, current, pick) {
@@ -236,19 +241,24 @@ function renderStates() {
     render();
     $("states").querySelector(`[data-state="${b.dataset.state}"]`).focus();
   });
-  const n = beds.filter((b) => b.state === view.state).length;
-  const where = view.area ? `na área ${view.area}` : `no ${floor().name} andar`;
+  const same = beds.filter((b) => b.state === view.state), n = same.length, whole = view.mode === "compact";
+  const where = whole ? "no hospital" : view.area ? `na área ${view.area}` : `no ${floor().name} andar`;
   $("result").textContent = view.room ? "Escolha um objeto no desenho ou na lista."
     : !view.state && view.mode === "3d" ? "Escolha um leito, ou o número do quarto para entrar."
     : !view.state ? "Escolha um leito para ver os detalhes. As setas do teclado andam pelo mapa."
-    : n ? `${n} ${n === 1 ? STATES[view.state].label.toLowerCase() : STATES[view.state].plural} ${where}. Os outros leitos ficam apagados.`
-    : `Nenhum leito neste estado ${where}. Tente outro andar ou área.`;
+    : n ? `${n} ${n === 1 ? STATES[view.state].label.toLowerCase() : STATES[view.state].plural} ${where}. ${whole ? longestIn(same, UNIT) : "Os outros leitos ficam apagados."}`
+    : `Nenhum leito neste estado ${where}.${whole ? "" : " Tente outro andar ou área."}`;
 }
 
 function renderMap() {
   $("switch").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === view.mode));
   if (view.room) return renderRoom();
   if (view.mode === "3d") return renderWards();
+  if (view.mode === "compact") {
+    $("map").innerHTML = compactHtml(UNIT, view, tagOf, icon);
+    $("map").querySelectorAll("[data-storey]").forEach((b) => b.onclick = () => { view.floor = +b.dataset.storey; changeMode("plan"); $("switch").querySelector("[data-mode=plan]").focus(); });
+    return bindBeds();
+  }
   const bedHtml = (b) => `<button type="button" class="bed ${b.state} ${view.state && view.state !== b.state ? "dim" : ""}" data-bed="${b.id}" tabindex="-1"
       aria-pressed="${view.bed === b.id}" aria-label="Leito ${b.id}, ${STATES[b.state].label.toLowerCase()}${tagOf(b) ? `, ${tagOf(b).toLowerCase()}` : ""}" style="--c:var(--${b.state})">
       <span class="pillow">${b.letter}</span><span class="blanket">${icon(b.state)}<span>${STATES[b.state].short ?? STATES[b.state].label}</span>${tagOf(b) ? `<small>${tagOf(b)}</small>` : ""}</span></button>`;
@@ -262,7 +272,12 @@ function renderMap() {
 function bindBeds() {
   const buttons = [...document.querySelectorAll("#map [data-bed]")];
   (buttons.find((b) => b.dataset.bed === view.bed) ?? buttons[0]).tabIndex = 0;
-  buttons.forEach((b) => b.onclick = () => { view.bed = view.bed === b.dataset.bed ? null : b.dataset.bed; markBed(); renderDetail(); focusBed(b.dataset.bed); });
+  buttons.forEach((b) => b.onclick = () => { view.bed = view.bed === b.dataset.bed ? null : b.dataset.bed; view.floor = floorOfBed(b.dataset.bed).id; markBed(); renderDetail(); focusBed(b.dataset.bed); keepInSight(b); });
+}
+/* In the compact map the card opens at the bottom of the screen: the chosen bed goes above it. */
+function keepInSight(tile) {
+  const card = $("detail").getBoundingClientRect(), hidden = tile.getBoundingClientRect().bottom + 12 - card.top;
+  if (view.mode === "compact" && view.bed && hidden > 0) scrollBy({ top: hidden });
 }
 /* Choosing a bed changes only its marks; the drawing stays. */
 function markBed() {
@@ -296,6 +311,7 @@ const areaOf = (room) => floor().areas.find((a) => room in a.left || room in a.r
 function enterRoom(room) {
   Object.assign(view, { mode: "3d", room, item: null, state: null });
   remembered.set("3d");
+  showPlaces();
   renderStates(); renderMap(); renderDetail();
   $("back").focus({ preventScroll: true });
   $("switch").scrollIntoView({ block: "start" });
@@ -348,11 +364,18 @@ function renderRoomDetail() {
     b.onmouseleave = b.onblur = () => showItem(null);
   });
 }
-$("switch").querySelectorAll("button").forEach((b) => b.onclick = () => {
-  Object.assign(view, { mode: b.dataset.mode, room: null, item: null });
-  remembered.set(view.mode);
-  renderStates(); renderMap(); renderDetail();
-});
+/* The compact map has every floor and area, so it leaves these choices. */
+function showPlaces() {
+  const whole = view.mode === "compact";
+  $("floors").hidden = $("areas").hidden = whole;
+  document.querySelector(".layout").classList.toggle("whole", whole);
+}
+function changeMode(mode) {
+  Object.assign(view, { mode, room: null, item: null, area: mode === "compact" ? null : view.area });
+  remembered.set(mode);
+  render();
+}
+$("switch").querySelectorAll("button").forEach((b) => b.onclick = () => changeMode(b.dataset.mode));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && view.room && !e.target.closest("#menu")) leaveRoom(); });
 
 function renderDetail() {
@@ -363,19 +386,34 @@ function renderDetail() {
   const bed = visibleBeds().find((b) => b.id === view.bed);
   $("detail").classList.toggle("empty", !bed);
   if (!bed) { $("detail").innerHTML = "<h2>Nenhum leito escolhido</h2><p>Selecione um leito no mapa para ver a situação e o próximo passo.</p>"; return; }
-  const seed = parseInt(bed.room) + (bed.letter === "B" ? 3 : 0);
   const rows = [["Área", bed.area]];
-  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", NAMES[seed % NAMES.length]]);
-  if (bed.state === "occupied") rows.push(["Internação", `há ${seed % 6 + 1} ${seed % 6 ? "dias" : "dia"}`], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
+  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", escapeText(occupant(bed).name)]);
+  const arrival = arrivals[bed.id];
+  if (arrival) rows.push(["Internação", `Hoje, por ${escapeText(arrival.by)}`], ...(arrival.reason ? [["Justificativa do alerta", escapeText(arrival.reason)]] : []), ["Alta", "Sem previsão registrada"]);
+  else if (bed.state === "occupied") rows.push(["Neste leito", timeText(sinceOf(bed, UNIT), true)], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
   else if (bed.state === "blocked") rows.push(["Motivo", bed.code === "I" ? "Isolamento do quarto" : "Manutenção"]);
   else if (bed.state === "reserved") rows.push(["Reserva", "Vence em 1 h 20 min"]);
-  else rows.push(["Neste estado", `há ${seed % 5 * 10 + 10} min`]);
+  else rows.push(["Neste estado", timeText(sinceOf(bed, UNIT), true)]);
   const [who, what] = bed.state === "occupied" && bed.code !== "D" ? ["Enfermagem", "Registrar a alta, quando ela for dada"] : STATES[bed.state].next;
+  /* admission.js loads last; the first drawing comes before it. */
+  const admits = bed.state === "available" && typeof admission !== "undefined" && admission.canAdmit();
+  const asks = bed.state === "occupied" && typeof shell !== "undefined" && ["nursing", "vinicius", "renata"].includes(shell.user.id);
   $("detail").innerHTML = `<h2>Leito ${bed.id}</h2><p class="now" style="--c:var(--${bed.state})">${icon(bed.state)}${STATES[bed.state].label}</p>
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="next"><strong>Próximo passo</strong>${what}. Responsável: ${who.toLowerCase()}.</p>
+    ${admits ? '<button type="button" class="go" id="admit">Internar paciente</button>' : ""}${asks ? `<p><a href="transfers.html?unidade=${UNIT.id}#pedir-${bed.id}">Pedir transferência</a></p>` : ""}
     <p><a href="bed-details.html">${UNIT.id === "modelo" && bed.id === "211-B" ? "Abrir a ficha do leito" : "Ver a ficha de exemplo, do leito 211-B"}</a></p>
     <button type="button" class="look" id="look">Ver o quarto ${bed.room} em 3D</button>`;
   $("look").onclick = () => enterRoom(bed.room);
+  if (admits) $("admit").onclick = () => admission.open(bed.id);
+}
+/* After an admission: the numbers, the filter and the drawing change, and the bed stays chosen. */
+function showBed(id) {
+  const home = floorOfBed(id);
+  if (home.id !== view.floor || (view.area && !home.areas.some((a) => a.name === view.area && bedsOf(a).some((b) => b.id === id)))) Object.assign(view, { floor: home.id, area: null });
+  Object.assign(view, { bed: id, room: null, item: null });
+  render();
+  $("detail").querySelector("h2").insertAdjacentHTML("beforebegin", '<p class="saved"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Internação registrada</p>');
+  focusBed(id);
 }
 
 /* Arrow keys go to the nearest bed in that direction. */
@@ -399,6 +437,7 @@ function render() {
   choices("hospitals", UNITS.filter((u) => u.type === "hospital").map((u) => [u.id, u.name]), UNIT.id, (id) => { if (id !== UNIT.id) location.assign(`bed-map.html?unidade=${id}`); });
   choices("floors", FLOORS.map((f) => [f.id, f.name]), view.floor, (v) => { view.floor = v; view.area = null; view.bed = null; view.room = null; });
   choices("areas", [[null, "Todas"], ...floor().areas.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; view.bed = null; view.room = null; });
+  showPlaces();
   renderStates(); renderMap(); renderDetail();
 }
 /* A link from another page can open a bed or a floor: bed-map.html#214-A, bed-map.html#andar-2.
@@ -407,13 +446,13 @@ function openFromAddress() {
   const id = decodeURIComponent(location.hash.slice(1));
   const level = /^andar-(\d+)$/.exec(id);
   if (level && FLOORS.some((f) => f.id === +level[1])) {
-    Object.assign(view, { floor: +level[1], area: null, state: null, bed: null, room: null });
+    Object.assign(view, { floor: +level[1], area: null, state: null, bed: null, room: null, mode: view.mode === "compact" ? "plan" : view.mode }); // the link asks for one floor
     render();
     return;
   }
   const room = /^quarto-(\d+)$/.exec(id)?.[1], home = room && FLOORS.find((f) => f.areas.some((a) => room in a.left || room in a.right));
   if (home) { Object.assign(view, { floor: home.id, area: null, state: null, bed: null }); render(); enterRoom(room); return; }
-  const found = FLOORS.find((f) => f.areas.flatMap(bedsOf).some((b) => b.id === id));
+  const found = floorOfBed(id);
   if (found) Object.assign(view, { floor: found.id, area: null, state: null, bed: id, room: null });
   render();
   if (found) focusBed(id);
@@ -424,5 +463,6 @@ openFromAddress();
 <script src="orb.js"></script>
 <script src="shell.js"></script>
 <script src="guide.js"></script>
+<script src="admission.js"></script>
 </body>
 </html>

@@ -1,0 +1,64 @@
+/* No reset and no fonts: the page that opens the map brings them. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "web-shared/tokens.css";
+@source "./";
+@source "../../../packages/web-shared/src";
+
+/* These follow the state of the bed, set by data-state. */
+@theme inline {
+  --color-icon: color-mix(in srgb, var(--tone) var(--icon-tone), var(--content));
+  --color-blanket: color-mix(in srgb, var(--tone) var(--tint), var(--surface));
+  --color-filter: color-mix(in srgb, var(--tone, var(--surface)) var(--filter-tint), var(--surface));
+}
+
+@layer base {
+  :root {
+    --tint: 26%;
+    --filter-tint: 0%;
+    --icon-tone: 100%;
+    --available: #34d399;
+    --reserved: #c4b5fd;
+    --occupied: #7ea6d9;
+    --awaiting-cleaning: #fbbf24;
+    --cleaning: #22d3ee;
+    --awaiting-release: #bef264;
+    --blocked: #fb7185;
+  }
+
+  :root[data-theme="light"] {
+    --tint: 36%;
+    --filter-tint: 14%;
+    /* Darker, so the icon stays visible over its own colour. */
+    --icon-tone: 55%;
+    --available: #0c9a68;
+    --reserved: #7a55dc;
+    --occupied: #3f78bd;
+    --awaiting-cleaning: #d08300;
+    --cleaning: #0693b8;
+    --awaiting-release: #6fa30f;
+    --blocked: #df3a57;
+  }
+
+  [data-state="available"] {
+    --tone: var(--available);
+  }
+  [data-state="reserved"] {
+    --tone: var(--reserved);
+  }
+  [data-state="occupied"] {
+    --tone: var(--occupied);
+  }
+  [data-state="awaiting_cleaning"] {
+    --tone: var(--awaiting-cleaning);
+  }
+  [data-state="cleaning"] {
+    --tone: var(--cleaning);
+  }
+  [data-state="awaiting_release"] {
+    --tone: var(--awaiting-release);
+  }
+  [data-state="blocked"] {
+    --tone: var(--blocked);
+  }
+}
