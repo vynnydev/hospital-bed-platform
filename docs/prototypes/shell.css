@@ -71,3 +71,11 @@ dialog .pad { max-height: inherit; overflow: auto; padding: 26px 30px 30px; } di
 @media (prefers-reduced-motion: reduce) { .hole, .tip { transition: none; } }
 /* The open menu takes two lines and does not push the account away. */
 @media (min-width: 861px) { .menu.open .more { max-width: 580px; } .menu.open .pages { flex-wrap: wrap; max-width: 700px; } }
+/* The space between the blocks of a page. A phone gets more, because there everything is in one column. */
+:root { --stack: 14px; --line: 14px; }
+@media (max-width: 620px) { :root { --stack: 22px; --line: 18px; } }
+/* The first card of a page goes into the band, with every text, filter and button that would be loose above the cards.
+   The band keeps the title and the choice of what the page shows. */
+header:has(+ main > .first-card) { padding-bottom: 92px; } main:has(> .first-card) { padding-top: 0 !important; }
+.first-card { margin: -60px 0 20px; padding: 18px 22px 20px; border-radius: var(--card); background: var(--surface); }
+@media (max-width: 620px) { header:has(+ main > .first-card) { padding-bottom: 72px; } header:has(+ main > .first-card) .places { margin-top: 22px; } .first-card { margin: -44px 0 var(--stack); padding: 18px 16px 20px; } }

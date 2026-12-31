@@ -159,6 +159,9 @@ Estas regras variam de um hospital para outro. Os valores são escolhas nossas, 
 | Quem pede a transferência de leito | Enfermagem pede, gestor aprova | Não na fase 1 |
 | Ordem da fila de limpeza | Quem espera há mais tempo desde a saída do paciente vem antes. Leito desbloqueado conta desde o desbloqueio. Limpeza reprovada não volta para o fim da fila | Não na fase 1 |
 | Tempo da limpeza reprovada | A etapa recomeça a contar na reprovação. O tempo total continua desde a saída | Não |
+| Alta prevista | É opcional e só muda enquanto a alta não foi dada | Não na fase 1 |
+| Cancelar a alta dada | Exige um motivo escrito | Não |
+| Saída depois da alta dada | Pode ter outro motivo, como óbito ou evasão. Vale o que aconteceu | Não |
 | Quem aparece no histórico | A pessoa e o perfil dela. Nunca só o nome da equipe | Não |
 | Tempo esperado em cada etapa | Sem meta fixa. O sistema mede e mostra o tempo real | Sim, quando houver medidas |
 

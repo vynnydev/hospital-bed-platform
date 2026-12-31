@@ -117,13 +117,15 @@
   </div>
 </header>
 <main class="wrap">
+  <section class="first-card" aria-label="Filtros">
   <div class="filters">
     <label class="field"><span>Leito</span><select id="bed"></select></label>
     <label class="field"><span>O que mudou</span><select id="kind"></select></label>
     <label class="field"><span>Quem fez</span><select id="who"></select></label>
   </div>
-  <section id="now" aria-label="Situação do leito escolhido"></section>
   <p class="result" id="result" role="status" tabindex="-1"></p>
+  </section>
+  <section id="now" aria-label="Situação do leito escolhido"></section>
   <div id="list"></div>
   <p class="soft foot-note">O histórico não pode ser mudado nem apagado, e não guarda o nome do paciente.</p>
   <label class="trial">Só no protótipo. Testar: <select id="trial"></select></label>
@@ -133,6 +135,7 @@
 <script src="orb.js"></script>
 <script src="shell.js"></script>
 <script src="guide.js"></script>
+<script src="past.js"></script>
 <script src="history.js"></script>
 </body>
 </html>

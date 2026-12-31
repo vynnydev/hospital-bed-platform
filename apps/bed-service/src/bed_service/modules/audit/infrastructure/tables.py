@@ -18,6 +18,9 @@ audit_events = Table(
     Column("admission_id", ForeignKey("admissions.id")),
     Column("details", JSONB, nullable=False),
     CheckConstraint(
-        "action <> 'patient_admitted' OR admission_id IS NOT NULL", name="admission_known"
+        # Only what happens to an empty bed has no admission.
+        "admission_id IS NOT NULL OR action IN ('bed_blocked', 'bed_unblocked', "
+        "'cleaning_started', 'cleaning_finished', 'cleaning_rejected', 'bed_released')",
+        name="admission_known",
     ),
 )

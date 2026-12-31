@@ -1,7 +1,8 @@
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Table, Text
+from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, Table, Text
 from sqlalchemy import Uuid as UuidType
 
 from bed_service.modules.admissions.domain.admission import Gender
+from bed_service.modules.admissions.domain.discharge import DepartureReason
 from bed_service.modules.beds.domain.layout import Specialty
 from bed_service.shared.tables import enum_column, metadata, one_open
 
@@ -33,7 +34,12 @@ admissions = Table(
     Column("patient_id", ForeignKey("patients.id"), nullable=False),
     Column("bed_request_id", ForeignKey("bed_requests.id"), nullable=False, unique=True),
     Column("admitted_at", DateTime(timezone=True), nullable=False),
+    Column("expected_discharge_date", Date),
+    Column("discharge_ordered_at", DateTime(timezone=True)),
+    # When the patient left.
     Column("closed_at", DateTime(timezone=True)),
+    Column("departure_reason", enum_column(DepartureReason, "departure_reason")),
+    CheckConstraint("(closed_at IS NULL) = (departure_reason IS NULL)", name="closed_with_reason"),
 )
 
 bed_occupancies = Table(

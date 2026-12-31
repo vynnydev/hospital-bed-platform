@@ -23,6 +23,12 @@ def run_migrations(engine: Engine, revision: str) -> None:
         (command.downgrade if revision == "base" else command.upgrade)(config, revision)
 
 
+def schema_version(engine: Engine) -> str | None:
+    with engine.connect() as connection:
+        version: str | None = connection.scalar(text("SELECT version_num FROM alembic_version"))
+    return version
+
+
 @pytest.fixture
 def engine() -> Iterator[Engine]:
     """An empty, migrated schema for each test. The data of the developer is never touched."""
