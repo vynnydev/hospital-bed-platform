@@ -6,7 +6,7 @@
   /* Always a person and the profile, never only a team. Only the end of a deadline has no person. */
   const MANAGERS = ["Paulo Serra", "Marta Modelo"].map((n) => `${n}, gestão de leitos`), NURSES = ["Diego Martins", "Joana Ensaio"].map((n) => `${n}, enfermagem`), CLEANERS = ["Sônia Alves", "Ivo Modelo"].map((n) => `${n}, limpeza`), SYSTEM = "Sistema, sem ação de uma pessoa";
   const KINDS = { admission: "Internação e saída", transfer: "Transferência", reserve: "Reserva", cleaning: "Limpeza e liberação", block: "Bloqueio" };
-  const PERIODS = [[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]], TRIALS = { ok: "tudo certo", failed: "o servidor não respondeu", empty: "nenhuma mudança" }, PAGE = 20;
+  const PERIODS = [[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]], TRIALS = { ok: "tudo certo", loading: "carregando", failed: "o servidor não respondeu", empty: "nenhuma mudança" }, PAGE = 20;
 
   /* ---------- The invented past ---------- */
   const at = (day, time) => { const [d, m] = day.split("/").map(Number), [h, min] = time.split(":").map(Number); return new Date(2026, m - 1, d, h, min); };
@@ -63,16 +63,24 @@
   const change = (e) => e.from && e.from !== e.state ? `De ${STATES[e.from].label.toLowerCase()} para ${STATES[e.state].label.toLowerCase()}` : `Continua ${STATES[e.state].label.toLowerCase()}`;
   const step = (e) => `<li class="step" style="--c:var(--${e.state})"><time datetime="${date(e.time).split("/").reverse().join("-")}T${clock(e.time)}">${clock(e.time)}</time><span class="spot">${icon(e.state)}</span><div class="what"><div><p>${view.bed ? "" : `<button type="button" class="bed-link" data-bed="${e.bed}" aria-label="Ver só o leito ${e.bed}">Leito ${e.bed}</button>. `}${view.bed ? `<b>${e.text}</b>` : e.text}</p>
     ${e.reason ? `<p class="why-line">Motivo: ${escapeText(e.reason)}</p>` : ""}<p class="soft">${change(e)}</p></div><p class="soft">${e.by}</p></div></li>`;
+  /* One card for each day. When the page cuts a day, the card says how many of its changes are in sight. */
+  function dayCard(day, page, list) {
+    const seen = page.filter((e) => dayName(e.time) === day), n = list.filter((e) => dayName(e.time) === day).length;
+    return `<section class="day" aria-label="${day}"><div class="day-head"><h2>${day}</h2><p class="soft">${seen.length < n ? `${seen.length} de ` : ""}${n} ${n === 1 ? "mudança" : "mudanças"}</p></div><ul class="steps">${seen.map(step).join("")}</ul></section>`;
+  }
+  const LOADING = `<div class="day waiting" aria-hidden="true"><div class="day-head"><i></i></div>${"<div class='step'><i></i><i class='spot'></i><div><i></i><i></i></div></div>".repeat(5)}</div>`;
   function draw() {
     const list = found(), page = list.slice(0, view.shown), days = [...new Set(page.map((e) => dayName(e.time)))], bed = beds.find((b) => b.id === view.bed), last = bed && all.filter((e) => e.bed === bed.id).find((e) => e.from !== e.state);
     $("period").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.days) === view.days));
     for (const id of ["bed", "kind", "who"]) $(id).value = view[id];
     $("now").innerHTML = bed ? `<div><h2>Leito ${bed.id}</h2><p style="--c:var(--${bed.state})">${icon(bed.state)}${STATES[bed.state].label} desde ${dayName(last.time).toLowerCase()} às ${clock(last.time)}</p><p class="soft">${bed.area}, ${bed.floor} andar</p></div><div class="row3"><a class="go second" href="bed-map.html?unidade=${UNIT.id}#${bed.id}">Ver no mapa</a><button type="button" class="go second" data-bed="">Todos os leitos</button></div>` : "";
+    $("list").setAttribute("aria-busy", view.trial === "loading");
+    if (view.trial === "loading") { $("result").textContent = "Carregando o histórico."; $("list").innerHTML = LOADING; return; }
     if (view.trial === "failed") { $("result").textContent = ""; $("list").innerHTML = `<div class="none"><b>Não foi possível carregar o histórico</b>O servidor não respondeu. Nada foi perdido.<br><button type="button" class="go" data-retry>Tentar de novo</button></div>`; return; }
     $("result").textContent = list.length ? `${list.length} ${list.length === 1 ? "mudança" : "mudanças"}, da mais nova para a mais antiga.` : "";
     const filtered = view.bed || view.kind || view.who;
     $("list").innerHTML = !list.length ? `<div class="none"><b>Nenhuma mudança ${view.days === 1 ? "hoje" : `em ${view.days} dias`}</b>${filtered ? "Tente um período maior ou menos filtros." : "Quando um leito mudar, aparece aqui."}${filtered || view.days < 30 ? `<br>${view.days < 30 ? '<button type="button" class="go" data-wider>Ver 30 dias</button>' : '<button type="button" class="go" data-clear>Limpar filtros</button>'}` : ""}</div>`
-      : `${days.map((d) => `<h3 class="day-title">${d}</h3><ul class="steps">${page.filter((e) => dayName(e.time) === d).map(step).join("")}</ul>`).join("")}${list.length > page.length ? `<button type="button" class="go second older" data-older>Ver mais ${Math.min(PAGE, list.length - page.length)}, de ${list.length - page.length}</button>` : ""}`;
+      : `${days.map((d) => dayCard(d, page, list)).join("")}${list.length > page.length ? `<button type="button" class="go second older" data-older>Ver mais ${Math.min(PAGE, list.length - page.length)}, de ${list.length - page.length}</button>` : ""}`;
   }
   const set = (change) => { Object.assign(view, { shown: PAGE, ...change }); draw(); };
   /* The address keeps the bed, so the link can be shared: history.html#211-B */

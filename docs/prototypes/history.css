@@ -1,26 +1,30 @@
 /* The history of the beds: who, when and why. The base comes from cleaning.css. */
-.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 20px; } .filters .field { margin: 0; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; } .filters .field { margin: 0; }
 #now:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 20px; padding: 18px 22px; border-radius: var(--card); background: var(--surface); }
 #now h2 { margin: 0; font-size: 1.625rem; font-weight: var(--light); } #now p { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; } #now .icon { width: 18px; height: 18px; fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
 #now .row3 { gap: 8px; }
-.result { margin: 0 0 6px; color: var(--muted); } .result:focus { outline: none; }
-.day-title { margin: 22px 0 8px; font-size: 1.0625rem; }
-#list { max-width: 940px; }
+.result { margin: 14px 0 0; color: var(--muted); } .result:focus { outline: none; } .result:empty { margin: 0; }
+/* One card for each day, and one line for each change. */
+#list { display: grid; gap: var(--stack); }
+.day { padding: 18px 22px 6px; border-radius: var(--card); background: var(--surface); }
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-bottom: 12px; } .day-head h2 { margin: 0; font-size: 1.125rem; font-weight: var(--medium); } .day-head p { margin: 0; font-size: .9286rem; }
 .steps { list-style: none; margin: 0; padding: 0; }
-.step { position: relative; display: grid; grid-template-columns: 46px 34px minmax(0, 1fr); gap: 0 14px; padding-bottom: 20px; }
+.step { display: grid; grid-template-columns: 46px 34px minmax(0, 1fr); gap: 0 14px; padding: var(--line) 0; border-top: 1px solid color-mix(in srgb, var(--edge) 45%, transparent); }
 .step time { padding-top: 6px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.step .spot { z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); }
+.step .spot { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); }
 .step .icon { width: 17px; height: 17px; fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
-.step:not(:last-child)::before { content: ""; position: absolute; left: 76.5px; top: 34px; bottom: 0; width: 1px; background: var(--wall); }
 .step .what { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 0 24px; padding-top: 5px; } .step p { margin: 0; }
 .step .what b { font-weight: var(--medium); } .step .soft, .step .why-line { font-size: .9286rem; } .step .why-line { margin-top: 2px; }
 .step .bed-link { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: var(--medium); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; } .step .bed-link:hover { text-decoration-color: currentColor; }
 .foot-note { margin: 24px 0 0; font-size: .9286rem; }
-.none .go { margin-top: 14px; }
-.older { display: block; margin: 4px auto 0; min-height: 46px; }
+.none { padding: 40px 22px; } .none .go { margin-top: 14px; }
+/* While the server answers: the shape of a card, without any text. */
+.waiting i { display: block; height: 12px; border-radius: 6px; background: var(--raised); } .waiting .day-head i { width: 120px; height: 16px; } .waiting .step { align-items: center; } .waiting .step .spot { height: 34px; border-radius: 50%; background: var(--raised); } .waiting .step div { display: grid; gap: 8px; } .waiting .step div i { width: min(340px, 80%); } .waiting .step div i + i { width: min(200px, 50%); }
+.older { justify-self: center; margin-top: 4px; min-height: 46px; }
 @media (max-width: 860px) { .step .what { grid-template-columns: 1fr; } }
 @media (max-width: 620px) {
   .filters { grid-template-columns: 1fr 1fr; } .filters .field:first-child { grid-column: 1 / -1; }
-  .step { grid-template-columns: 42px 34px minmax(0, 1fr); gap: 0 10px; } .step:not(:last-child)::before { left: 68.5px; }
+  .filters { row-gap: 18px; } .result:not(:empty) { margin-top: 18px; } #now:not(:empty) { margin-bottom: var(--stack); padding: 18px 16px; } .day { padding: 18px 16px 4px; } .step .what { row-gap: 3px; }
+  .step { grid-template-columns: 42px 34px minmax(0, 1fr); gap: 0 10px; }
   #now .go { flex: 1 1 120px; } #now .row3 { width: 100%; } .older { width: 100%; }
 }
