@@ -48,8 +48,8 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Mapa de leitos | Planta e 3D, por andar e área | Planta pronta, com dados do banco. 3D em protótipo |
 | Mapa compacto | Todos os leitos do hospital juntos, com o tempo de cada um no estado | Protótipo |
 | Voltar no tempo | O mapa compacto como estava em outra hora dos últimos 30 dias, só para ver | Protótipo |
-| Internar paciente | Abre no leito livre: pedidos em ordem de espera, alertas e justificativa | Protótipo, fase 1 |
-| Ficha do leito | Estado, ações e histórico | Protótipo, fase 1 |
+| Internar paciente | Abre no leito livre: pedidos em ordem de espera, alertas e justificativa | Pronta, com dados do banco |
+| Ficha do leito | Estado, ações e histórico | Estado, paciente e internação prontos. O resto em protótipo, fase 1 |
 | Painel | Tempo da alta ao leito livre | Protótipo, fase 2 |
 | Limpeza | Fila por espera, para usar no celular | Protótipo, fase 1 |
 | Transferências | Pedido, aprovação e troca | Protótipo, fase 1 |

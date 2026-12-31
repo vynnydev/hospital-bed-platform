@@ -9,11 +9,11 @@ Toda mudança de leito precisa dizer quem fez, o quê e quando. O login só cheg
 
 ## Decisão
 
-Gravar a auditoria desde a primeira internação, com um usuário fictício fixo e o perfil de gestor de leitos.
+Gravar a auditoria desde a primeira internação, com usuários fictícios fixos: um gestor de leitos e, para a limpeza e a liberação, um da limpeza e um da enfermagem.
 
 - O evento é gravado **na mesma transação** da mudança. Se a auditoria falhar, a mudança não acontece.
 - Um evento não pode ser alterado nem apagado. Um gatilho no banco recusa.
-- O evento de internar guarda leito, internação, alertas e justificativa. O de bloquear guarda leito, motivo e detalhe, sem internação. Nenhum guarda o nome do paciente.
+- O evento de internar guarda leito, internação, alertas e justificativa. O de bloquear guarda leito, motivo e detalhe, sem internação. Os da limpeza guardam a tarefa e o motivo da reprovação. Nenhum guarda o nome do paciente.
 - Quem define o usuário é o serviço. A tela não envia esse dado.
 
 ## Comparação

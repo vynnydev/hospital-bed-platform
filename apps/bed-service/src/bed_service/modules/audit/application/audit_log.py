@@ -4,6 +4,8 @@ from bed_service.modules.audit.domain.audit_event import Actor, AuditEvent, Role
 
 # Fictional and always the same. It is not security: the login comes in phase 2.
 DEMO_BED_MANAGER = Actor("demo-bed-manager", Role.BED_MANAGER)
+DEMO_NURSE = Actor("demo-nurse", Role.NURSING)
+DEMO_CLEANER = Actor("demo-cleaner", Role.CLEANING)
 
 
 class AuditLog(Protocol):
