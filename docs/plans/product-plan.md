@@ -101,7 +101,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 | **Estudo de IA clínica** | Protocolo, próximo exame e opções de tratamento | Condições da seção 7. Começa depois da fase 1 e precisa de um médico |
 | **Estudo de enfermagem** | Biblioteca de cuidados, busca com fonte e proposta só ao enfermeiro | Condições de [nursing-care.md](nursing-care.md). Precisa de um enfermeiro |
 
-As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/patient-admission`, a próxima é `feat/patient-admission-screen`.
+As dez branches da fase 1 estão em [phase-1-beds.md](phase-1-beds.md). Depois de `feat/patient-admission-screen`, a próxima é a tela do bloqueio, que os serviços já fazem.
 
 ## 6. Evidências por entrega
 

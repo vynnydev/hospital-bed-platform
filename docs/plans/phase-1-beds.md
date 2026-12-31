@@ -109,7 +109,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 - Toda internação parte de um pedido de leito. Por enquanto, os pedidos vêm do gerador de dados; registrar um pedido (BED-23) é uma entrega própria, depois da internação.
 - O hospital escolher impedir, em vez de alertar, fica para depois. Hoje o alerta sempre permite seguir com justificativa.
 - A branch 6 cria a tarefa de limpeza. Por isso, na branch 5, o desbloqueio leva o leito a "aguardando limpeza" e a tarefa passa a ser criada na 6.
-- Os testes no navegador começam em `test/web-playwright`, antes da branch 10. Cada tela nova traz os seus; a branch 10 fica com o ciclo completo.
+- Os testes no navegador começam em `test/web-playwright`, antes da branch 10. Cada tela nova traz os seus; a branch 10 fica com o ciclo completo. O caminho até o banco já é testado no job `smoke`, com uma internação.
 - A auditoria começa na branch 4 e toda branch seguinte grava os seus eventos.
 
 ### Regras das branches

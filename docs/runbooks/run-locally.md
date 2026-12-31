@@ -124,7 +124,12 @@ Se o serviço de leitos falhar, a resposta traz o código `SERVICE_UNAVAILABLE`.
 
 ### Internar um paciente
 
-Pegue um leito livre em `floor` e um pedido em `bedRequests`:
+Pela tela: escolha um leito livre no mapa e depois **Internar paciente**.
+
+- A tela envia a internação uma vez só. Se a resposta não chegar, ela não deixa enviar de novo antes de conferir quem está no leito.
+- Uma queda da rede ou um erro do gateway conta como "não sabemos": a internação pode ter sido gravada.
+
+Pelo editor do gateway, pegue um leito livre em `floor` e um pedido em `bedRequests`:
 
 ```graphql
 mutation {
@@ -198,9 +203,17 @@ npm exec -- playwright install --only-shell chromium
 ```
 
 - O teste faz o build da casca e do `web-beds` e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
-- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado, em `apps/web/e2e/bed-service.ts`.
+- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `apps/web/e2e/bed-service.ts`, que também sabe perder uma resposta.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
 - Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
+
+### Com o banco de verdade, só na CI
+
+O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `apps/web/e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado.
+
+- **Grava no banco**, e ainda não há alta para desfazer. Por isso, só roda no GitHub Actions e em um banco que começa vazio. O `npm run test:e2e` não o inclui.
+- Fora da CI, `scripts/smoke.sh` só aplica as migrações e faz as duas consultas de sempre.
+- Se falhar, o fim dos logs do serviço e do gateway aparece no próprio job.
 
 ## Cadastro de leitos
 

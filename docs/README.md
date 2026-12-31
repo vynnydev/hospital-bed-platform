@@ -8,10 +8,5 @@
 | `domain/` | Casos de uso (`use-cases.md`), glossário e regras do leito |
 | `runbooks/` | Como rodar, testar e resolver problemas |
 | `prototypes/` | Telas para aprovar antes de programar, com dados simulados. Abrem direto no navegador |
-| `images/` | Imagens usadas no README: protótipos e a tela real (`bed-map-app.png`) |
-| `diagrams/architecture/` | Diagramas de arquitetura |
-| `diagrams/bpmn/` | Fluxos: ciclo do leito, problemas, transferência, alta com pendências, vaga entre hospitais, fila do SUS, estudo de IA clínica, guia de cuidado e conta da internação |
-
-Cada diagrama tem dois arquivos com o mesmo nome: `.drawio` (editável) e `.png` (exportado). A divisão da web está em `diagrams/architecture/microfrontends`.
-
-Em `diagrams/architecture/`: serviços de hoje (`current-services`) e planejados (`services`), alvo na AWS (`aws-target`), entrega de eventos (`event-delivery`), laboratório de dados (`data-lab`), financeiro (`finance-flow`), custo e suporte do software (`platform-operations`) e teste da IA de enfermagem (`nursing-ai-test`).
+| `images/` | Imagens usadas no README: protótipos e as telas reais (`bed-map-app.png` e `admission-app.png`) |
+| `diagrams/` | Desenhos de arquitetura e de fluxo. **Lista completa em [diagrams/README.md](diagrams/README.md)** |
