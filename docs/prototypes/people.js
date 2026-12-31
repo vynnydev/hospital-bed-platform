@@ -1,6 +1,6 @@
 /* The people who use the prototype, their drawn faces and the pages each one opens. Shared by the sign-in and by every page. */
 const people = (() => {
-  const PAGES = { "bed-map": "Mapa de leitos", dashboard: "Painel", city: "Cidade", clinic: "Clínica", hospitals: "Hospitais", queue: "Filas do SUS", telemedicine: "Telemedicina", "bed-details": "Ficha do leito", cleaning: "Limpeza", transfers: "Transferências", history: "Histórico", platform: "Central da plataforma" };
+  const PAGES = { "bed-map": "Mapa de leitos", dashboard: "Painel", city: "Cidade", clinic: "Clínica", hospitals: "Hospitais", queue: "Filas do SUS", telemedicine: "Telemedicina", "bed-details": "Ficha do leito", cleaning: "Limpeza", transfers: "Transferências", history: "Histórico", movements: "Movimentos do dia", platform: "Central da plataforma" };
   /* The platform page is for who builds the software. No hospital profile opens it. */
   const ALL = Object.keys(PAGES).filter((p) => p !== "platform");
 
@@ -17,7 +17,7 @@ const people = (() => {
     { id: "renata", name: "Renata Vidal", title: "Administradora", role: "manager", pages: ALL, back: "#bcd7f5", faces: [{ skin: "#e0b08c", hair: "#3b2a25", style: "long", wear: "#2f5d95" }] },
     { id: "paulo", name: "Paulo Serra", title: "Gestor de leitos", role: "desk", pages: ALL, back: "#c9e8df", faces: [{ skin: "#8d5a3c", hair: "#1f1917", style: "short", wear: "#167a6b" }] },
     { id: "sofia", name: "Sofia Lins", title: "Médica", role: "doctor", pages: ["bed-map", "bed-details", "clinic", "city", "queue", "telemedicine"], back: "#ddd5f7", faces: [{ skin: "#f0c8a8", hair: "#8a4b2a", style: "curly", wear: "#f4f7fb" }] },
-    { id: "nursing", name: "Equipe de enfermagem", title: "Grupo, 3 pessoas", role: "desk", group: true, pages: ["bed-map", "bed-details", "transfers", "dashboard", "city", "queue"], back: "#bfe9ee", faces: [{ skin: "#f0c8a8", hair: "#2b2320", style: "short", wear: "#19a393" }, { skin: "#a56b47", hair: "#1f1917", style: "curly", wear: "#19a393" }, { skin: "#e0b08c", hair: "#c58a3d", style: "long", wear: "#19a393" }] },
+    { id: "nursing", name: "Equipe de enfermagem", title: "Grupo, 3 pessoas", role: "desk", group: true, pages: ["bed-map", "bed-details", "transfers", "movements", "dashboard", "city", "queue"], back: "#bfe9ee", faces: [{ skin: "#f0c8a8", hair: "#2b2320", style: "short", wear: "#19a393" }, { skin: "#a56b47", hair: "#1f1917", style: "curly", wear: "#19a393" }, { skin: "#e0b08c", hair: "#c58a3d", style: "long", wear: "#19a393" }] },
     { id: "cleaning", name: "Equipe de limpeza", title: "Grupo, 2 pessoas", role: "", group: true, pages: ["bed-map", "bed-details", "cleaning"], back: "#fbe3b3", faces: [{ skin: "#a56b47", hair: "#1c6fb0", style: "cap", wear: "#1c6fb0" }, { skin: "#e8bc98", hair: "#1c6fb0", style: "cap", wear: "#1c6fb0" }] },
     { id: "julia", name: "Júlia Andrade", title: "Farmacêutica", role: "pharmacist", pages: ["clinic", "city"], back: "#f9d3dc", faces: [{ skin: "#c98f68", hair: "#241a17", style: "long", wear: "#f4f7fb" }] },
     { id: "bruno", name: "Bruno Sales", title: "Usuário comum, paciente", role: "patient", pages: ["queue", "telemedicine", "clinic", "city"], back: "#d8e0ea", faces: [{ skin: "#e8bc98", hair: "#4a3a33", style: "bald", wear: "#7c5cc4" }] },
