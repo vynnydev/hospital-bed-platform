@@ -3,17 +3,33 @@
 **English** | [Português](README.pt-BR.md)
 
 ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)
+![Module Federation](https://img.shields.io/badge/Module_Federation-microfrontends-5B21B6)
 ![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-0F172A?logo=tailwindcss&logoColor=white)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-2B5F2B?logo=nodedotjs&logoColor=white)
 ![GraphQL Yoga 6](https://img.shields.io/badge/GraphQL-Yoga_6-B0107F?logo=graphql&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-Swagger_%7C_ReDoc-3F6212?logo=openapiinitiative&logoColor=white)
 ![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-00796B?logo=fastapi&logoColor=white)
 ![SQLAlchemy 2](https://img.shields.io/badge/SQLAlchemy-2-9A1B1E?logo=sqlalchemy&logoColor=white)
+![Alembic](https://img.shields.io/badge/Alembic-migrations-6B4F1D)
+![Pydantic 2](https://img.shields.io/badge/Pydantic-2-B0154F?logo=pydantic&logoColor=white)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-E2E-1E7A34)
+![Vitest 5](https://img.shields.io/badge/Vitest-5-4D6B12?logo=vitest&logoColor=white)
+![Testing Library](https://img.shields.io/badge/Testing_Library-React-B32D2A?logo=testinglibrary&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-Python-0A6E9E?logo=pytest&logoColor=white)
+![Ruff](https://img.shields.io/badge/Ruff-lint-5B3A8E?logo=ruff&logoColor=white)
+![mypy](https://img.shields.io/badge/mypy-strict-1F5082)
+![ESLint 10](https://img.shields.io/badge/ESLint-10-4B32C3?logo=eslint&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&logoColor=white)
+![uv](https://img.shields.io/badge/uv-Python_packages-7A1FA2?logo=uv&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-IaC-6D3FC0?logo=terraform&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
+![CodeQL](https://img.shields.io/badge/CodeQL-security-24292F?logo=github&logoColor=white)
+![SonarQube Cloud](https://img.shields.io/badge/SonarQube_Cloud-code_quality-0F5E9C?logo=sonarqubecloud&logoColor=white)
+![Dependabot](https://img.shields.io/badge/Dependabot-updates-0B5CAD?logo=dependabot&logoColor=white)
 
 [![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
 [![Latest version](https://img.shields.io/github/v/release/vynnydev/hospital-bed-platform?label=version)](https://github.com/vynnydev/hospital-bed-platform/releases)
@@ -169,6 +185,7 @@ What runs today:
 
 ![Architecture today: web talks GraphQL to the gateway, which talks REST to the bed service, which uses PostgreSQL](docs/diagrams/architecture/current-services.png)
 
+- **The pattern is an [API gateway](https://microservices.io/patterns/apigateway), in the [Backend for Frontend (BFF)](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) form.** The web app talks to one edge API, made for it, and that API talks to the microservices.
 - **The web app knows only the gateway.** The gateway joins and translates data. It has no database and no business rules.
 - **Beds, admissions, transfers and cleaning stay in one service**, because they change in the same transaction. That is what keeps two patients out of the same bed.
 - **A new service appears only with a real feature and its own data.**
@@ -197,8 +214,8 @@ The script creates `.env` from the example, installs what is missing and starts 
 | Part | Address |
 |---|---|
 | Web app | <http://localhost:5173> |
-| GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
-| Bed service API docs | <http://127.0.0.1:8001/docs> |
+| API gateway (GraphQL), the only entry for the web app | <http://127.0.0.1:8000/api/graphql> |
+| Bed service API | [Swagger](http://127.0.0.1:8001/docs) or [ReDoc](http://127.0.0.1:8001/redoc) |
 
 The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service:
 
