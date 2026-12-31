@@ -140,6 +140,7 @@
 <link rel="stylesheet" href="rooms.css">
 <link rel="stylesheet" href="admission.css">
 <link rel="stylesheet" href="compact-map.css">
+<link rel="stylesheet" href="map-past.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -181,11 +182,14 @@
   </div>
 </header>
 <main class="wrap">
+  <div class="past-notice" id="past-notice" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.6 4M12 8v4l3 2"/></svg><p><b>Você está vendo o passado.</b> <span id="past-when"></span> <span>Este não é o mapa de agora.</span></p><button type="button" id="past-leave">Voltar para agora</button></div>
+  <section class="past-time" id="past-time" aria-label="Escolher o momento" hidden></section>
   <div class="states" id="states" role="group" aria-label="Filtrar por estado"></div>
   <div class="layout">
     <div>
       <div class="bar">
         <p class="result" id="result" role="status"></p>
+        <button type="button" class="past-enter" id="past-enter" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.6 4M12 8v4l3 2"/></svg>Voltar no tempo</button>
         <div class="switch" id="switch" role="group" aria-label="Forma de ver os leitos">
           <button type="button" data-mode="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v8M15 12v8"/></svg>Planta</button>
           <button type="button" data-mode="compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 15h4v4H4zM10 15h4v4h-4zM16 15h4v4h-4z"/></svg>Compacto</button>
@@ -196,25 +200,28 @@
     </div>
     <aside id="detail" aria-live="polite" aria-label="Leito escolhido"></aside>
   </div>
+  <label class="trial past-lab" id="past-lab" hidden></label>
 </main>
 <script src="network.js"></script>
 <script src="bed-rules.js"></script>
 <script src="compact-map.js"></script>
+<script src="past.js"></script>
 <script src="people.js"></script>
 <script src="iso.js"></script>
 <script src="rooms.js"></script>
 <script>
 const UNIT = currentUnit("hospital"), FLOORS = UNIT.floors;
 
+/* past: the beds in another moment (map-past.js), or null for now. */
 /* mode: "plan", "compact" (the whole hospital) or "3d". room: the room open in 3D. item: the object chosen inside it. */
 const remembered = { get() { try { return localStorage.getItem("map-view"); } catch { return null; } }, set(mode) { try { localStorage.setItem("map-view", mode); } catch { /* not saved */ } } };
-const view = { floor: (FLOORS[1] ?? FLOORS[0]).id, area: null, state: null, bed: null, mode: ["3d", "compact"].includes(remembered.get()) ? remembered.get() : "plan", room: null, item: null };
+const view = { floor: (FLOORS[1] ?? FLOORS[0]).id, area: null, state: null, bed: null, mode: ["3d", "compact"].includes(remembered.get()) ? remembered.get() : "plan", room: null, item: null, past: null };
 const $ = (id) => document.getElementById(id);
 const icon = (s) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
 
 const floor = () => FLOORS.find((f) => f.id === view.floor);
 const visibleAreas = () => floor().areas.filter((a) => !view.area || a.name === view.area);
-const visibleBeds = () => view.mode === "compact" ? bedsIn(UNIT) : visibleAreas().flatMap(bedsOf);
+const visibleBeds = () => view.past ? view.past.beds : view.mode === "compact" ? bedsIn(UNIT) : visibleAreas().flatMap(bedsOf);
 const floorOfBed = (id) => FLOORS.find((f) => f.areas.flatMap(bedsOf).some((b) => b.id === id));
 const tagOf = (bed) => ({ H: "Alta hoje", D: "Alta dada" })[bed.code];
 
@@ -244,7 +251,7 @@ function renderStates() {
   });
   const same = beds.filter((b) => b.state === view.state), n = same.length, whole = view.mode === "compact";
   const where = whole ? "no hospital" : view.area ? `na área ${view.area}` : `no ${floor().name} andar`;
-  $("result").textContent = view.room ? "Escolha um objeto no desenho ou na lista."
+  $("result").textContent = view.past ? timeTravel.result(same) : view.room ? "Escolha um objeto no desenho ou na lista."
     : !view.state && view.mode === "3d" ? "Escolha um leito, ou o número do quarto para entrar."
     : !view.state ? "Escolha um leito para ver os detalhes. As setas do teclado andam pelo mapa."
     : n ? `${n} ${n === 1 ? STATES[view.state].label.toLowerCase() : STATES[view.state].plural} ${where}. ${whole ? longestIn(same, UNIT) : "Os outros leitos ficam apagados."}`
@@ -255,6 +262,7 @@ function renderMap() {
   $("switch").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === view.mode));
   if (view.room) return renderRoom();
   if (view.mode === "3d") return renderWards();
+  if (view.past?.missing) return timeTravel.drawMissing();
   if (view.mode === "compact") {
     $("map").innerHTML = compactHtml(UNIT, view, tagOf, icon);
     $("map").querySelectorAll("[data-storey]").forEach((b) => b.onclick = () => { view.floor = +b.dataset.storey; changeMode("plan"); $("switch").querySelector("[data-mode=plan]").focus(); });
@@ -368,6 +376,7 @@ function renderRoomDetail() {
 /* The compact map has every floor and area, so it leaves these choices. */
 function showPlaces() {
   const whole = view.mode === "compact";
+  if (typeof timeTravel !== "undefined") timeTravel.draw();
   $("floors").hidden = $("areas").hidden = whole;
   document.querySelector(".layout").classList.toggle("whole", whole);
 }
@@ -385,6 +394,7 @@ function renderDetail() {
   $("detail").setAttribute("aria-live", view.room ? "off" : "polite"); // a whole list would be read aloud
   if (view.room) { $("detail").classList.remove("empty"); return renderRoomDetail(); }
   const bed = visibleBeds().find((b) => b.id === view.bed);
+  if (view.past && bed) { $("detail").classList.remove("empty"); $("detail").innerHTML = timeTravel.card(bed); return; }
   $("detail").classList.toggle("empty", !bed);
   if (!bed) { $("detail").innerHTML = "<h2>Nenhum leito escolhido</h2><p>Selecione um leito no mapa para ver a situação e o próximo passo.</p>"; return; }
   const rows = [["Área", bed.area]];
@@ -435,7 +445,7 @@ $("map").addEventListener("keydown", (e) => {
 
 function render() {
   $("unit").textContent = `${UNIT.name}, ${RUN[UNIT.run].toLowerCase()}, unidade fictícia`;
-  choices("hospitals", UNITS.filter((u) => u.type === "hospital").map((u) => [u.id, u.name]), UNIT.id, (id) => { if (id !== UNIT.id) location.assign(`bed-map.html?unidade=${id}`); });
+  choices("hospitals", UNITS.filter((u) => u.type === "hospital").map((u) => [u.id, u.name]), UNIT.id, (id) => { if (id !== UNIT.id) location.assign(`bed-map.html?unidade=${id}${view.past ? location.hash : ""}`); });
   choices("floors", FLOORS.map((f) => [f.id, f.name]), view.floor, (v) => { view.floor = v; view.area = null; view.bed = null; view.room = null; });
   choices("areas", [[null, "Todas"], ...floor().areas.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; view.bed = null; view.room = null; });
   showPlaces();
@@ -465,5 +475,6 @@ openFromAddress();
 <script src="shell.js"></script>
 <script src="guide.js"></script>
 <script src="admission.js"></script>
+<script src="map-past.js"></script>
 </body>
 </html>
