@@ -30,3 +30,40 @@ export function post(gateway: ReturnType<typeof createGateway>, query: string, {
     body: JSON.stringify({ query, variables }),
   });
 }
+
+interface Answer {
+  data?: Record<string, unknown> | null;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}
+
+interface Call {
+  method: string | undefined;
+  path: string | undefined;
+  body: string;
+}
+
+/** Keeps every call before it is answered. */
+export async function startRecording(t: TestContext, answer: RequestListener, timeoutMs = 5000) {
+  const calls: Call[] = [];
+  const url = await startService(t, (request, response) => {
+    let body = "";
+    request.on("data", (chunk: Buffer) => (body += chunk.toString()));
+    request.on("end", () => {
+      calls.push({ method: request.method, path: request.url, body });
+      answer(request, response);
+    });
+  });
+  return { calls, gateway: gatewayFor(url, { timeoutMs }) };
+}
+
+/** Answers every call the same way. */
+export const json =
+  (status: number, body: unknown): RequestListener =>
+  (_request, response) =>
+    response
+      .writeHead(status, { "content-type": "application/json" })
+      .end(JSON.stringify(body));
+
+export async function ask(gateway: ReturnType<typeof gatewayFor>, query: string, variables = {}) {
+  return (await (await post(gateway, query, { variables })).json()) as Answer;
+}

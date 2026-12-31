@@ -1,6 +1,6 @@
 import { createSchema } from "graphql-yoga";
 
-import type { ServiceClient } from "./service-client.ts";
+import type { PostAnswer, ServiceClient } from "./service-client.ts";
 
 export interface GatewayContext {
   requestId: string;
@@ -13,10 +13,25 @@ interface AdmitPatientInput {
   justification?: string | null;
 }
 
+interface BlockBedInput {
+  bedId: string;
+  reason: string;
+  note?: string | null;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
 const areIds = (...ids: string[]) => ids.every((id) => UUID.test(id));
+
+/** What the mutations that change a block answer, from the answer of the service. */
+function blockResult(done: "BedBlocked" | "BedUnblocked", { status, body }: PostAnswer) {
+  if (status === "done") return { __typename: done, blockId: (body as { id: string }).id };
+  const reason = status === "not_found" ? "not_found" : (body as { detail: string }).detail;
+  return { __typename: "BedChangeRefused", reason };
+}
+
+const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
 
 export const schema = createSchema<GatewayContext>({
   typeDefs: /* GraphQL */ `
@@ -33,6 +48,8 @@ export const schema = createSchema<GatewayContext>({
       admissionCheck(bedId: ID!, bedRequestId: ID!): AdmissionCheck
       "Who is in the bed now. Null when nobody is."
       bedOccupant(bedId: ID!): BedOccupant
+      "Why the bed is out of use now. Null when it is not blocked."
+      bedBlock(bedId: ID!): BedBlock
     }
 
     type Mutation {
@@ -41,6 +58,63 @@ export const schema = createSchema<GatewayContext>({
       The error RESULT_UNKNOWN means it may have worked: read the bed before trying again.
       """
       admitPatient(input: AdmitPatientInput!): AdmitPatientResult!
+      """
+      Takes an empty bed out of use. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedBlock before trying again.
+      """
+      blockBed(input: BlockBedInput!): BlockBedResult!
+      """
+      Sends a blocked bed to cleaning, never straight to available. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedBlock before trying again.
+      """
+      unblockBed(bedId: ID!): UnblockBedResult!
+    }
+
+    input BlockBedInput {
+      bedId: ID!
+      reason: BlockReason!
+      "Required when the reason is other. Goes to the audit. At most 500 characters."
+      note: String
+    }
+
+    enum BlockReason {
+      maintenance
+      isolation
+      staff_shortage
+      other
+    }
+
+    union BlockBedResult = BedBlocked | BedChangeRefused
+
+    union UnblockBedResult = BedUnblocked | BedChangeRefused
+
+    type BedBlocked {
+      blockId: ID!
+    }
+
+    type BedUnblocked {
+      blockId: ID!
+    }
+
+    type BedChangeRefused {
+      reason: BedChangeRefusal!
+    }
+
+    enum BedChangeRefusal {
+      bed_occupied
+      bed_reserved
+      already_blocked
+      not_blocked
+      note_required
+      not_found
+    }
+
+    type BedBlock {
+      id: ID!
+      reason: BlockReason!
+      note: String
+      "ISO 8601."
+      startedAt: String!
     }
 
     input AdmitPatientInput {
@@ -232,6 +306,10 @@ export const schema = createSchema<GatewayContext>({
         if (!areIds(bedId)) return null;
         return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/occupant`, requestId);
       },
+      bedBlock(_parent, { bedId }: { bedId: string }, { requestId, services }) {
+        if (!areIds(bedId)) return null;
+        return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/block`, requestId);
+      },
     },
     Mutation: {
       async admitPatient(
@@ -253,6 +331,20 @@ export const schema = createSchema<GatewayContext>({
         const { detail, warnings } = body as { detail: string; warnings: string[] };
         return { __typename: "AdmissionRefused", reason: detail, warnings };
       },
+      async blockBed(_parent, { input }: { input: BlockBedInput }, { requestId, services }) {
+        if (!areIds(input.bedId)) return BED_NOT_FOUND;
+        const answer = await services.bedService.post(
+          `/beds/${encodeURIComponent(input.bedId)}/block`,
+          { reason: input.reason, note: input.note ?? "" },
+          requestId,
+        );
+        return blockResult("BedBlocked", answer);
+      },
+      async unblockBed(_parent, { bedId }: { bedId: string }, { requestId, services }) {
+        if (!areIds(bedId)) return BED_NOT_FOUND;
+        const path = `/beds/${encodeURIComponent(bedId)}/unblock`;
+        return blockResult("BedUnblocked", await services.bedService.post(path, {}, requestId));
+      },
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
@@ -260,6 +352,9 @@ export const schema = createSchema<GatewayContext>({
     },
     BedOccupant: {
       admittedAt: (occupant: { admitted_at: string }) => occupant.admitted_at,
+    },
+    BedBlock: {
+      startedAt: (block: { started_at: string }) => block.started_at,
     },
     Patient: {
       birthDate: (patient: { birth_date: string }) => patient.birth_date,
