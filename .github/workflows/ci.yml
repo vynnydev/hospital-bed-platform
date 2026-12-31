@@ -105,7 +105,7 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
 
-  # The apps talking to each other: gateway, bed service and database.
+  # The apps talking to each other: web, gateway, bed service and database. Nothing is simulated.
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -122,9 +122,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/gateway/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            apps/gateway/package-lock.json
       - run: uv sync --locked --no-dev --no-install-project --no-build --directory apps/bed-service
       - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
+      - run: npm ci --ignore-scripts
+      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: scripts/smoke.sh
 
   # The images as they would run in the cloud, on ARM, the processor planned for Fargate.

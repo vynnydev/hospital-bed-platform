@@ -9,6 +9,9 @@
 @theme inline {
   --color-icon: color-mix(in srgb, var(--tone) var(--icon-tone), var(--content));
   --color-blanket: color-mix(in srgb, var(--tone) var(--tint), var(--surface));
+  /* A warning, with the colour of what waits for someone. */
+  --color-alert: color-mix(in srgb, var(--awaiting-cleaning) var(--icon-tone), var(--content));
+  --color-notice: color-mix(in srgb, var(--awaiting-cleaning) 14%, var(--surface));
   --color-filter: color-mix(in srgb, var(--tone, var(--surface)) var(--filter-tint), var(--surface));
 }
 

@@ -1,4 +1,7 @@
-/** Fictional answers of the bed service, in the format of its REST API. */
+/** A bed service of pretend: a real HTTP server, with the format of its REST API and fictional data. */
+
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 
 const id = (number: number) => `00000000-0000-7000-8000-${String(number).padStart(12, "0")}`;
 
@@ -25,7 +28,7 @@ const department = (name: string, ...rooms: ReturnType<typeof room>[]) => ({
   rooms,
 });
 
-const floors = [
+const createFloors = () => [
   {
     id: id(1),
     name: "1º andar",
@@ -54,21 +57,165 @@ const floors = [
   },
 ];
 
-const answers = new Map<string, unknown>([
-  [
-    "/hospitals",
-    [
-      {
-        id: id(3),
-        name: "Hospital Modelo",
-        floors: floors.map((floor) => ({ ...floor, departments: [] })),
-      },
-    ],
-  ],
-  ...floors.map((floor) => [`/floors/${floor.id}`, floor] as const),
-]);
+type Warning = "room_gender" | "department_specialty";
 
-export function answerOf(path: string): unknown {
-  if (!answers.has(path)) throw new Error(`The simulated bed service has no answer for ${path}`);
-  return answers.get(path);
+const request = (
+  number: number,
+  name: string,
+  gender: string,
+  needed_specialty: string | null,
+  requested_at: string,
+  warnings: Warning[],
+) => ({
+  // The service does not send the warnings here. They are what its check answers for this patient.
+  warnings,
+  body: {
+    id: id(number),
+    hospital_id: id(3),
+    patient: { id: id(number + 50), name, birth_date: "1958-03-12", gender },
+    needed_specialty,
+    requested_at,
+  },
+});
+
+const createRequests = () => [
+  request(10, "Íris Modelo", "female", "internal_medicine", "2026-12-26T11:10:00Z", []),
+  request(11, "Davi Exemplo", "male", "surgery", "2026-12-26T11:55:00Z", ["room_gender", "department_specialty"]),
+];
+
+/** What happens to the next admission. Each one happens once, so the next try works. */
+export type Trouble =
+  | "saved, but the answer is lost"
+  | "not saved, and the answer is lost"
+  | "saved late, just before the next try"
+  | "someone else takes the bed"
+  | "the patient was admitted elsewhere"
+  | "the room changed";
+
+export async function startBedService() {
+  const floors = createFloors();
+  const requests = createRequests();
+  const occupants = new Map<string, unknown>();
+  const beds = floors.flatMap((floor) =>
+    floor.departments.flatMap(({ rooms }) => rooms.flatMap((room) => room.beds)),
+  );
+  /** An admission that is saved only when the next one arrives. */
+  let late: (() => void) | null = null;
+
+  const service = {
+    isDown: false,
+    trouble: null as Trouble | null,
+    /** Every admission that arrived, with its justification. */
+    admissions: [] as { bedId: string; bed_request_id: string; justification: string }[],
+    url: "",
+    stop,
+    start,
+  };
+
+  function admit(bedId: string, patient: unknown, requestId?: string) {
+    const bed = beds.find((one) => one.id === bedId);
+    if (bed) bed.state = "occupied";
+    occupants.set(bedId, { admission_id: id(900), admitted_at: "2026-12-26T14:20:00Z", patient });
+    const index = requests.findIndex(({ body }) => body.id === requestId);
+    if (index >= 0) requests.splice(index, 1);
+  }
+
+  /** Null closes the connection without an answer. */
+  function receiveAdmission(
+    bedId: string,
+    sent: { bed_request_id: string; justification: string },
+  ): [number, unknown] | null {
+    service.admissions.push({ bedId, ...sent });
+    late?.();
+    late = null;
+    const { trouble } = service;
+    service.trouble = null;
+    const refuse = (detail: string, warnings: Warning[] = []): [number, unknown] => [409, { detail, warnings }];
+
+    if (trouble === "someone else takes the bed") admit(bedId, { ...PATIENT, id: id(70), name: "Beto Modelo" });
+    if (beds.find((bed) => bed.id === bedId)?.state !== "available") return refuse("bed_not_available");
+    const found = requests.find(({ body }) => body.id === sent.bed_request_id);
+    if (!found) return [404, { detail: "not_found" }];
+    const { patient } = found.body;
+
+    if (trouble === "the patient was admitted elsewhere") {
+      requests.splice(requests.indexOf(found), 1);
+      return refuse("patient_already_admitted");
+    }
+    if (trouble === "the room changed") found.warnings = ["room_gender"];
+    if (found.warnings.length > 0 && !sent.justification) {
+      return refuse("justification_required", found.warnings);
+    }
+    if (trouble === "not saved, and the answer is lost") return null;
+    if (trouble === "saved late, just before the next try") {
+      late = () => admit(bedId, patient, found.body.id);
+      return null;
+    }
+    admit(bedId, patient, found.body.id);
+    return trouble === "saved, but the answer is lost" ? null : [201, { id: id(900) }];
+  }
+
+  function read(path: string, query: URLSearchParams): unknown {
+    if (path === "/hospitals") {
+      return [{ id: id(3), name: "Hospital Modelo", floors: floors.map((floor) => ({ ...floor, departments: [] })) }];
+    }
+    if (path === `/hospitals/${id(3)}/bed-requests`) return requests.map(({ body }) => body);
+    const [, kind, one, what] = path.split("/");
+    if (kind === "floors") return floors.find((floor) => floor.id === one);
+    if (kind === "beds" && what === "occupant") return occupants.get(one ?? "");
+    if (kind === "beds" && what === "admission-check") {
+      const found = requests.find(({ body }) => body.id === query.get("bed_request_id"));
+      const bed = beds.find((bed) => bed.id === one);
+      if (!found || !bed) return undefined;
+      return bed.state === "available"
+        ? { refusal: null, warnings: found.warnings }
+        : { refusal: "bed_not_available", warnings: [] };
+    }
+    throw new Error(`The simulated bed service has no answer for ${path}`);
+  }
+
+  async function answer(message: IncomingMessage, response: ServerResponse) {
+    const { pathname, searchParams } = new URL(message.url ?? "", "http://bed-service");
+    const send = (status: number, body: unknown) =>
+      response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+    if (service.isDown) return send(503, {});
+
+    if (message.method === "POST") {
+      let text = "";
+      for await (const part of message) text += String(part);
+      const result = receiveAdmission(
+        pathname.split("/")[2] ?? "",
+        JSON.parse(text) as { bed_request_id: string; justification: string },
+      );
+      return result ? send(...result) : message.socket.destroy();
+    }
+    const found = read(pathname, searchParams);
+    send(found === undefined ? 404 : 200, found ?? { detail: "not_found" });
+  }
+
+  const server = createServer((message, response) => {
+    // A path without an answer is a mistake of the test: the service fails, and the screen shows it.
+    answer(message, response).catch(() => response.writeHead(500).end());
+  });
+
+  async function start() {
+    const port = service.url ? Number(new URL(service.url).port) : 0;
+    await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+    service.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+
+  /** From here on, a connection is refused. */
+  async function stop() {
+    if (!server.listening) return;
+    const closed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await closed;
+  }
+
+  await start();
+  return service;
 }
+
+export type BedService = Awaited<ReturnType<typeof startBedService>>;
+
+const PATIENT = { birth_date: "1971-09-04", gender: "male" };
