@@ -1,0 +1,79 @@
+"""Each function runs inside one transaction: everything is saved, or nothing is."""
+
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from bed_service.modules.audit.application.audit_log import AuditLog
+from bed_service.modules.audit.domain.audit_event import Actor, AuditAction, AuditEvent
+from bed_service.modules.beds.application.bed_store import BedStore
+from bed_service.modules.beds.domain.bed_block import (
+    BedBlock,
+    ensure_can_block,
+    ensure_can_unblock,
+)
+from bed_service.modules.beds.domain.layout import BedState
+
+
+class BedNotFoundError(Exception):
+    """The bed does not exist."""
+
+
+class BlockStore(Protocol):
+    def open_block(self, bed_id: UUID, block: BedBlock, at: datetime) -> UUID: ...
+
+    def close_block(self, bed_id: UUID, at: datetime) -> UUID:
+        """Ends the open block of the bed."""
+
+
+def block_bed(
+    bed_id: UUID,
+    block: BedBlock,
+    actor: Actor,
+    at: datetime,
+    beds: BedStore,
+    blocks: BlockStore,
+    audit: AuditLog,
+) -> UUID:
+    ensure_can_block(_lock(bed_id, beds))
+    block.ensure_explained()
+
+    block_id = blocks.open_block(bed_id, block, at)
+    beds.change_state(bed_id, BedState.BLOCKED)
+    audit.record(
+        AuditEvent(
+            actor=actor,
+            action=AuditAction.BED_BLOCKED,
+            occurred_at=at,
+            bed_id=bed_id,
+            details={"block_id": str(block_id), "reason": block.reason, "note": block.note},
+        )
+    )
+    return block_id
+
+
+def unblock_bed(
+    bed_id: UUID, actor: Actor, at: datetime, beds: BedStore, blocks: BlockStore, audit: AuditLog
+) -> UUID:
+    ensure_can_unblock(_lock(bed_id, beds))
+
+    block_id = blocks.close_block(bed_id, at)
+    # Never straight to available: nobody knows what happened to the bed meanwhile.
+    beds.change_state(bed_id, BedState.AWAITING_CLEANING)
+    audit.record(
+        AuditEvent(
+            actor=actor,
+            action=AuditAction.BED_UNBLOCKED,
+            occurred_at=at,
+            bed_id=bed_id,
+            details={"block_id": str(block_id)},
+        )
+    )
+    return block_id
+
+
+def _lock(bed_id: UUID, beds: BedStore) -> BedState:
+    bed = beds.lock(bed_id)
+    if bed is None:
+        raise BedNotFoundError
+    return bed.state
