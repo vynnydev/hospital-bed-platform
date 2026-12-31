@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type TestContext, test } from "node:test";
+import { test } from "node:test";
 
-import { gatewayFor, post, startService } from "./support.ts";
+import { ask, gatewayFor, json, startRecording } from "./support.ts";
 
 const BED_ID = "0197f3a0-0000-7000-8000-00000000000a";
 const REQUEST_ID = "0197f3a0-0000-7000-8000-00000000000b";
@@ -21,44 +21,8 @@ const INPUT = { bedId: BED_ID, bedRequestId: REQUEST_ID };
 const patient = { id: "p1", name: "Ana Exemplo", birth_date: "1980-05-17", gender: "female" };
 const patientAnswer = { id: "p1", name: "Ana Exemplo", birthDate: "1980-05-17", gender: "female" };
 
-interface Answer {
-  data?: Record<string, unknown> | null;
-  errors?: { message: string; extensions?: { code?: string } }[];
-}
-
-interface Call {
-  method: string | undefined;
-  path: string | undefined;
-  body: string;
-}
-
-/** Keeps every call before it is answered. */
-async function start(t: TestContext, answer: RequestListener, timeoutMs = 5000) {
-  const calls: Call[] = [];
-  const url = await startService(t, (request, response) => {
-    let body = "";
-    request.on("data", (chunk: Buffer) => (body += chunk.toString()));
-    request.on("end", () => {
-      calls.push({ method: request.method, path: request.url, body });
-      answer(request, response);
-    });
-  });
-  return { calls, gateway: gatewayFor(url, { timeoutMs }) };
-}
-
-const json =
-  (status: number, body: unknown): RequestListener =>
-  (_request, response) =>
-    response
-      .writeHead(status, { "content-type": "application/json" })
-      .end(JSON.stringify(body));
-
-async function ask(gateway: ReturnType<typeof gatewayFor>, query: string, variables = {}) {
-  return (await (await post(gateway, query, { variables })).json()) as Answer;
-}
-
 test("admitting sends one POST and returns the admission", async (t) => {
-  const { calls, gateway } = await start(t, json(201, { id: "a1" }));
+  const { calls, gateway } = await startRecording(t, json(201, { id: "a1" }));
 
   const answer = await ask(gateway, ADMIT, { input: { ...INPUT, justification: "Única vaga" } });
 
@@ -84,7 +48,7 @@ for (const { reason, warnings } of [
   { reason: "justification_required", warnings: ["room_gender", "department_specialty"] },
 ]) {
   test(`the conflict ${reason} is an expected result, not an error`, async (t) => {
-    const { gateway } = await start(t, json(409, { detail: reason, warnings }));
+    const { gateway } = await startRecording(t, json(409, { detail: reason, warnings }));
 
     assert.deepEqual(await ask(gateway, ADMIT, { input: INPUT }), {
       data: { admitPatient: { __typename: "AdmissionRefused", reason, warnings } },
@@ -93,7 +57,7 @@ for (const { reason, warnings } of [
 }
 
 test("a bed or request that does not exist is an expected result", async (t) => {
-  const { gateway } = await start(t, json(404, { detail: "not_found" }));
+  const { gateway } = await startRecording(t, json(404, { detail: "not_found" }));
 
   assert.deepEqual(await ask(gateway, ADMIT, { input: INPUT }), {
     data: { admitPatient: { __typename: "AdmissionRefused", reason: "not_found", warnings: [] } },
@@ -110,7 +74,7 @@ const uncertain: { name: string; handler: RequestListener; timeoutMs?: number }[
 for (const { name, handler, timeoutMs } of uncertain) {
   test(`when the service ${name}, the result is unknown and nothing is repeated`, async (t) => {
     t.mock.method(console, "warn", () => {});
-    const { calls, gateway } = await start(t, handler, timeoutMs);
+    const { calls, gateway } = await startRecording(t, handler, timeoutMs);
 
     const answer = await ask(gateway, ADMIT, { input: INPUT });
 
@@ -135,7 +99,7 @@ test("a service that is down received nothing, so the failure is certain", async
 
 test("input refused by the service is reported as invalid", async (t) => {
   t.mock.method(console, "warn", () => {});
-  const { gateway } = await start(t, json(422, {}));
+  const { gateway } = await startRecording(t, json(422, {}));
 
   const answer = await ask(gateway, ADMIT, { input: INPUT });
 
@@ -144,7 +108,7 @@ test("input refused by the service is reported as invalid", async (t) => {
 
 test("the log of a failure has no name and no justification", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
-  const { gateway } = await start(t, json(500, patient));
+  const { gateway } = await startRecording(t, json(500, patient));
 
   await ask(gateway, ADMIT, { input: { ...INPUT, justification: "Ana Exemplo pediu" } });
 
@@ -163,7 +127,7 @@ test("the queue, the check and the occupant are translated", async (t) => {
     },
     [`/beds/${BED_ID}/occupant`]: { patient, admitted_at: "2026-12-29T13:00:00Z" },
   };
-  const { gateway } = await start(t, (request, response) =>
+  const { gateway } = await startRecording(t, (request, response) =>
     json(200, answers[request.url ?? ""])(request, response),
   );
 
@@ -195,7 +159,7 @@ test("the queue, the check and the occupant are translated", async (t) => {
 });
 
 test("only ids reach the address of the service", async (t) => {
-  const { calls, gateway } = await start(t, json(200, []));
+  const { calls, gateway } = await startRecording(t, json(200, []));
   const bad = `${BED_ID}/../../hospitals`;
 
   const answer = await ask(
@@ -232,7 +196,7 @@ const fromOtherSites: { name: string; init: RequestInit; query?: string }[] = [
 
 for (const { name, init, query = "" } of fromOtherSites) {
   test(`${name} from another site cannot admit a patient`, async (t) => {
-    const { calls, gateway } = await start(t, json(201, { id: "a1" }));
+    const { calls, gateway } = await startRecording(t, json(201, { id: "a1" }));
 
     const response = await gateway.fetch(`http://gateway/api/graphql${query}`, init);
 

@@ -1,8 +1,18 @@
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Integer, Table, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Table,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy import Uuid as UuidType
 
+from bed_service.modules.beds.domain.bed_block import BlockReason
 from bed_service.modules.beds.domain.layout import BedKind, BedState, CorridorSide, Specialty
-from bed_service.shared.tables import enum_column, metadata
+from bed_service.shared.tables import enum_column, metadata, one_open
 
 POSITIVE_POSITION = "position > 0"
 
@@ -63,4 +73,19 @@ beds = Table(
     UniqueConstraint("room_id", "name"),
     UniqueConstraint("room_id", "position"),
     CheckConstraint(POSITIVE_POSITION, name="position_positive"),
+)
+
+bed_blocks = Table(
+    "bed_blocks",
+    metadata,
+    Column("id", UuidType, primary_key=True),
+    Column("bed_id", ForeignKey("beds.id"), nullable=False),
+    Column("reason", enum_column(BlockReason, "reason"), nullable=False),
+    Column("note", Text),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("ended_at", DateTime(timezone=True)),
+)
+
+ONE_OPEN_BLOCK_PER_BED = one_open(
+    "uq_bed_blocks_open_bed", bed_blocks.c.bed_id, bed_blocks.c.ended_at
 )

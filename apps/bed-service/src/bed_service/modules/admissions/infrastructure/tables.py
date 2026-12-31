@@ -1,9 +1,9 @@
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Index, Table, Text
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Table, Text
 from sqlalchemy import Uuid as UuidType
 
 from bed_service.modules.admissions.domain.admission import Gender
 from bed_service.modules.beds.domain.layout import Specialty
-from bed_service.shared.tables import enum_column, metadata
+from bed_service.shared.tables import enum_column, metadata, one_open
 
 # Only fictional people. No document number and no health data.
 patients = Table(
@@ -46,22 +46,16 @@ bed_occupancies = Table(
     Column("ended_at", DateTime(timezone=True)),
 )
 
-
-def _one_open(name: str, column: Column[object], end: Column[object]) -> Index:
-    """The final guarantee: the database refuses a second open row, whatever the code does."""
-    return Index(name, column, unique=True, postgresql_where=end.is_(None))
-
-
-ONE_OPEN_REQUEST_PER_PATIENT = _one_open(
+ONE_OPEN_REQUEST_PER_PATIENT = one_open(
     "uq_bed_requests_open_patient", bed_requests.c.patient_id, bed_requests.c.closed_at
 )
-ONE_OPEN_ADMISSION_PER_PATIENT = _one_open(
+ONE_OPEN_ADMISSION_PER_PATIENT = one_open(
     "uq_admissions_open_patient", admissions.c.patient_id, admissions.c.closed_at
 )
-ONE_OPEN_OCCUPANCY_PER_BED = _one_open(
+ONE_OPEN_OCCUPANCY_PER_BED = one_open(
     "uq_bed_occupancies_open_bed", bed_occupancies.c.bed_id, bed_occupancies.c.ended_at
 )
-ONE_OPEN_OCCUPANCY_PER_ADMISSION = _one_open(
+ONE_OPEN_OCCUPANCY_PER_ADMISSION = one_open(
     "uq_bed_occupancies_open_admission",
     bed_occupancies.c.admission_id,
     bed_occupancies.c.ended_at,

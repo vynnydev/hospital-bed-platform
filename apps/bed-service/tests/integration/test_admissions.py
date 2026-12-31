@@ -1,20 +1,17 @@
 import logging
-from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import UTC, date, datetime
 from threading import Barrier
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, NullPool, create_engine, func, insert, literal, select, text, update
+from sqlalchemy import Engine, func, insert, literal, select, text, update
 from sqlalchemy.exc import DBAPIError
+from support import HOSPITAL, NAME, NOW, admit, ask_for_bed, together
 
-from bed_service.main import create_app
 from bed_service.modules.admissions.application.admit_patient import AdmitPatient, admit_patient
-from bed_service.modules.admissions.domain.admission import BedRequest, Gender, Patient
+from bed_service.modules.admissions.domain.admission import Gender
 from bed_service.modules.admissions.infrastructure.admission_store import SqlAdmissionStore
 from bed_service.modules.admissions.infrastructure.tables import (
     admissions,
@@ -25,7 +22,6 @@ from bed_service.modules.audit.application.audit_log import DEMO_BED_MANAGER
 from bed_service.modules.audit.domain.audit_event import AuditEvent
 from bed_service.modules.audit.infrastructure.audit_log import SqlAuditLog
 from bed_service.modules.audit.infrastructure.tables import audit_events
-from bed_service.modules.beds.application.example_hospital import build_example_hospital
 from bed_service.modules.beds.domain.layout import BedState, Hospital, Specialty
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.registry import add_hospital
@@ -34,56 +30,9 @@ from bed_service.shared.database import get_engine
 
 pytestmark = pytest.mark.integration
 
-HOSPITAL = build_example_hospital()
 ICU, WARD = HOSPITAL.floors[1].departments
 ICU_BEDS = [bed.id for room in ICU.rooms for bed in room.beds]
 SHARED_ROOM = [bed.id for bed in WARD.rooms[0].beds]
-NAME = "Paciente Fictício de Teste"
-NOW = datetime(2026, 12, 29, 12, tzinfo=UTC)
-
-
-@pytest.fixture
-def database(engine: Engine) -> Iterator[Engine]:
-    """The example hospital, empty. Each transaction opens its own connection."""
-    with engine.begin() as connection:
-        add_hospital(connection, HOSPITAL)
-    own_connections = create_engine(
-        engine.url, poolclass=NullPool, hide_parameters=True, connect_args=_search_path(engine)
-    )
-    yield own_connections
-    own_connections.dispose()
-
-
-def _search_path(engine: Engine) -> dict[str, str]:
-    with engine.connect() as connection:
-        return {"options": f"-csearch_path={connection.scalar(text('SHOW search_path'))}"}
-
-
-@pytest.fixture
-def api(database: Engine) -> TestClient:
-    app = create_app()
-    app.dependency_overrides[get_engine] = lambda: database
-    return TestClient(app)
-
-
-def ask_for_bed(
-    database: Engine,
-    gender: Gender = Gender.NOT_INFORMED,
-    specialty: Specialty | None = None,
-    hospital_id: UUID = HOSPITAL.id,
-) -> UUID:
-    patient = Patient(uuid4(), NAME, date(1980, 5, 17), gender)
-    request = BedRequest(uuid4(), patient, hospital_id, specialty, NOW)
-    with database.begin() as connection:
-        SqlAdmissionStore(connection).add_request(request)
-    return request.id
-
-
-def admit(api: TestClient, bed_id: UUID, request_id: UUID, **body: Any) -> tuple[int, Any]:
-    response = api.post(
-        f"/beds/{bed_id}/admissions", json={"bed_request_id": str(request_id), **body}
-    )
-    return response.status_code, response.json()
 
 
 def check(api: TestClient, bed_id: UUID, request_id: UUID) -> tuple[int, Any]:
@@ -91,18 +40,6 @@ def check(api: TestClient, bed_id: UUID, request_id: UUID) -> tuple[int, Any]:
         f"/beds/{bed_id}/admission-check", params={"bed_request_id": str(request_id)}
     )
     return response.status_code, response.json()
-
-
-def together[T](attempts: list[Callable[[], T]]) -> list[T]:
-    """Runs all the attempts at the same time: nobody starts before everybody is ready."""
-    ready = Barrier(len(attempts))
-
-    def run(attempt: Callable[[], T]) -> T:
-        ready.wait(timeout=30)
-        return attempt()
-
-    with ThreadPoolExecutor(len(attempts)) as pool:
-        return list(pool.map(run, attempts))
 
 
 def saved(database: Engine) -> dict[str, int]:

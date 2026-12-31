@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Table, Text
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Table, Text
 from sqlalchemy import Uuid as UuidType
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -15,6 +15,9 @@ audit_events = Table(
     Column("actor_role", enum_column(Role, "actor_role"), nullable=False),
     Column("action", enum_column(AuditAction, "action"), nullable=False),
     Column("bed_id", ForeignKey("beds.id"), nullable=False, index=True),
-    Column("admission_id", ForeignKey("admissions.id"), nullable=False),
+    Column("admission_id", ForeignKey("admissions.id")),
     Column("details", JSONB, nullable=False),
+    CheckConstraint(
+        "action <> 'patient_admitted' OR admission_id IS NOT NULL", name="admission_known"
+    ),
 )
