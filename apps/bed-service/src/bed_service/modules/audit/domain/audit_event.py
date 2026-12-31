@@ -19,6 +19,10 @@ class AuditAction(StrEnum):
     CLEANING_FINISHED = "cleaning_finished"
     CLEANING_REJECTED = "cleaning_rejected"
     BED_RELEASED = "bed_released"
+    DISCHARGE_PLANNED = "discharge_planned"
+    DISCHARGE_ORDERED = "discharge_ordered"
+    DISCHARGE_CANCELLED = "discharge_cancelled"
+    PATIENT_DEPARTED = "patient_departed"
 
 
 @dataclass(frozen=True, slots=True)
