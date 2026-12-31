@@ -16,6 +16,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
 
 [![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
+[![Última versão](https://img.shields.io/github/v/release/vynnydev/hospital-bed-platform?label=vers%C3%A3o)](https://github.com/vynnydev/hospital-bed-platform/releases)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 ## Índice
@@ -237,7 +238,7 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 | Pasta | Conteúdo |
 |---|---|
 | `apps/gateway` | GraphQL, única porta de entrada da web |
-| `apps/bed-service` | Leitos, internações e transferências |
+| `apps/bed-service` | Leitos, internações, bloqueios e limpeza |
 | `apps/web` | Casca da web: abre a página e cada aplicativo |
 | `apps/web-beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
 | `packages/web-shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos |

@@ -16,6 +16,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-24292F?logo=githubactions&logoColor=white)
 
 [![CI](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vynnydev/hospital-bed-platform/actions/workflows/ci.yml)
+[![Latest version](https://img.shields.io/github/v/release/vynnydev/hospital-bed-platform?label=version)](https://github.com/vynnydev/hospital-bed-platform/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ## Contents
@@ -237,7 +238,7 @@ Every pull request goes through the same checks: tests, the apps talking to each
 | Folder | Content |
 |---|---|
 | `apps/gateway` | GraphQL, the only entry point of the web app |
-| `apps/bed-service` | Beds, admissions and transfers |
+| `apps/bed-service` | Beds, admissions, blocks and cleaning |
 | `apps/web` | Shell of the web app: opens the page and each app |
 | `apps/web-beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
 | `packages/web-shared` | Header, theme and colours used by the shell and the apps |

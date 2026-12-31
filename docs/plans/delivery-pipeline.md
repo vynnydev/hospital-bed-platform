@@ -11,7 +11,8 @@
 4. [Plano para a AWS](#4-plano-para-a-aws)
 5. [Mudanças com IA](#5-mudanças-com-ia)
 6. [Como medir](#6-como-medir)
-7. [O que não fazer agora](#7-o-que-não-fazer-agora)
+7. [Versões](#7-versões)
+8. [O que não fazer agora](#8-o-que-não-fazer-agora)
 
 ## 1. O que funciona agora
 
@@ -133,7 +134,28 @@ Modelo, instrução e dados de teste têm versão no repositório. Trocar qualqu
 
 Sem meta até haver um mês de dados.
 
-## 7. O que não fazer agora
+## 7. Versões
+
+Cada versão é uma marca (*tag*) na `main` e uma página em [releases](https://github.com/vynnydev/hospital-bed-platform/releases), com o que funciona e o que ainda falta. O produto inteiro tem um número só, no formato do [versionamento semântico](https://semver.org/lang/pt-BR/).
+
+| Número | Quando sobe |
+|---|---|
+| `0.x.0` | Uma parte do ciclo do leito fica completa. Várias entregas formam uma versão |
+| `0.x.y` | Correção de falha em uma versão já criada |
+| `1.0.0` | Fase 1 inteira na tela, com login |
+
+- **Antes de criar:** `ci-passed` verde no commit marcado.
+- **Não gera versão:** mudança só de documentação ou de protótipo.
+- **O número nos arquivos** (`package.json` e `pyproject.toml`) muda no último PR da versão.
+- Uma versão criada não muda de lugar. Se houver erro, sai outra.
+
+| Versão | Conteúdo |
+|---|---|
+| `v0.1.0`, 31/12/2026 | Mapa e internação na tela. Bloqueio e limpeza nos serviços |
+| `v0.2.0`, planejada | Alta, e as telas de bloqueio, limpeza e alta: o ciclo do leito inteiro no navegador |
+| `v0.3.0`, planejada | Reserva, transferência e histórico |
+
+## 8. O que não fazer agora
 
 - **Esteira reutilizável em outro repositório:** só com um segundo projeto que precise dela.
 - **Publicação automática:** ainda não há onde publicar.
