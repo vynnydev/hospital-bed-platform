@@ -34,7 +34,7 @@ ask() {
 }
 
 admit_in_the_browser() {
-  # It writes data, and there is no way to undo an admission yet: never in the database of a person.
+  # It writes data, and the audit cannot be deleted: never in the database of a person.
   if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
     echo "O teste no navegador grava dados e só roda na CI."
     return
