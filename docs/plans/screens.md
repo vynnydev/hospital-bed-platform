@@ -51,6 +51,7 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Painel | Tempo da alta ao leito livre | Protótipo, fase 2 |
 | Limpeza | Fila por espera, para usar no celular | Protótipo, fase 1 |
 | Transferências | Pedido, aprovação e troca | Protótipo, fase 1 |
+| Movimentos do dia | Entradas, saídas e transferências previstas para hoje, por área | Protótipo |
 | Histórico | Quem fez o quê, quando e por quê, sem o nome do paciente | Protótipo, fase 1 |
 
 ## 4. Clínica

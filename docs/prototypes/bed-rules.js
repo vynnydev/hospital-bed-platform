@@ -3,11 +3,22 @@
 
 /* Invented people. Those who share a room informed the same gender, except after an admission with a reason. */
 const NAMES = { Feminino: ["Marina Duarte", "Helena Prado", "Alice Torres", "Lívia Campos", "Nair Lopes", "Rosa Vilela", "Teresa Nunes", "Clara Meireles"], Masculino: ["Caio Bastos", "Otávio Reis", "Bruno Sales", "Rafael Pinho", "Jorge Leme", "Saulo Brito", "Ivan Castilho", "Nilo Farias"] };
+const genderIn = (bed) => (parseInt(bed.room) >> 1) % 2 ? "Feminino" : "Masculino";
+/* One name for each bed of the hospital, never repeated: the same person cannot be in two beds.
+   These beds keep the names that the other screens already show. */
+const KEPT = ["201", "211-A", "211-B", "212-A", "212-B", "303-B", "304-A"];
+const PATIENTS = (() => {
+  const unit = currentUnit("hospital"), seen = { Feminino: 0, Masculino: 0 }, all = {};
+  for (const bed of bedsIn(unit)) {
+    const gender = genderIn(bed), names = NAMES[gender];
+    if (unit.id === "modelo" && KEPT.includes(bed.id)) { all[bed.id] = names[(parseInt(bed.room) + (bed.letter === "B" ? 3 : 0)) % 8]; continue; }
+    const n = seen[gender]++, first = n % 8, last = (first + 1 + Math.floor(n / 8) % 7) % 8;
+    all[bed.id] = `${names[first].split(" ")[0]} ${names[last].split(" ")[1]}`;
+  }
+  return all;
+})();
 const arrivals = {}; // who arrived in this visit, by bed
-function occupant(bed) {
-  const room = parseInt(bed.room), gender = (room >> 1) % 2 ? "Feminino" : "Masculino";
-  return arrivals[bed.id] ?? { name: NAMES[gender][(room + (bed.letter === "B" ? 3 : 0)) % 8], gender };
-}
+const occupant = (bed) => arrivals[bed.id] ?? { name: PATIENTS[bed.id], gender: genderIn(bed) };
 
 /* An area without a specialty, like Observação, gives no alert. */
 const SPECIALTY = { UTI: "Terapia intensiva", "Enfermaria clínica": "Clínica médica", "Enfermaria cirúrgica": "Cirurgia", Pediatria: "Pediatria" };

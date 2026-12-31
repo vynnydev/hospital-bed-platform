@@ -1,0 +1,15 @@
+/* What is still expected today. The lanes come from transfers.css. */
+.scope { max-width: 78ch; margin: 0 0 18px; color: var(--muted); }
+.balance { margin-bottom: 28px; padding: 8px 24px 14px; border-radius: var(--card); background: var(--surface); }
+.balance table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.balance caption { padding: 10px 0 4px; text-align: left; font-size: 1.25rem; font-weight: var(--light); }
+.balance :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--wall); text-align: right; font-weight: var(--regular); } .balance :is(th, td):first-child { padding-left: 0; text-align: left; }
+.balance thead th { border-top: 0; color: var(--muted); font-size: .9286rem; vertical-align: bottom; } .balance tbody tr:last-child :is(th, td) { font-weight: var(--medium); }
+.balance p { margin: 8px 0 0; font-size: .9286rem; color: var(--muted); }
+.moves { list-style: none; margin: 0; padding: 4px 20px; border-radius: var(--card); background: var(--surface); }
+.moves li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 12px; padding: 13px 0; } .moves li + li { border-top: 1px solid var(--wall); }
+.moves .icon { width: 18px; height: 18px; margin-top: 2px; fill: none; stroke: var(--c); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.moves p { margin: 0; } .moves b { font-weight: var(--medium); } .moves .soft { font-size: .9286rem; color: var(--muted); }
+.moves a, .lane-link a { text-decoration-color: var(--edge); text-underline-offset: 4px; } .moves a:hover, .lane-link a:hover { text-decoration-color: currentColor; }
+.lane-link { margin: 12px 4px 0; } .none .go { margin-top: 14px; }
+@media (max-width: 620px) { .balance { padding: 4px 16px 12px; } .balance :is(th, td) { padding: 9px 4px; } .moves { padding: 2px 16px; } }
