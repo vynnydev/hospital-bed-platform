@@ -1,7 +1,10 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "web-shared/PageHeader";
 import { type Answer, useAnswer } from "../../use-answer";
+import type { AdmissionSource, BedPlace } from "../admission/admission";
+import { AdmissionDialog, type Closing } from "../admission/AdmissionDialog";
+import { placeInText } from "../admission/labels";
 
 import { type BedCount, type BedMapSource, type BedState, bedsOf, countBeds, type Hospital } from "./bed-map";
 import { BedDetail } from "./BedDetail";
@@ -10,7 +13,12 @@ import { FloorPlan } from "./FloorPlan";
 import { STATES } from "./labels";
 import { StateFilter } from "./StateFilter";
 
-export function BedMapPage({ source }: Readonly<{ source: BedMapSource }>) {
+interface Props {
+  source: BedMapSource;
+  admission: AdmissionSource;
+}
+
+export function BedMapPage({ source, admission }: Readonly<Props>) {
   const hospitals = useAnswer(source.listHospitals);
   const [hospitalId, setHospitalId] = useState<string | null>(null);
 
@@ -33,6 +41,7 @@ export function BedMapPage({ source }: Readonly<{ source: BedMapSource }>) {
     <HospitalMap
       hospital={hospital}
       source={source}
+      admission={admission}
       hospitalChoices={
         <Choices
           label="Hospital"
@@ -48,15 +57,18 @@ export function BedMapPage({ source }: Readonly<{ source: BedMapSource }>) {
 interface HospitalMapProps {
   hospital: Hospital;
   source: BedMapSource;
+  admission: AdmissionSource;
   hospitalChoices: ReactNode;
 }
 
-function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMapProps>) {
+function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<HospitalMapProps>) {
   // Ids that are not in the hospital or floor on the screen are ignored.
   const [chosenFloor, setChosenFloor] = useState<string | null>(null);
   const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
   const [chosenBed, setChosenBed] = useState<string | null>(null);
   const [filter, setFilter] = useState<BedState | null>(null);
+  const [admitting, setAdmitting] = useState<BedPlace | null>(null);
+  const [news, setNews] = useState<string | null>(null);
 
   const floorId = (hospital.floors.find(({ id }) => id === chosenFloor) ?? hospital.floors[0])?.id;
   const { findFloor } = source;
@@ -73,6 +85,24 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
   const beds = bedsOf(departments);
   const count = countBeds(beds);
 
+  function finishAdmission(closing: Closing) {
+    setAdmitting(null);
+    // Whatever happened, the map shows what is saved now.
+    if (floor.status === "ready") floor.refresh();
+    if (closing.status === "nothing") return;
+    const { place, request } = closing.option;
+    // The patient may have gone to a bed on another floor.
+    setChosenFloor(place.floor.id);
+    if (place.floor.id !== floorId || place.department.id !== chosenDepartment) setChosenDepartment(null);
+    setChosenBed(place.bed.id);
+    const where = `${request.patient.name}, ${placeInText(place)}`;
+    setNews(
+      closing.status === "admitted"
+        ? `Internação gravada: ${where}.`
+        : `Internação sem resposta: ${where}. Veja na ficha do leito se o paciente está nele antes de tentar de novo.`,
+    );
+  }
+
   const controls = (
     <>
       {hospitalChoices}
@@ -82,6 +112,7 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
           options={hospital.floors.map(({ id, name }) => ({ value: id, name }))}
           chosen={floorId}
           onChoose={(id) => {
+            setNews(null);
             setChosenFloor(id);
             setChosenDepartment(null);
             setChosenBed(null);
@@ -97,6 +128,7 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
           ]}
           chosen={department?.id ?? null}
           onChoose={(id) => {
+            setNews(null);
             setChosenDepartment(id);
             setChosenBed(null);
           }}
@@ -114,7 +146,7 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
   }
   if (floor.status !== "ready") {
     return (
-      <Page controls={controls}>
+      <Page controls={controls} news={news}>
         <Waiting answer={floor} />
       </Page>
     );
@@ -127,7 +159,7 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
     );
   }
   return (
-    <Page controls={controls}>
+    <Page controls={controls} news={news}>
       <StateFilter count={count} chosen={filter} onChoose={setFilter} />
       <div className="my-6 text-muted">
         <output className="block">{describe(count, filter)}</output>
@@ -144,10 +176,30 @@ function HospitalMap({ hospital, source, hospitalChoices }: Readonly<HospitalMap
           departments={departments}
           filter={filter}
           chosenBed={chosenBed}
-          onChoose={(id) => setChosenBed(id === chosenBed ? null : id)}
+          onChoose={(id) => {
+            setNews(null);
+            setChosenBed(id === chosenBed ? null : id);
+          }}
         />
-        <BedDetail departments={departments} bedId={chosenBed} />
+        <BedDetail
+          departments={departments}
+          bedId={chosenBed}
+          admission={admission}
+          onAdmit={(placed) => {
+            setNews(null);
+            if (floor.data) setAdmitting({ ...placed, floor: floor.data });
+          }}
+        />
       </div>
+      {admitting && (
+        <AdmissionDialog
+          place={admitting}
+          hospital={hospital}
+          source={admission}
+          findFloor={findFloor}
+          onClose={finishAdmission}
+        />
+      )}
     </Page>
   );
 }
@@ -160,11 +212,35 @@ function describe({ byState }: BedCount, filter: BedState | null): string {
   return `${total} ${total === 1 ? "leito" : "leitos"} no estado ${label}. Os outros ficam apagados.`;
 }
 
-function Page({ controls, children }: Readonly<{ controls?: ReactNode; children: ReactNode }>) {
+interface PageProps {
+  controls?: ReactNode;
+  /** The result of the last action. */
+  news?: string | null;
+  children: ReactNode;
+}
+
+function Page({ controls, news, children }: Readonly<PageProps>) {
+  const card = useRef<HTMLOutputElement>(null);
+  // The button that opened the window is gone, so the focus comes to the result, which is read aloud.
+  useEffect(() => {
+    if (news) card.current?.focus();
+  }, [news]);
+
   return (
     <>
       <PageHeader title="Mapa de leitos">{controls}</PageHeader>
-      <main className="page-width -mt-14 pb-8">{children}</main>
+      <main className="page-width -mt-14 pb-8">
+        {news && (
+          <output
+            ref={card}
+            tabIndex={-1}
+            className="focus-ring mb-3 block rounded-card bg-surface px-6 py-4 shadow-lg"
+          >
+            {news}
+          </output>
+        )}
+        {children}
+      </main>
     </>
   );
 }

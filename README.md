@@ -39,7 +39,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. The services already admit fictional patients, and the screen for it comes next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed. The services also block and clean beds and record discharges and departures. The screens for that come next.
 
 ## Screens
 
@@ -54,6 +54,12 @@ Rooms on both sides of a corridor, as on the real floor. Occupied beds stay quie
 Dark is the default, and one click changes to the light theme. The choice is kept in the browser.
 
 ![The same bed map in the light theme](docs/images/bed-map-light.png)
+
+### Compact map
+
+The whole hospital on one screen, with how long each bed has been in its current state.
+
+![All the beds of the hospital together, by floor and department](docs/images/bed-map-compact.png)
 
 ### Floor and room in 3D
 
@@ -88,6 +94,12 @@ Made for phones, with large buttons. The wait counts from the moment the patient
 Nursing asks, and the bed manager picks the new bed, starts the move and completes it. The new bed stays reserved until then.
 
 ![Transfers in three columns: waiting for approval, approved and on the way](docs/images/transfers.png)
+
+### Movements of the day
+
+The arrivals, departures and transfers expected today, by department. The screen only shows what is already requested or scheduled: it does not predict how the day will end.
+
+![Table by department and three lists: arrivals, departures and transfers](docs/images/movements.png)
 
 ### Bed history
 
@@ -164,7 +176,9 @@ What is planned (solid lines already exist, dashed lines are the future):
 
 ![Architecture diagram, in Portuguese: all planned services by phase](docs/diagrams/architecture/services.png)
 
-Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md), [GraphQL gateway](docs/adr/0002-graphql-gateway.md) and [web hosting](docs/adr/0011-web-hosting.md).
+The web app is split too: the shell opens the page and loads each app, published on its own ([diagram](docs/diagrams/architecture/microfrontends.png), in Portuguese).
+
+Reasons and trade-offs: [service boundaries](docs/adr/0001-gateway-and-services.md), [GraphQL gateway](docs/adr/0002-graphql-gateway.md), [microfrontends](docs/adr/0012-microfrontends.md) and [web hosting](docs/adr/0011-web-hosting.md). All the drawings are in the [diagram index](docs/diagrams/README.md) (in Portuguese).
 
 ## Getting started
 
@@ -185,9 +199,13 @@ The script creates `.env` from the example, installs what is missing and starts 
 | GraphQL editor | <http://127.0.0.1:8000/api/graphql> |
 | Bed service API docs | <http://127.0.0.1:8001/docs> |
 
-The web app opens on the bed map, drawn from the registry. The patients are fictional and were admitted by the same rules of the service:
+The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service:
 
 ![The real web app today: the map of the 2nd floor of the fictional hospital, with available and occupied beds](docs/images/bed-map-app.png)
+
+The real admission, with the warnings and the reason:
+
+![The Internar paciente window in the real web app: two warnings and the reason field](docs/images/admission-app.png)
 
 To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
 
@@ -205,6 +223,12 @@ npm run test:e2e
 ```
 
 The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
+
+### The whole product, on GitHub
+
+On every pull request, GitHub Actions starts a temporary machine with the web app, the gateway, the bed service and a real PostgreSQL. The end-to-end (E2E) test admits a fictional patient in the browser, reloads the page and checks that the bed is still occupied. At the end, everything is erased.
+
+![From the push to the result, in Portuguese: the temporary machine, the programs, the database and the five steps of the test](docs/diagrams/architecture/ci-whole-product.png)
 
 Every pull request goes through the same checks: tests, the apps talking to each other, documentation links, Terraform, workflow security and new dependencies. Details: [delivery pipeline](docs/plans/delivery-pipeline.md) (in Portuguese).
 

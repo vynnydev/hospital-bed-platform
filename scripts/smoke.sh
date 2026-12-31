@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Starts the bed service and the gateway, then asks two questions through both.
+# In the CI, it also admits a patient in a real browser, with everything on.
 # Needs a running PostgreSQL, DATABASE_URL and BED_SERVICE_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,6 +33,20 @@ ask() {
     -H 'content-type: application/json' -d "{\"query\":\"$query\"}" 2>/dev/null || true
 }
 
+admit_in_the_browser() {
+  # It writes data, and the audit cannot be deleted: never in the database of a person.
+  if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+    echo "O teste no navegador grava dados e só roda na CI."
+    return
+  fi
+  if [[ "$1" != '{"data":{"hospitals":[]}}' ]]; then
+    echo "O banco já tem dados. O teste no navegador precisa de um banco vazio." >&2
+    return 1
+  fi
+  (cd apps/bed-service && .venv/bin/python -m bed_service.seed)
+  SMOKE_DATABASE=temporary node_modules/.bin/playwright test -c apps/web/playwright.smoke.config.ts
+}
+
 for _ in $(seq 30); do
   answer=$(ask '{ systemStatus { ready } }')
   if [[ "$answer" == *'"ready":true'* ]]; then
@@ -42,6 +57,7 @@ for _ in $(seq 30); do
       exit 1
     fi
     echo "Gateway, serviço de leitos e banco responderam."
+    admit_in_the_browser "$answer"
     exit 0
   fi
   sleep 1

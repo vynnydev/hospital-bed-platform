@@ -19,6 +19,26 @@ interface BlockBedInput {
   note?: string | null;
 }
 
+interface RejectCleaningInput {
+  taskId: string;
+  note: string;
+}
+
+interface PlanDischargeInput {
+  admissionId: string;
+  date?: string | null;
+}
+
+interface CancelDischargeInput {
+  admissionId: string;
+  reason: string;
+}
+
+interface ConfirmDepartureInput {
+  admissionId: string;
+  reason: string;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
@@ -29,6 +49,38 @@ function blockResult(done: "BedBlocked" | "BedUnblocked", { status, body }: Post
   if (status === "done") return { __typename: done, blockId: (body as { id: string }).id };
   const reason = status === "not_found" ? "not_found" : (body as { detail: string }).detail;
   return { __typename: "BedChangeRefused", reason };
+}
+
+/** Takes one step of a cleaning task and says how the bed is now. */
+async function takeCleaningStep(
+  { requestId, services }: GatewayContext,
+  taskId: string,
+  step: "start" | "finish" | "release" | "reject",
+  body: { note?: string } = {},
+) {
+  const refused = (reason: string) => ({ __typename: "CleaningRefused", reason });
+  if (!areIds(taskId)) return refused("not_found");
+  const path = `/cleaning-tasks/${encodeURIComponent(taskId)}/${step}`;
+  const answer = await services.bedService.post(path, body, requestId);
+  if (answer.status === "not_found") return refused("not_found");
+  if (answer.status === "refused") return refused((answer.body as { detail: string }).detail);
+  return { __typename: "CleaningStepTaken", bedState: (answer.body as { state: string }).state };
+}
+
+/** Changes how or when a patient leaves. */
+async function changeAdmission(
+  { requestId, services }: GatewayContext,
+  admissionId: string,
+  action: "expected-discharge" | "discharge" | "discharge/cancel" | "departure",
+  body: { date?: string | null; reason?: string } = {},
+) {
+  const refused = (reason: string) => ({ __typename: "DischargeRefused", reason });
+  if (!areIds(admissionId)) return refused("not_found");
+  const path = `/admissions/${encodeURIComponent(admissionId)}/${action}`;
+  const answer = await services.bedService.post(path, body, requestId);
+  if (answer.status === "not_found") return refused("not_found");
+  if (answer.status === "refused") return refused((answer.body as { detail: string }).detail);
+  return { __typename: "DischargeSaved", admissionId: (answer.body as { id: string }).id };
 }
 
 const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
@@ -50,6 +102,11 @@ export const schema = createSchema<GatewayContext>({
       bedOccupant(bedId: ID!): BedOccupant
       "Why the bed is out of use now. Null when it is not blocked."
       bedBlock(bedId: ID!): BedBlock
+      """
+      Beds that wait for cleaning, are in cleaning or wait for the release. Longest wait first.
+      Never says who was in the bed, or why they left.
+      """
+      cleaningTasks(hospitalId: ID!): [CleaningTask!]!
     }
 
     type Mutation {
@@ -68,6 +125,120 @@ export const schema = createSchema<GatewayContext>({
       After RESULT_UNKNOWN, read bedBlock before trying again.
       """
       unblockBed(bedId: ID!): UnblockBedResult!
+      """
+      The four steps of a cleaning task. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read cleaningTasks before trying again.
+      """
+      startCleaning(taskId: ID!): CleaningResult!
+      finishCleaning(taskId: ID!): CleaningResult!
+      "The bed is clean and checked, and can receive a patient."
+      releaseBed(taskId: ID!): CleaningResult!
+      "The bed goes back to the queue, in the same place."
+      rejectCleaning(input: RejectCleaningInput!): CleaningResult!
+      """
+      Saves the estimate of the team, or removes it. Never repeated by the gateway, like the three below.
+      After RESULT_UNKNOWN, read bedOccupant before trying again.
+      """
+      planDischarge(input: PlanDischargeInput!): DischargeResult!
+      "Records the decision of the doctor. The patient is still in the bed."
+      orderDischarge(admissionId: ID!): DischargeResult!
+      cancelDischarge(input: CancelDischargeInput!): DischargeResult!
+      "The patient left. The bed goes to cleaning, never straight to available."
+      confirmDeparture(input: ConfirmDepartureInput!): DischargeResult!
+    }
+
+    input PlanDischargeInput {
+      admissionId: ID!
+      "YYYY-MM-DD. Null removes the date, and leaving the field out is refused."
+      date: String
+    }
+
+    input CancelDischargeInput {
+      admissionId: ID!
+      "Goes to the audit. At most 500 characters."
+      reason: String!
+    }
+
+    input ConfirmDepartureInput {
+      admissionId: ID!
+      reason: DepartureReason!
+    }
+
+    enum DepartureReason {
+      "The only one that needs the discharge ordered before."
+      discharge
+      withdrawal
+      evasion
+      external_transfer
+      death
+    }
+
+    union DischargeResult = DischargeSaved | DischargeRefused
+
+    type DischargeSaved {
+      admissionId: ID!
+    }
+
+    type DischargeRefused {
+      reason: DischargeRefusal!
+    }
+
+    enum DischargeRefusal {
+      "The patient already left."
+      admission_closed
+      "The patient went to another bed meanwhile."
+      bed_changed
+      discharge_not_ordered
+      discharge_already_ordered
+      reason_required
+      "Before the day of the admission."
+      invalid_date
+      not_found
+    }
+
+    input RejectCleaningInput {
+      taskId: ID!
+      "What is missing. Goes to the audit. At most 500 characters."
+      note: String!
+    }
+
+    union CleaningResult = CleaningStepTaken | CleaningRefused
+
+    type CleaningStepTaken {
+      bedState: BedState!
+    }
+
+    type CleaningRefused {
+      reason: CleaningRefusal!
+    }
+
+    enum CleaningRefusal {
+      "Somebody took this step before, or it is not time for it."
+      step_changed
+      "The bed was released or blocked."
+      task_closed
+      note_required
+      not_found
+    }
+
+    type CleaningTask {
+      id: ID!
+      bedId: ID!
+      bedName: String!
+      roomName: String!
+      departmentName: String!
+      floorId: ID!
+      floorName: String!
+      "The step of the task."
+      state: BedState!
+      "ISO 8601. Gives the order, and does not change when the cleaning is rejected."
+      waitingSince: String!
+      "ISO 8601. When the bed entered the state it is in."
+      stepStartedAt: String!
+      "Who started this cleaning. Null while the bed waits."
+      startedBy: String
+      "Why the last cleaning was rejected. Null after the new one is finished."
+      rejectionNote: String
     }
 
     input BlockBedInput {
@@ -164,9 +335,14 @@ export const schema = createSchema<GatewayContext>({
     }
 
     type BedOccupant {
+      admissionId: ID!
       patient: Patient!
       "ISO 8601."
       admittedAt: String!
+      "YYYY-MM-DD. An estimate of the team. Null when nobody informed it."
+      expectedDischargeDate: String
+      "ISO 8601. Null while the discharge is not ordered."
+      dischargeOrderedAt: String
     }
 
     "Always fictional."
@@ -310,6 +486,13 @@ export const schema = createSchema<GatewayContext>({
         if (!areIds(bedId)) return null;
         return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/block`, requestId);
       },
+      cleaningTasks(_parent, { hospitalId }: { hospitalId: string }, { requestId, services }) {
+        if (!areIds(hospitalId)) return [];
+        return services.bedService.get(
+          `/hospitals/${encodeURIComponent(hospitalId)}/cleaning-tasks`,
+          requestId,
+        );
+      },
     },
     Mutation: {
       async admitPatient(
@@ -345,16 +528,49 @@ export const schema = createSchema<GatewayContext>({
         const path = `/beds/${encodeURIComponent(bedId)}/unblock`;
         return blockResult("BedUnblocked", await services.bedService.post(path, {}, requestId));
       },
+      startCleaning: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "start"),
+      finishCleaning: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "finish"),
+      releaseBed: (_parent, { taskId }: { taskId: string }, context) =>
+        takeCleaningStep(context, taskId, "release"),
+      rejectCleaning: (_parent, { input }: { input: RejectCleaningInput }, context) =>
+        takeCleaningStep(context, input.taskId, "reject", { note: input.note }),
+      planDischarge: (_parent, { input }: { input: PlanDischargeInput }, context) =>
+        changeAdmission(context, input.admissionId, "expected-discharge", { date: input.date }),
+      orderDischarge: (_parent, { admissionId }: { admissionId: string }, context) =>
+        changeAdmission(context, admissionId, "discharge"),
+      cancelDischarge: (_parent, { input }: { input: CancelDischargeInput }, context) =>
+        changeAdmission(context, input.admissionId, "discharge/cancel", { reason: input.reason }),
+      confirmDeparture: (_parent, { input }: { input: ConfirmDepartureInput }, context) =>
+        changeAdmission(context, input.admissionId, "departure", { reason: input.reason }),
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
       requestedAt: (request: { requested_at: string }) => request.requested_at,
     },
     BedOccupant: {
+      admissionId: (occupant: { admission_id: string }) => occupant.admission_id,
+      expectedDischargeDate: (occupant: { expected_discharge_date: string | null }) =>
+        occupant.expected_discharge_date,
+      dischargeOrderedAt: (occupant: { discharge_ordered_at: string | null }) =>
+        occupant.discharge_ordered_at,
       admittedAt: (occupant: { admitted_at: string }) => occupant.admitted_at,
     },
     BedBlock: {
       startedAt: (block: { started_at: string }) => block.started_at,
+    },
+    CleaningTask: {
+      bedId: (task: { bed_id: string }) => task.bed_id,
+      bedName: (task: { bed_name: string }) => task.bed_name,
+      roomName: (task: { room_name: string }) => task.room_name,
+      departmentName: (task: { department_name: string }) => task.department_name,
+      floorId: (task: { floor_id: string }) => task.floor_id,
+      floorName: (task: { floor_name: string }) => task.floor_name,
+      waitingSince: (task: { waiting_since: string }) => task.waiting_since,
+      stepStartedAt: (task: { step_started_at: string }) => task.step_started_at,
+      startedBy: (task: { started_by: string | null }) => task.started_by,
+      rejectionNote: (task: { rejection_note: string | null }) => task.rejection_note,
     },
     Patient: {
       birthDate: (patient: { birth_date: string }) => patient.birth_date,

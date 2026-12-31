@@ -7,12 +7,22 @@ from uuid import UUID
 
 class Role(StrEnum):
     BED_MANAGER = "bed_manager"
+    NURSING = "nursing"
+    CLEANING = "cleaning"
 
 
 class AuditAction(StrEnum):
     PATIENT_ADMITTED = "patient_admitted"
     BED_BLOCKED = "bed_blocked"
     BED_UNBLOCKED = "bed_unblocked"
+    CLEANING_STARTED = "cleaning_started"
+    CLEANING_FINISHED = "cleaning_finished"
+    CLEANING_REJECTED = "cleaning_rejected"
+    BED_RELEASED = "bed_released"
+    DISCHARGE_PLANNED = "discharge_planned"
+    DISCHARGE_ORDERED = "discharge_ordered"
+    DISCHARGE_CANCELLED = "discharge_cancelled"
+    PATIENT_DEPARTED = "patient_departed"
 
 
 @dataclass(frozen=True, slots=True)

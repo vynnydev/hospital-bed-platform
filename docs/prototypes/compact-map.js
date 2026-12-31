@@ -16,21 +16,25 @@ function timeText(minutes, long = false) {
   const rest = minutes >= HOUR && minutes < DAY && minutes % HOUR ? ` ${minutes % HOUR} min` : "";
   return long ? `há ${rest ? `${n} h${rest}` : `${n} ${n === 1 ? one : many}`}` : `${n} ${short}`;
 }
+const spanText = (minutes) => minutes < 1 ? "menos de 1 min" : timeText(minutes, true).replace("há ", "");
 /* The one that is in this state for the longest time. It is a fact, not a priority. */
 function longestIn(beds, unit) {
   const first = [...beds].sort((a, b) => sinceOf(b, unit) - sinceOf(a, unit))[0];
-  return first && `O ${first.id} está assim há mais tempo: ${timeText(sinceOf(first, unit), true).replace("há ", "")}.`;
+  return first && `O ${first.id} está assim há mais tempo: ${spanText(sinceOf(first, unit))}.`;
 }
 
-function compactHtml(unit, { state, bed: chosen }, tagOf, icon) {
+/* past: the beds in another moment, by id (map-past.js). A bed without a record then has no state. */
+function compactHtml(unit, { state, bed: chosen, past }, tagOf, icon) {
+  const bedsHere = (area) => past ? bedsOf(area).map((b) => past.byId[b.id]) : bedsOf(area);
   const tile = (b) => {
-    const tag = tagOf(b), name = STATES[b.state].label.toLowerCase(), time = sinceOf(b, unit), said = `Leito ${b.id}, ${name}, ${timeText(time, true)}${tag ? `, ${tag.toLowerCase()}` : ""}`;
-    return `<button type="button" class="tile ${b.state} ${state && state !== b.state ? "dim" : ""}" data-bed="${b.id}" tabindex="-1" aria-pressed="${chosen === b.id}" aria-label="${said}" title="${said}" style="--c:var(--${b.state})"><b>${icon(b.state)}${b.id}</b><small>${timeText(time)}${tag ? ", alta" : ""}</small></button>`;
+    if (!b.state) return `<button type="button" class="tile unknown ${state ? "dim" : ""}" data-bed="${b.id}" tabindex="-1" aria-pressed="${chosen === b.id}" aria-label="Leito ${b.id}, sem registro neste momento" title="Leito ${b.id}, sem registro neste momento"><b>${b.id}</b><small>sem dado</small></button>`;
+    const tag = tagOf(b), name = STATES[b.state].label.toLowerCase(), time = past ? b.minutes : sinceOf(b, unit), said = `Leito ${b.id}, ${name}, ${past ? `${spanText(time)} neste estado` : timeText(time, true)}${tag ? `, ${tag.toLowerCase()}` : ""}`;
+    return `<button type="button" class="tile ${b.state} ${state && state !== b.state ? "dim" : ""}" data-bed="${b.id}" tabindex="-1" aria-pressed="${chosen === b.id}" aria-label="${said}" title="${said}" style="--c:var(--${b.state})"><b>${icon(b.state)}${b.id}</b><small>${past && time < 1 ? "0 min" : timeText(time)}${tag ? ", alta" : ""}</small></button>`;
   };
-  const free = (beds) => `${countOf(beds, "available")} ${countOf(beds, "available") === 1 ? "livre" : "livres"} de ${beds.length}`;
+  const free = (beds) => `${countOf(beds, "available")} ${countOf(beds, "available") === 1 ? "livre" : "livres"} de ${beds.length}${beds.some((b) => !b.state) ? `, ${beds.filter((b) => !b.state).length} sem registro` : ""}`;
   const areaHtml = (area) => {
-    const beds = bedsOf(area), rooms = [...new Set(beds.map((b) => b.room))].sort((a, b) => a - b);
+    const beds = bedsHere(area), rooms = [...new Set(beds.map((b) => b.room))].sort((a, b) => a - b);
     return `<section class="zone" aria-label="${area.name}"><h3>${area.name} <span>${free(beds)}</span></h3><div class="pairs">${rooms.map((r) => `<div class="pair" role="group" aria-label="Quarto ${r}">${beds.filter((b) => b.room === r).map(tile).join("")}</div>`).join("")}</div></section>`;
   };
-  return `<div class="compact">${unit.floors.map((f) => `<section class="storey"><h2><button type="button" data-storey="${f.id}" aria-label="Abrir a planta do ${f.name} andar">${f.name} andar</button></h2><div class="zones">${f.areas.map(areaHtml).join("")}</div></section>`).join("")}</div>`;
+  return `<div class="compact">${unit.floors.map((f) => `<section class="storey"><h2>${past ? `${f.name} andar` : `<button type="button" data-storey="${f.id}" aria-label="Abrir a planta do ${f.name} andar">${f.name} andar</button>`}</h2><div class="zones">${f.areas.map(areaHtml).join("")}</div></section>`).join("")}</div>`;
 }

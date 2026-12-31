@@ -1,0 +1,25 @@
+/* The map in another moment. The notice stays in sight while the page rolls, so the past is never taken for now. */
+:is(.past-notice, .past-time, .past-enter, .past-lab, .switch, .states)[hidden] { display: none; }
+.past-notice { position: sticky; top: 10px; z-index: 5; display: flex; align-items: center; gap: 6px 12px; margin-bottom: 12px; padding: 10px 12px 10px 20px; border-radius: 26px; background: var(--text); color: var(--inverse); box-shadow: 0 6px 20px #0000004d; }
+.past-notice p { flex: 1; margin: 0; } .past-notice .icon, .past-enter .icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.past-notice button { flex: none; min-height: 36px; padding: 4px 16px; border: 1px solid currentColor; border-radius: 18px; background: transparent; color: inherit; font: inherit; font-weight: var(--medium); }
+.past-notice button:hover { background: var(--inverse); color: var(--text); } .past-notice button:focus-visible { outline-color: var(--inverse); outline-offset: -5px; }
+.past-time { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-bottom: 12px; padding: 12px 20px; border-radius: var(--card); background: var(--surface); }
+.past-time select { min-height: 40px; margin-left: 6px; padding: 4px 12px; border: 1px solid var(--edge); border-radius: 20px; background: var(--raised); color: var(--text); font: inherit; }
+.past-hour { display: flex; flex: 1 1 380px; align-items: center; gap: 10px; } .past-hour output { display: inline-block; min-width: 3.2em; margin-left: 4px; font-size: 1.125rem; font-weight: var(--medium); font-variant-numeric: tabular-nums; }
+.past-hour input { flex: 1; min-width: 60px; height: 40px; accent-color: var(--accent); }
+.past-hour button, .past-enter { min-height: 40px; padding: 4px 14px; border: 0; border-radius: 20px; background: var(--raised); color: var(--text); font: inherit; white-space: nowrap; }
+.past-hour button[aria-disabled=true] { color: var(--muted); cursor: default; }
+.past-lab { margin-top: 32px; padding: 12px 20px; border-radius: 18px; }
+.past-enter { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; background: var(--surface); }
+:is(.past-enter, .past-hour button:not([aria-disabled=true])):hover { box-shadow: inset 0 0 0 1px var(--edge); }
+/* The notice takes the place of the numbers over the band. */
+.in-past { padding-top: 0; } .in-past .past-notice { margin-top: -60px; } .in-past .states { margin-top: 0; } .in-past .storey h2 { line-height: 28px; }
+/* A bed without a record: no colour and no icon of a state. */
+.tile.unknown { border: 1px dashed var(--edge); background: transparent; color: var(--muted); } .tile.unknown[aria-pressed=true] { background: var(--text); color: var(--inverse); }
+.past-none { padding: 32px 20px; border-radius: var(--card); background: var(--surface); text-align: center; } .past-none b { font-size: 1.0625rem; } .past-none p { max-width: 60ch; margin: 6px auto 0; color: var(--muted); } .past-none .go { width: auto; margin-top: 16px; }
+@media (max-width: 620px) {
+  .past-notice { flex-wrap: wrap; padding: 10px 14px; border-radius: 20px; font-size: .9286rem; } .past-notice button { flex: 1 0 100%; }
+  .past-time { padding: 12px 14px; } .past-time > label:first-child { display: flex; flex: 1 0 100%; align-items: center; } .past-time > label:first-child select { flex: 1; } .past-hour { flex-wrap: wrap; } .past-hour label { flex: 1 0 100%; }
+  .past-enter { margin-left: 0; }
+}
