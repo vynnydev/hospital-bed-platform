@@ -211,6 +211,8 @@ test("everything works with the keyboard, and closing returns to the same place"
   await expect(title(page, "Internar paciente")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(button(page, "Internar paciente")).toBeFocused();
+  // The focus comes back a moment before the old window leaves the page, and no person is that fast.
+  await expect(page.locator("dialog")).toHaveCount(0);
 
   await page.keyboard.press("Enter");
   await expect(patient(page, "Íris Modelo")).toBeVisible();
