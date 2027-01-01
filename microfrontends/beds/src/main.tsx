@@ -1,12 +1,12 @@
-// Only for working on this app alone, with "npm run dev -w microfrontends/beds". The shell uses BedMap.tsx.
-import "web-shared/base.css";
+// Only for working on this app alone, with "npm run dev". The shell uses BedMap.tsx.
+import "./design/base.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { product } from "web-shared/product";
-import { applyTheme, savedTheme } from "web-shared/theme";
 
 import BedMap from "./BedMap";
+import { product } from "./design/product";
+import { applyTheme, savedTheme } from "./design/theme";
 
 document.title = product.name;
 applyTheme(savedTheme());

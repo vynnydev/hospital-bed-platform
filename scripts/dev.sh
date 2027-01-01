@@ -8,9 +8,9 @@ if ! command -v node >/dev/null; then
   echo "Node não encontrado. Rode antes: nvm use" >&2
   exit 1
 fi
-# The first folder has all the web apps, installed together.
-for folder in . gateway; do
-  [ -d "$folder/node_modules" ] || npm --prefix "$folder" ci
+for folder in gateway microfrontends/*; do
+  # npm writes this file at the end. The folder alone may be a leftover.
+  [ -f "$folder/node_modules/.package-lock.json" ] || npm --prefix "$folder" ci
 done
 
 compose=(docker compose --env-file .env -f infra/compose.yaml)
@@ -33,15 +33,16 @@ trap 'exit 143' TERM
 uv run --directory microservices/bed-service alembic upgrade head
 (cd microservices/bed-service && .venv/bin/python -m bed_service.seed)
 
-# The shell opens the built map, so the map is built before the shell starts.
-npm run build -w microfrontends/beds
+# The shell opens the built map, and the program that serves it needs the files.
+npm --prefix microfrontends/beds run build
 
 set -m
 # Without "uv run": it would repeat the stop signal, and uvicorn can hang when it gets two.
 (cd microservices/bed-service && exec .venv/bin/uvicorn bed_service.main:app --port 8001 --reload --reload-dir src) & pids+=($!)
 npm --prefix gateway run dev & pids+=($!)
-npm run build:watch -w microfrontends/beds & pids+=($!)
-npm run dev -w microfrontends/shell & pids+=($!)
+npm --prefix microfrontends/beds run build:watch & pids+=($!)
+npm --prefix microfrontends/beds run preview & pids+=($!)
+npm --prefix microfrontends/shell run dev & pids+=($!)
 set +m
 
 echo "Abra http://localhost:5173 (Ctrl+C para parar tudo)"

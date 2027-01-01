@@ -44,7 +44,7 @@ admit_in_the_browser() {
     return 1
   fi
   (cd microservices/bed-service && .venv/bin/python -m bed_service.seed)
-  SMOKE_DATABASE=temporary node_modules/.bin/playwright test -c microfrontends/shell/playwright.smoke.config.ts
+  SMOKE_DATABASE=temporary npm --prefix e2e test -- -c playwright.smoke.config.ts
 }
 
 for _ in $(seq 30); do

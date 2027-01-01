@@ -1,0 +1,4 @@
+{
+  "metaData": { "publicPath": "/beds/" },
+  "exposes": [{ "path": "./BedMap", "assets": { "js": { "sync": ["BedMap.js"] } } }]
+}

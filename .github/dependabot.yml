@@ -55,8 +55,10 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    # The web apps share one lock file, so React changes for all of them at the same time.
-    directory: /
+    # One pull request for all of them, so React changes in every web app at the same time.
+    directories:
+      - /microfrontends/*
+      - /e2e
     schedule:
       interval: monthly
     cooldown:
@@ -72,9 +74,11 @@ updates:
     groups:
       web:
         patterns: ["*"]
-        # Its mode is experimental: each new version is tested alone.
         exclude-patterns: ["@module-federation/vite"]
         update-types: [minor, patch]
+      # Its mode is experimental: each new version is tested alone, in every web app at the same time.
+      federation:
+        patterns: ["@module-federation/vite"]
 
   - package-ecosystem: docker-compose
     directory: /infra

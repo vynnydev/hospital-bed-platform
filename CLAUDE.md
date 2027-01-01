@@ -14,7 +14,7 @@ Gestão de leitos hospitalares. O repositório é **público**: nada de segredo,
 - `gateway`: TypeScript e GraphQL, única porta de entrada da web. Junta e traduz dados: sem regra de negócio, sem banco. Fala REST com os serviços. Condições em `docs/adr/0002-graphql-gateway.md`.
 - `microservices/bed-service`: leitos, internações, transferências, limpeza e histórico, que mudam na mesma transação. Módulos em `src/bed_service/modules/<módulo>/{domain,application,infrastructure,presentation}`. Dependências apontam para dentro; `tests/architecture` confere.
 - Serviço novo só com funcionalidade real e dados próprios. Motivos em `docs/adr/0001-gateway-and-services.md`.
-- `microfrontends/shell`: regras e acesso à API fora dos componentes. O nome do produto fica só em `microfrontends/shared/src/product.ts`.
+- `microfrontends/*`: regras e acesso à API fora dos componentes. Nenhum componente usa arquivo de outra pasta (`docs/adr/0013-independent-components.md`). Cabeçalho, tema, cores e nome do produto são cópias iguais em `src/design` de cada aplicativo; `scripts/check-design.sh` confere.
 - Interface só na fronteira externa ou com mais de uma implementação. Camada que só repassa dados é removida.
 - Código, arquivos e commits em inglês. Tela e documentação em português.
 - `README.md` (inglês) e `README.pt-BR.md` mudam juntos.

@@ -1,22 +1,36 @@
 import { federation } from "@module-federation/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
-import { federationMode } from "../../federation.ts";
+/** The shell brings React, and an import map in its page links the apps to it: the same list in all of them. */
+const shared = { react: {}, "react/jsx-runtime": {}, "react-dom": {}, "react-dom/client": {} };
 
-export default defineConfig({
-  base: "/beds/",
-  plugins: [
-    federation({ ...federationMode, name: "beds", exposes: { "./BedMap": "./src/BedMap.tsx" } }),
-    react(),
-    tailwindcss(),
-  ],
-  build: { target: "esnext" },
-  server: {
-    port: 5174,
-    strictPort: true,
-    // Same origin in development, so the API does not need CORS.
-    proxy: { "/api": "http://127.0.0.1:8000" },
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, "");
+  return {
+    // The public address and the name below are the contract with the shell.
+    base: "/beds/",
+    plugins: [
+      federation({
+        name: "beds",
+        exposes: { "./BedMap": "./src/BedMap.tsx" },
+        shared,
+        dts: false,
+        // Experimental, so the version of the plugin is exact.
+        experiments: { hostProvidesAllShared: true },
+      }),
+      react(),
+      tailwindcss(),
+    ],
+    build: { target: "esnext" },
+    server: {
+      port: 5174,
+      strictPort: true,
+      // Same origin in development, so the API does not need CORS.
+      proxy: { "/api": env.GATEWAY_URL ?? "http://127.0.0.1:8000" },
+    },
+    // Where the shell finds the built app on this machine.
+    preview: { host: "127.0.0.1", port: 4174, strictPort: true },
+  };
 });

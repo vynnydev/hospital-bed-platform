@@ -15,6 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.ts", "microfrontends/shell/src", "microfrontends/shell/*.ts", "microfrontends/beds", "microfrontends/shared"],
-  "exclude": ["**/node_modules", "**/dist"]
+  "include": ["*.ts", "src"]
 }

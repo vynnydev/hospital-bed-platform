@@ -1,36 +1,37 @@
-import { fileURLToPath } from "node:url";
-
 import { federation } from "@module-federation/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import sirv from "sirv";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
-import { federationMode } from "../../federation.ts";
+/** The shell brings React, and an import map in its page links the apps to it: the same list in all of them. */
+const shared = { react: {}, "react/jsx-runtime": {}, "react-dom": {}, "react-dom/client": {} };
 
-const beds = fileURLToPath(new URL("../beds/dist", import.meta.url));
-
-/** Serves the built apps in the address of the shell, as they will be published. */
-const builtApps: Plugin = {
-  name: "built-apps",
-  configureServer: ({ middlewares }) => void middlewares.use("/beds", sirv(beds, { dev: true })),
-  configurePreviewServer: ({ middlewares }) => void middlewares.use("/beds", sirv(beds)),
-};
-
-export default defineConfig({
-  plugins: [
-    // The manifest is read when the shell is built or starts, so web-beds is built before.
-    federation({ ...federationMode, name: "shell", remotes: { beds: `${beds}/mf-manifest.json` } }),
-    react(),
-    tailwindcss(),
-    builtApps,
-  ],
-  build: { target: "esnext" },
-  server: {
-    port: 5173,
-    strictPort: true,
-    // Same origin in development, so the API does not need CORS.
-    proxy: { "/api": "http://127.0.0.1:8000" },
-  },
-  preview: { host: "127.0.0.1", port: 4173, strictPort: true },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, "");
+  return {
+    plugins: [
+      federation({
+        name: "shell",
+        // The contract with the app: its public address and what it offers. Nothing of it is needed here.
+        remotes: { beds: "./beds.manifest.json" },
+        shared,
+        dts: false,
+        // Experimental, so the version of the plugin is exact.
+        experiments: { hostProvidesAllShared: true },
+      }),
+      react(),
+      tailwindcss(),
+    ],
+    build: { target: "esnext" },
+    server: {
+      port: 5173,
+      strictPort: true,
+      // One address for everything, as it will be published. "preview" uses the same list.
+      proxy: {
+        "/api": env.GATEWAY_URL ?? "http://127.0.0.1:8000",
+        "/beds/": env.BEDS_URL ?? "http://127.0.0.1:4174",
+      },
+    },
+    preview: { host: "127.0.0.1", port: 4173, strictPort: true },
+  };
 });

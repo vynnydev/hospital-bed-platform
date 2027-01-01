@@ -13,13 +13,15 @@ concurrency:
   # On main every commit keeps its own result.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The jobs of a component first copy its folder out of the repository and only use the copy.
+# That proves that it does not need any file of another folder: see ADR 0013.
 jobs:
   bed-service:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: microservices/bed-service
+        working-directory: ${{ github.workspace }}/../alone
     services:
       postgres: &postgres
         image: postgres:18-alpine
@@ -43,6 +45,8 @@ jobs:
           persist-credentials: false
       - &uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: cp -r microservices/bed-service ../alone
+        working-directory: ${{ github.workspace }}
       # Dependencies come ready to use: none may run its own setup code.
       - run: uv sync --locked --no-install-project --no-build
       - run: uv run ruff format --check .
@@ -57,9 +61,11 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: gateway
+        working-directory: ${{ github.workspace }}/../alone
     steps:
       - *checkout
+      - run: cp -r gateway ../alone
+        working-directory: ${{ github.workspace }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -70,17 +76,27 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-  # The shell, web-beds and what they share.
   web:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shell, beds]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/../alone
     steps:
       - *checkout
+      - run: cp -r "microfrontends/$APP" ../alone
+        working-directory: ${{ github.workspace }}
+        env:
+          APP: ${{ matrix.app }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: microfrontends/${{ matrix.app }}/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
@@ -98,12 +114,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
+            e2e/package-lock.json
             gateway/package-lock.json
-      - run: npm ci --omit=dev --ignore-scripts --prefix gateway
-      - run: npm ci --ignore-scripts
-      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+            microfrontends/*/package-lock.json
+      - &install-web
+        name: Install the gateway, each web app and the browser
+        run: |
+          npm ci --omit=dev --ignore-scripts --prefix gateway
+          for folder in microfrontends/* e2e; do npm ci --ignore-scripts --prefix "$folder"; done
+          e2e/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: npm --prefix e2e run typecheck
+      - run: npm --prefix e2e run lint
+      - run: npm --prefix e2e test
 
   # The apps talking to each other: web, gateway, bed service and database. Nothing is simulated.
   smoke:
@@ -123,12 +145,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
+            e2e/package-lock.json
             gateway/package-lock.json
+            microfrontends/*/package-lock.json
       - run: uv sync --locked --no-dev --no-install-project --no-build --directory microservices/bed-service
-      - run: npm ci --omit=dev --ignore-scripts --prefix gateway
-      - run: npm ci --ignore-scripts
-      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - *install-web
       - run: scripts/smoke.sh
 
   # The images as they would run in the cloud, on ARM, the processor planned for Fargate.
@@ -172,6 +193,8 @@ jobs:
       - *uv
       - name: Documentation links
         run: python3 scripts/check_docs.py
+      - name: Same design in every web app
+        run: scripts/check-design.sh
       - name: Workflow syntax
         env:
           VERSION: 1.7.12
