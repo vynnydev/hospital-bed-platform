@@ -4,19 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "workspaces": [
-    "apps/web",
-    "apps/web-beds",
-    "packages/web-shared"
+    "microfrontends/shell",
+    "microfrontends/beds",
+    "microfrontends/shared"
   ],
   "engines": {
     "node": ">=24.15.0"
   },
   "scripts": {
-    "build": "npm run build -w apps/web-beds && npm run build -w apps/web",
+    "build": "npm run build -w microfrontends/beds && npm run build -w microfrontends/shell",
     "typecheck": "tsc",
-    "lint": "eslint apps/web apps/web-beds packages --max-warnings 0",
+    "lint": "eslint microfrontends --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "tsc -p apps/web/e2e && playwright test -c apps/web"
+    "test:e2e": "tsc -p microfrontends/shell/e2e && playwright test -c microfrontends/shell"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

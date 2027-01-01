@@ -3,7 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "web-shared/tokens.css";
 @source "./";
-@source "../../../packages/web-shared/src";
+@source "../../shared/src";
 
 /* These follow the state of the bed, set by data-state. */
 @theme inline {

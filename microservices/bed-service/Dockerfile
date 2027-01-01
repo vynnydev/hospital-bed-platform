@@ -3,16 +3,16 @@ FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada
 FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
-WORKDIR /app/apps/bed-service
+WORKDIR /app/microservices/bed-service
 COPY pyproject.toml uv.lock ./
 # Only what uv.lock pins, ready to use: nothing runs setup code here, not even our own package.
 RUN uv sync --locked --no-dev --no-install-project --no-build
 
 FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 # Same folders as the repository. Our code runs from src, without being packaged.
-WORKDIR /app/apps/bed-service
-ENV PATH=/app/apps/bed-service/.venv/bin:$PATH PYTHONPATH=/app/apps/bed-service/src PYTHONUNBUFFERED=1
-COPY --from=build /app/apps/bed-service/.venv .venv
+WORKDIR /app/microservices/bed-service
+ENV PATH=/app/microservices/bed-service/.venv/bin:$PATH PYTHONPATH=/app/microservices/bed-service/src PYTHONUNBUFFERED=1
+COPY --from=build /app/microservices/bed-service/.venv .venv
 COPY alembic.ini ./
 COPY migrations migrations
 COPY src src

@@ -43,8 +43,8 @@ A branch `docs/phase-0-discovery` termina quando houver:
 
 | Parte | Escolha |
 |---|---|
-| Web | React, TypeScript, Vite, Tailwind e shadcn/ui: casca em `apps/web` e telas de leitos em `apps/web-beds`. Ver a decisão [0012](../adr/0012-microfrontends.md) |
-| Serviços | `apps/gateway` em TypeScript com GraphQL; `apps/bed-service` em Python com FastAPI. Ver as decisões [0001](../adr/0001-gateway-and-services.md) e [0002](../adr/0002-graphql-gateway.md) |
+| Web | React, TypeScript, Vite, Tailwind e shadcn/ui: casca em `microfrontends/shell` e telas de leitos em `microfrontends/beds`. Ver a decisão [0012](../adr/0012-microfrontends.md) |
+| Serviços | `gateway` em TypeScript com GraphQL; `microservices/bed-service` em Python com FastAPI. Ver as decisões [0001](../adr/0001-gateway-and-services.md) e [0002](../adr/0002-graphql-gateway.md) |
 | Banco | PostgreSQL |
 | Local | PostgreSQL em container; API e web direto no terminal |
 | CI | GitHub Actions: lint, tipos, testes e build |

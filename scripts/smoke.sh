@@ -23,9 +23,9 @@ for port in 8000 8001; do
   fi
 done
 
-(cd apps/bed-service && .venv/bin/alembic upgrade head)
-(cd apps/bed-service && exec .venv/bin/uvicorn bed_service.main:app --port 8001) >"$logs/bed-service.log" 2>&1 & pids+=($!)
-(cd apps/gateway && exec node src/main.ts) >"$logs/gateway.log" 2>&1 & pids+=($!)
+(cd microservices/bed-service && .venv/bin/alembic upgrade head)
+(cd microservices/bed-service && exec .venv/bin/uvicorn bed_service.main:app --port 8001) >"$logs/bed-service.log" 2>&1 & pids+=($!)
+(cd gateway && exec node src/main.ts) >"$logs/gateway.log" 2>&1 & pids+=($!)
 
 ask() {
   local query=$1
@@ -43,8 +43,8 @@ admit_in_the_browser() {
     echo "O banco já tem dados. O teste no navegador precisa de um banco vazio." >&2
     return 1
   fi
-  (cd apps/bed-service && .venv/bin/python -m bed_service.seed)
-  SMOKE_DATABASE=temporary node_modules/.bin/playwright test -c apps/web/playwright.smoke.config.ts
+  (cd microservices/bed-service && .venv/bin/python -m bed_service.seed)
+  SMOKE_DATABASE=temporary node_modules/.bin/playwright test -c microfrontends/shell/playwright.smoke.config.ts
 }
 
 for _ in $(seq 30); do

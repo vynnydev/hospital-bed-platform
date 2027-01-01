@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: apps/bed-service
+        working-directory: microservices/bed-service
     services:
       postgres: &postgres
         image: postgres:18-alpine
@@ -57,14 +57,14 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: apps/gateway
+        working-directory: gateway
     steps:
       - *checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/gateway/package-lock.json
+          cache-dependency-path: gateway/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
@@ -99,8 +99,8 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            apps/gateway/package-lock.json
-      - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
+            gateway/package-lock.json
+      - run: npm ci --omit=dev --ignore-scripts --prefix gateway
       - run: npm ci --ignore-scripts
       - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
@@ -114,7 +114,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://bed_platform@127.0.0.1:5433/bed_platform
       BED_SERVICE_URL: http://127.0.0.1:8001
-      PYTHONPATH: ${{ github.workspace }}/apps/bed-service/src
+      PYTHONPATH: ${{ github.workspace }}/microservices/bed-service/src
     steps:
       - *checkout
       - *uv
@@ -124,9 +124,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            apps/gateway/package-lock.json
-      - run: uv sync --locked --no-dev --no-install-project --no-build --directory apps/bed-service
-      - run: npm ci --omit=dev --ignore-scripts --prefix apps/gateway
+            gateway/package-lock.json
+      - run: uv sync --locked --no-dev --no-install-project --no-build --directory microservices/bed-service
+      - run: npm ci --omit=dev --ignore-scripts --prefix gateway
       - run: npm ci --ignore-scripts
       - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: scripts/smoke.sh

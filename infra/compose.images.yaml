@@ -47,13 +47,13 @@ services:
 
   bed-service:
     <<: *bed-service
-    build: ../apps/bed-service
+    build: ../microservices/bed-service
     depends_on:
       seed: { condition: service_completed_successfully }
 
   gateway:
     <<: *app
-    build: ../apps/gateway
+    build: ../gateway
     image: bed-platform/gateway:local
     environment:
       BED_SERVICE_URL: http://bed-service:8001

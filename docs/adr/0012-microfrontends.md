@@ -1,7 +1,7 @@
 # 0012. Web dividida em microfrontends
 
 - **Situação:** aceita em 29/12/2026
-- **Vale para:** `apps/web` e os próximos aplicativos da web
+- **Vale para:** `microfrontends/shell` e os próximos aplicativos da web
 
 ## Contexto
 
@@ -17,7 +17,7 @@
 - **Module Federation no modo `hostProvidesAllShared`,** do plugin oficial para Vite. A casca fornece o React, e o navegador liga as partes por um mapa de importação.
 - **Versão exata do plugin,** 1.26.3, a que foi medida.
 - **O estilo de cada aplicativo vai dentro do JavaScript dele.** Chegam juntos ou não chegam, então a tela nunca abre sem estilo. Também é um pedido a menos e não exige exceção na política de segurança de conteúdo.
-- **Um só arquivo de versões** para a casca, os aplicativos e o `packages/web-shared`, que tem apenas o que mais de um usa: cabeçalho, tema e cores.
+- **Um só arquivo de versões** para a casca, os aplicativos e o `microfrontends/shared`, que tem apenas o que mais de um usa: cabeçalho, tema e cores.
 - **Playwright em todos,** e antes da divisão: os mesmos testes passam antes e depois.
 
 ![A casca carrega cada aplicativo da web, e todos falam só com o gateway](../diagrams/architecture/microfrontends.png)

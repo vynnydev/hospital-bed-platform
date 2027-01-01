@@ -234,8 +234,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ## Tests
 
 ```bash
-uv run --directory apps/bed-service pytest -m "not integration"
-npm --prefix apps/gateway test
+uv run --directory microservices/bed-service pytest -m "not integration"
+npm --prefix gateway test
 npm test
 npm run test:e2e
 ```
@@ -254,11 +254,11 @@ Every pull request goes through the same checks: tests, the apps talking to each
 
 | Folder | Content |
 |---|---|
-| `apps/gateway` | GraphQL, the only entry point of the web app |
-| `apps/bed-service` | Beds, admissions, blocks and cleaning |
-| `apps/web` | Shell of the web app: opens the page and each app |
-| `apps/web-beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
-| `packages/web-shared` | Header, theme and colours used by the shell and the apps |
+| `gateway` | GraphQL, the only entry point of the web app |
+| `microservices/bed-service` | Beds, admissions, blocks and cleaning |
+| `microfrontends/shell` | Shell of the web app: opens the page and each app |
+| `microfrontends/beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
+| `microfrontends/shared` | Header, theme and colours used by the shell and the apps. Temporary: each one will have its own copy |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
 | `infra` | Local PostgreSQL, the images running together and [Terraform](infra/terraform/README.md) for AWS, not applied yet |
 | `scripts` | `dev.sh`, which runs everything |
