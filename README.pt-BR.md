@@ -78,6 +78,10 @@ O hospital inteiro em uma tela, com o tempo de cada leito no estado atual.
 
 ![Todos os leitos do hospital juntos, por andar e área](docs/images/bed-map-compact.png)
 
+**Voltar no tempo** mostra como estavam os leitos em outro dia e horário. É só para consulta: nada pode ser mudado no passado.
+
+![O mapa compacto em um momento do passado, com a escolha de dia e horário](docs/images/bed-map-past.png)
+
 ### Andar e quarto em 3D
 
 Um botão alterna entre a planta e o 3D. A planta é a leitura mais rápida, e o 3D ajuda a se localizar. Os dois mostram os mesmos leitos.
@@ -122,7 +126,7 @@ As entradas, saídas e transferências previstas para hoje, por área. A tela s�
 
 O que mudou, quando, por quê e quem fez, com filtros por leito, tipo de mudança e pessoa. Não mostra o nome do paciente.
 
-![Histórico em linha do tempo, com o motivo e a pessoa de cada mudança](docs/images/history.png)
+![Histórico em cartões por dia, com o motivo e a pessoa de cada mudança](docs/images/history.png)
 
 ### Painel
 
