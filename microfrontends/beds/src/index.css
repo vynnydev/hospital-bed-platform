@@ -1,9 +1,8 @@
 /* No reset and no fonts: the page that opens the map brings them. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@import "web-shared/tokens.css";
+@import "./design/tokens.css";
 @source "./";
-@source "../../shared/src";
 
 /* These follow the state of the bed, set by data-state. */
 @theme inline {

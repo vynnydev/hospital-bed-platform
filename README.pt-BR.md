@@ -240,8 +240,9 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory microservices/bed-service pytest -m "not integration"
 npm --prefix gateway test
-npm test
-npm run test:e2e
+npm --prefix microfrontends/shell test
+npm --prefix microfrontends/beds test
+npm --prefix e2e test
 ```
 
 O último abre a web em um navegador de verdade, que precisa ser [baixado uma vez](docs/runbooks/run-locally.md#testes-no-navegador). O teste de integração precisa do banco ligado. Todas as verificações e os problemas comuns estão no [guia de uso](docs/runbooks/run-locally.md).
@@ -262,10 +263,12 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 | `microservices/bed-service` | Leitos, internações, bloqueios e limpeza |
 | `microfrontends/shell` | Casca da web: abre a página e cada aplicativo |
 | `microfrontends/beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
-| `microfrontends/shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos. Provisória: cada um terá a sua cópia |
+| `e2e` | Testes do produto inteiro em um navegador de verdade, a única pasta que conhece várias partes |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
 | `infra` | PostgreSQL local, as imagens rodando juntas e o [Terraform](infra/terraform/README.md) para a AWS, ainda não aplicado |
 | `scripts` | `dev.sh`, que liga tudo |
+
+Cada componente instala, testa e constrói sozinho, sem arquivo de outra pasta. A CI prova isso em uma cópia fora do repositório: [componentes independentes](docs/adr/0013-independent-components.md).
 
 ## Próximas fases
 

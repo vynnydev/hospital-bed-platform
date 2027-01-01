@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
-import { PageHeader } from "web-shared/PageHeader";
+
+import { PageHeader } from "./design/PageHeader";
 
 interface Props {
   title: string;

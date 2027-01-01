@@ -2,9 +2,9 @@ import "./index.css";
 
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { product } from "web-shared/product";
-import { applyTheme, savedTheme } from "web-shared/theme";
 
+import { product } from "./design/product";
+import { applyTheme, savedTheme } from "./design/theme";
 import { RemoteApp } from "./RemoteApp";
 
 const BedMap = lazy(() => import("beds/BedMap"));

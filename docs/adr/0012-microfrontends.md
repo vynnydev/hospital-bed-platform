@@ -2,6 +2,7 @@
 
 - **Situação:** aceita em 29/12/2026
 - **Vale para:** `microfrontends/shell` e os próximos aplicativos da web
+- **Ajustada por:** [0013](0013-independent-components.md), em 31/12/2026: cada aplicativo tem as próprias dependências e a própria cópia do visual
 
 ## Contexto
 
@@ -17,7 +18,7 @@
 - **Module Federation no modo `hostProvidesAllShared`,** do plugin oficial para Vite. A casca fornece o React, e o navegador liga as partes por um mapa de importação.
 - **Versão exata do plugin,** 1.26.3, a que foi medida.
 - **O estilo de cada aplicativo vai dentro do JavaScript dele.** Chegam juntos ou não chegam, então a tela nunca abre sem estilo. Também é um pedido a menos e não exige exceção na política de segurança de conteúdo.
-- **Um só arquivo de versões** para a casca, os aplicativos e o `microfrontends/shared`, que tem apenas o que mais de um usa: cabeçalho, tema e cores.
+- **Cada aplicativo com o próprio arquivo de versões** e a própria cópia do cabeçalho, do tema e das cores. Até 31/12/2026, eram comuns.
 - **Playwright em todos,** e antes da divisão: os mesmos testes passam antes e depois.
 
 ![A casca carrega cada aplicativo da web, e todos falam só com o gateway](../diagrams/architecture/microfrontends.png)
@@ -63,9 +64,9 @@ Um sem o outro não resolve: o tempo volta para perto de 2 s.
 - **Ganho:** se o `web-beds` não carregar, a casca abre e avisa. Ele também pode ser publicado sozinho, sem refazer a casca.
 - **Custo:** mais builds, mais peças e um recurso experimental. O primeiro carregamento cresce 7%.
 - **Cache:** mudar só uma cor do mapa faz o navegador baixar de novo o arquivo inteiro do `web-beds`, de cerca de 8 KB.
-- **Ordem de construção:** a casca precisa do `web-beds` já construído para iniciar e para o build. Depois de publicada, não.
+- **Ordem de construção:** nenhuma. A casca conhece o `web-beds` por um contrato, e não pelos arquivos dele.
 - **Desenvolvimento:** no `web-beds` sozinho, a mudança aparece na hora. Dentro da casca, é preciso recarregar a página.
-- **Atualizar o React** vale para todos ao mesmo tempo.
+- **Atualizar o React** precisa acontecer em todos ao mesmo tempo, porque a casca fornece uma versão só.
 - **O arquivo de entrada de cada aplicativo** não pode ficar em cache longo. Os arquivos da versão anterior ficam guardados por um tempo, para quem está com a página aberta.
 - **A política de segurança de conteúdo** precisa autorizar o mapa de importação.
 

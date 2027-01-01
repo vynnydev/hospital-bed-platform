@@ -240,8 +240,9 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ```bash
 uv run --directory microservices/bed-service pytest -m "not integration"
 npm --prefix gateway test
-npm test
-npm run test:e2e
+npm --prefix microfrontends/shell test
+npm --prefix microfrontends/beds test
+npm --prefix e2e test
 ```
 
 The last one opens the web app in a real browser, which has to be [downloaded once](docs/runbooks/run-locally.md#testes-no-navegador). The integration test needs the database running. All the checks and common problems are in the [runbook](docs/runbooks/run-locally.md).
@@ -262,10 +263,12 @@ Every pull request goes through the same checks: tests, the apps talking to each
 | `microservices/bed-service` | Beds, admissions, blocks and cleaning |
 | `microfrontends/shell` | Shell of the web app: opens the page and each app |
 | `microfrontends/beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
-| `microfrontends/shared` | Header, theme and colours used by the shell and the apps. Temporary: each one will have its own copy |
+| `e2e` | Tests of the whole product in a real browser, the only folder that knows several parts |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
 | `infra` | Local PostgreSQL, the images running together and [Terraform](infra/terraform/README.md) for AWS, not applied yet |
 | `scripts` | `dev.sh`, which runs everything |
+
+Each component installs, tests and builds on its own, without any file of another folder. The CI proves it on a copy outside the repository: [independent components](docs/adr/0013-independent-components.md) (in Portuguese).
 
 ## Roadmap
 

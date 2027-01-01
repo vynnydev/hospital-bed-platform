@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import { PageHeader } from "web-shared/PageHeader";
+import { PageHeader } from "../../design/PageHeader";
 import { type Answer, useAnswer } from "../../use-answer";
 import type { AdmissionSource, BedPlace } from "../admission/admission";
 import { AdmissionDialog, type Closing } from "../admission/AdmissionDialog";

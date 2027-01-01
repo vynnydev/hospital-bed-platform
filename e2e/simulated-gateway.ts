@@ -1,7 +1,7 @@
 import { type Page, test as base } from "@playwright/test";
 
-import { createGateway } from "../../../gateway/src/gateway.ts";
-import { createServiceClient } from "../../../gateway/src/service-client.ts";
+import { createGateway } from "../gateway/src/gateway.ts";
+import { createServiceClient } from "../gateway/src/service-client.ts";
 import { type BedService, startBedService } from "./bed-service.ts";
 
 // The gateway writes each failure of the service, and here the failures are on purpose.
