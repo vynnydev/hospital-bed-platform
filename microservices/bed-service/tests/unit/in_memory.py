@@ -9,6 +9,7 @@ from bed_service.modules.audit.domain.audit_event import AuditEvent
 from bed_service.modules.beds.domain.bed_block import BedBlock
 from bed_service.modules.beds.domain.layout import BedState
 from bed_service.modules.beds.domain.placed_bed import BedPlace, PlacedBed
+from bed_service.modules.beds.domain.reservation import Reservation, current_state
 from bed_service.modules.housekeeping.domain.cleaning import CleaningOutcome, CleaningTask
 
 HOSPITAL_ID = uuid4()
@@ -21,10 +22,22 @@ class Hospital:
         self.tasks: dict[UUID, CleaningTask] = {}
         self.events: list[AuditEvent] = []
         self.blocks: dict[UUID, UUID] = {}
+        self.reservations: dict[UUID, Reservation] = {}
+        self.now = NOW
         self.when_locked: Callable[[], None] = lambda: None
 
     def find_bed(self, bed_id: UUID) -> PlacedBed:
-        return PlacedBed(bed_id, self.beds[bed_id], HOSPITAL_ID, None, (bed_id,))
+        held = next(iter(Reservations(self).list_open(bed_id, None)), None)
+        state = current_state(self.beds[bed_id], held.expires_at if held else None, self.now)
+        return PlacedBed(
+            bed_id,
+            state,
+            HOSPITAL_ID,
+            None,
+            (bed_id,),
+            self.now,
+            held.bed_request_id if held and state is BedState.RESERVED else None,
+        )
 
     def lock(self, bed_id: UUID) -> PlacedBed:
         self.when_locked()
@@ -74,6 +87,31 @@ class Tasks:
 
     def list_open(self, bed_ids: Collection[UUID]) -> list[CleaningTask]:
         return [t for t in self._tasks.values() if t.bed_id in bed_ids and not t.closed_at]
+
+
+class Reservations:
+    def __init__(self, hospital: Hospital) -> None:
+        self._all = hospital.reservations
+
+    def find(self, reservation_id: UUID) -> Reservation | None:
+        return self._all.get(reservation_id)
+
+    def list_open(self, bed_id: UUID, request_id: UUID | None) -> list[Reservation]:
+        return [
+            r
+            for r in self._all.values()
+            if not r.ended_at and (r.bed_id == bed_id or r.bed_request_id == request_id)
+        ]
+
+    lock_open = list_open
+
+    def list_active(self, request_ids: Collection[UUID]) -> list[Reservation]:
+        raise NotImplementedError
+
+    def add(self, reservation: Reservation) -> None:
+        self._all[reservation.id] = reservation
+
+    save_end = add
 
 
 class Beds:

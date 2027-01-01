@@ -7,14 +7,19 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy import Uuid as UuidType
 
 from bed_service.modules.beds.domain.bed_block import BlockReason
 from bed_service.modules.beds.domain.layout import BedKind, BedState, CorridorSide, Specialty
+from bed_service.modules.beds.domain.reservation import ReservationOutcome
 from bed_service.shared.tables import enum_column, metadata, one_open
 
 POSITIVE_POSITION = "position > 0"
+
+# One clock for every process. Read by each statement, so it is never older than a lock before it.
+DATABASE_TIME = func.statement_timestamp(type_=DateTime(timezone=True))
 
 hospitals = Table(
     "hospitals",
@@ -73,6 +78,8 @@ beds = Table(
     UniqueConstraint("room_id", "name"),
     UniqueConstraint("room_id", "position"),
     CheckConstraint(POSITIVE_POSITION, name="position_positive"),
+    # It comes from the reservation: see current_state.
+    CheckConstraint("state <> 'reserved'", name="state_not_reserved"),
 )
 
 bed_blocks = Table(
@@ -88,4 +95,33 @@ bed_blocks = Table(
 
 ONE_OPEN_BLOCK_PER_BED = one_open(
     "uq_bed_blocks_open_bed", bed_blocks.c.bed_id, bed_blocks.c.ended_at
+)
+
+bed_reservations = Table(
+    "bed_reservations",
+    metadata,
+    Column("id", UuidType, primary_key=True),
+    Column("bed_id", ForeignKey("beds.id"), nullable=False),
+    Column("bed_request_id", ForeignKey("bed_requests.id"), nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("reserved_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("outcome", enum_column(ReservationOutcome, "outcome")),
+    CheckConstraint("expires_at > reserved_at", name="deadline_after_start"),
+    CheckConstraint("(ended_at IS NULL) = (outcome IS NULL)", name="ended_with_outcome"),
+)
+
+ONE_OPEN_RESERVATION_PER_BED = one_open(
+    "uq_bed_reservations_open_bed", bed_reservations.c.bed_id, bed_reservations.c.ended_at
+)
+ONE_OPEN_RESERVATION_PER_REQUEST = one_open(
+    "uq_bed_reservations_open_request",
+    bed_reservations.c.bed_request_id,
+    bed_reservations.c.ended_at,
+)
+# At most one row for each bed, because of the index above.
+beds_with_reservation = beds.outerjoin(
+    bed_reservations,
+    (bed_reservations.c.bed_id == beds.c.id) & bed_reservations.c.ended_at.is_(None),
 )

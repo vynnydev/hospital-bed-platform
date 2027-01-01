@@ -56,7 +56,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed. The services also block and clean beds and record discharges and departures. The screens for that come next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed. The services also reserve, block and clean beds and record discharges and departures. The screens for that come next.
 
 ## Screens
 
@@ -77,6 +77,10 @@ Dark is the default, and one click changes to the light theme. The choice is kep
 The whole hospital on one screen, with how long each bed has been in its current state.
 
 ![All the beds of the hospital together, by floor and department](docs/images/bed-map-compact.png)
+
+**Voltar no tempo** ("go back in time") shows how the beds were on another day and time. It is read-only: nothing can be changed in the past.
+
+![The compact map at a moment in the past, with the day and time controls](docs/images/bed-map-past.png)
 
 ### Floor and room in 3D
 
@@ -122,7 +126,7 @@ The arrivals, departures and transfers expected today, by department. The screen
 
 What changed, when, why and who did it, with filters by bed, type of change and person. It does not show the name of the patient.
 
-![History as a timeline, with the reason and the person behind each change](docs/images/history.png)
+![History in one card per day, with the reason and the person behind each change](docs/images/history.png)
 
 ### Dashboard
 

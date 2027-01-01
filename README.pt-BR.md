@@ -56,7 +56,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre. Os serviços também já bloqueiam e limpam leitos e registram a alta e a saída. As telas para isso são o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre. Os serviços também já reservam, bloqueiam e limpam leitos e registram a alta e a saída. As telas para isso são o próximo passo.
 
 ## Telas
 
@@ -77,6 +77,10 @@ O modo escuro é o padrão, e um clique muda para o claro. A escolha fica guarda
 O hospital inteiro em uma tela, com o tempo de cada leito no estado atual.
 
 ![Todos os leitos do hospital juntos, por andar e área](docs/images/bed-map-compact.png)
+
+**Voltar no tempo** mostra como estavam os leitos em outro dia e horário. É só para consulta: nada pode ser mudado no passado.
+
+![O mapa compacto em um momento do passado, com a escolha de dia e horário](docs/images/bed-map-past.png)
 
 ### Andar e quarto em 3D
 
@@ -122,7 +126,7 @@ As entradas, saídas e transferências previstas para hoje, por área. A tela s�
 
 O que mudou, quando, por quê e quem fez, com filtros por leito, tipo de mudança e pessoa. Não mostra o nome do paciente.
 
-![Histórico em linha do tempo, com o motivo e a pessoa de cada mudança](docs/images/history.png)
+![Histórico em cartões por dia, com o motivo e a pessoa de cada mudança](docs/images/history.png)
 
 ### Painel
 

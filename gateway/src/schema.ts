@@ -39,6 +39,18 @@ interface ConfirmDepartureInput {
   reason: string;
 }
 
+interface ReserveBedInput {
+  bedId: string;
+  bedRequestId: string;
+  reason: string;
+  minutes?: number | null;
+}
+
+interface CancelReservationInput {
+  reservationId: string;
+  reason: string;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
@@ -83,6 +95,20 @@ async function changeAdmission(
   return { __typename: "DischargeSaved", admissionId: (answer.body as { id: string }).id };
 }
 
+/** What the mutations that change a reservation answer, from the answer of the service. */
+function reservationResult({ status, body }: PostAnswer) {
+  if (status === "done") {
+    const { id, expires_at } = body as { id: string; expires_at?: string };
+    return expires_at
+      ? { __typename: "BedReserved", reservationId: id, expiresAt: expires_at }
+      : { __typename: "ReservationCancelled", reservationId: id };
+  }
+  const reason = status === "not_found" ? "not_found" : (body as { detail: string }).detail;
+  return { __typename: "ReservationRefused", reason };
+}
+
+const RESERVATION_NOT_FOUND = { __typename: "ReservationRefused", reason: "not_found" };
+
 const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
 
 export const schema = createSchema<GatewayContext>({
@@ -102,6 +128,8 @@ export const schema = createSchema<GatewayContext>({
       bedOccupant(bedId: ID!): BedOccupant
       "Why the bed is out of use now. Null when it is not blocked."
       bedBlock(bedId: ID!): BedBlock
+      "Who the bed is held for. Null when it is not reserved, or when the deadline passed."
+      bedReservation(bedId: ID!): BedReservation
       """
       Beds that wait for cleaning, are in cleaning or wait for the release. Longest wait first.
       Never says who was in the bed, or why they left.
@@ -145,6 +173,81 @@ export const schema = createSchema<GatewayContext>({
       cancelDischarge(input: CancelDischargeInput!): DischargeResult!
       "The patient left. The bed goes to cleaning, never straight to available."
       confirmDeparture(input: ConfirmDepartureInput!): DischargeResult!
+      """
+      Holds an available bed for one patient, for a limited time. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedReservation before trying again.
+      """
+      reserveBed(input: ReserveBedInput!): ReserveBedResult!
+      """
+      Makes a reserved bed available. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedReservation before trying again.
+      """
+      cancelReservation(input: CancelReservationInput!): CancelReservationResult!
+    }
+
+    input ReserveBedInput {
+      bedId: ID!
+      bedRequestId: ID!
+      "Goes to the audit. At most 500 characters."
+      reason: String!
+      "From 1 minute to 24 hours. Two hours when it is not informed."
+      minutes: Int
+    }
+
+    input CancelReservationInput {
+      reservationId: ID!
+      "Goes to the audit. At most 500 characters."
+      reason: String!
+    }
+
+    union ReserveBedResult = BedReserved | ReservationRefused
+
+    union CancelReservationResult = ReservationCancelled | ReservationRefused
+
+    type BedReserved {
+      reservationId: ID!
+      "ISO 8601."
+      expiresAt: String!
+    }
+
+    type ReservationCancelled {
+      reservationId: ID!
+    }
+
+    type ReservationRefused {
+      reason: ReservationRefusal!
+    }
+
+    enum ReservationRefusal {
+      bed_not_available
+      patient_already_admitted
+      "The patient already has another bed reserved."
+      patient_already_reserved
+      different_hospital
+      "It was used, cancelled, or its deadline passed."
+      reservation_ended
+      reason_required
+      invalid_duration
+      not_found
+    }
+
+    type BedReservation {
+      id: ID!
+      bedRequestId: ID!
+      patient: Patient!
+      reason: String!
+      "ISO 8601."
+      reservedAt: String!
+      "ISO 8601. From this moment on, the bed is available."
+      expiresAt: String!
+    }
+
+    "The bed held for a patient who waits."
+    type HeldBed {
+      reservationId: ID!
+      bedId: ID!
+      "ISO 8601."
+      expiresAt: String!
     }
 
     input PlanDischargeInput {
@@ -317,6 +420,8 @@ export const schema = createSchema<GatewayContext>({
       bed_not_available
       patient_already_admitted
       different_hospital
+      "Another bed is reserved for the patient. That reservation is cancelled first."
+      reserved_elsewhere
       justification_required
       not_found
     }
@@ -332,6 +437,8 @@ export const schema = createSchema<GatewayContext>({
       neededSpecialty: Specialty
       "ISO 8601."
       requestedAt: String!
+      "Null when no bed is reserved for the patient."
+      reservation: HeldBed
     }
 
     type BedOccupant {
@@ -486,6 +593,10 @@ export const schema = createSchema<GatewayContext>({
         if (!areIds(bedId)) return null;
         return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/block`, requestId);
       },
+      bedReservation(_parent, { bedId }: { bedId: string }, { requestId, services }) {
+        if (!areIds(bedId)) return null;
+        return services.bedService.get(`/beds/${encodeURIComponent(bedId)}/reservation`, requestId);
+      },
       cleaningTasks(_parent, { hospitalId }: { hospitalId: string }, { requestId, services }) {
         if (!areIds(hospitalId)) return [];
         return services.bedService.get(
@@ -544,6 +655,30 @@ export const schema = createSchema<GatewayContext>({
         changeAdmission(context, input.admissionId, "discharge/cancel", { reason: input.reason }),
       confirmDeparture: (_parent, { input }: { input: ConfirmDepartureInput }, context) =>
         changeAdmission(context, input.admissionId, "departure", { reason: input.reason }),
+      async reserveBed(_parent, { input }: { input: ReserveBedInput }, { requestId, services }) {
+        if (!areIds(input.bedId, input.bedRequestId)) return RESERVATION_NOT_FOUND;
+        const answer = await services.bedService.post(
+          `/beds/${encodeURIComponent(input.bedId)}/reservation`,
+          {
+            bed_request_id: input.bedRequestId,
+            reason: input.reason,
+            minutes: input.minutes ?? null,
+          },
+          requestId,
+        );
+        return reservationResult(answer);
+      },
+      async cancelReservation(
+        _parent,
+        { input }: { input: CancelReservationInput },
+        { requestId, services },
+      ) {
+        if (!areIds(input.reservationId)) return RESERVATION_NOT_FOUND;
+        const path = `/reservations/${encodeURIComponent(input.reservationId)}/cancel`;
+        return reservationResult(
+          await services.bedService.post(path, { reason: input.reason }, requestId),
+        );
+      },
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
@@ -556,6 +691,16 @@ export const schema = createSchema<GatewayContext>({
       dischargeOrderedAt: (occupant: { discharge_ordered_at: string | null }) =>
         occupant.discharge_ordered_at,
       admittedAt: (occupant: { admitted_at: string }) => occupant.admitted_at,
+    },
+    BedReservation: {
+      bedRequestId: (reservation: { bed_request_id: string }) => reservation.bed_request_id,
+      reservedAt: (reservation: { reserved_at: string }) => reservation.reserved_at,
+      expiresAt: (reservation: { expires_at: string }) => reservation.expires_at,
+    },
+    HeldBed: {
+      reservationId: (held: { reservation_id: string }) => held.reservation_id,
+      bedId: (held: { bed_id: string }) => held.bed_id,
+      expiresAt: (held: { expires_at: string }) => held.expires_at,
     },
     BedBlock: {
       startedAt: (block: { started_at: string }) => block.started_at,

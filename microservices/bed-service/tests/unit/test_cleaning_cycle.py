@@ -4,7 +4,7 @@ from datetime import timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from in_memory import HOSPITAL_ID, NOW, Beds, Hospital, Tasks
+from in_memory import HOSPITAL_ID, NOW, Beds, Hospital, Reservations, Tasks
 
 from bed_service.modules.audit.application.audit_log import (
     DEMO_BED_MANAGER,
@@ -57,7 +57,15 @@ def step(
 def block(hospital: Hospital, bed_id: UUID) -> None:
     why = BedBlock(BlockReason.MAINTENANCE)
     block_bed(
-        bed_id, why, DEMO_BED_MANAGER, NOW, Beds(hospital), hospital, Tasks(hospital), hospital
+        bed_id,
+        why,
+        DEMO_BED_MANAGER,
+        NOW,
+        Beds(hospital),
+        hospital,
+        Tasks(hospital),
+        Reservations(hospital),
+        hospital,
     )
 
 

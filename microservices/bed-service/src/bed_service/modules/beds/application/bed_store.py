@@ -14,6 +14,7 @@ class BedStore(Protocol):
     def lock(self, bed_id: UUID) -> PlacedBed | None:
         """Holds the room and then the bed until the end of the transaction."""
 
-    def places_in(self, hospital_id: UUID, states: Collection[BedState]) -> list[BedPlace]: ...
+    def places_in(self, hospital_id: UUID, states: Collection[BedState]) -> list[BedPlace]:
+        """By the saved state, which never says that a bed is reserved."""
 
     def change_state(self, bed_id: UUID, state: BedState) -> None: ...

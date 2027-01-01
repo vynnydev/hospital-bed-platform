@@ -20,7 +20,8 @@ audit_events = Table(
     CheckConstraint(
         # Only what happens to an empty bed has no admission.
         "admission_id IS NOT NULL OR action IN ('bed_blocked', 'bed_unblocked', "
-        "'cleaning_started', 'cleaning_finished', 'cleaning_rejected', 'bed_released')",
+        "'cleaning_started', 'cleaning_finished', 'cleaning_rejected', 'bed_released', "
+        "'bed_reserved', 'bed_unreserved', 'reservation_expired')",
         name="admission_known",
     ),
 )

@@ -352,7 +352,14 @@ def test_a_patient_admitted_before_the_migration_can_leave(
     run_migrations(engine, "0004")
     with engine.begin() as connection:
         add_hospital(connection, HOSPITAL)
-    admission_id = admitted(client, engine)
+    request_id = ask_for_bed(engine)
+    with engine.begin() as connection:
+        # Only the tables of that time: admitting today also reads the reservations.
+        store = SqlAdmissionStore(connection)
+        request = store.find_request(request_id)
+        assert request is not None
+        admission_id = str(store.open_admission(request, BED, NOW))
+        SqlBedStore(connection).change_state(BED, BedState.OCCUPIED)
 
     run_migrations(engine, "head")
 
