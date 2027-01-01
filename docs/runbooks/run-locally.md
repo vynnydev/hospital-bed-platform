@@ -114,9 +114,10 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `systemStatus` | Se o sistema pode ser usado agora |
 | `hospitals` | Hospitais e andares, sem o que há dentro de cada andar |
 | `floor(id: "...")` | Um andar completo: áreas, quartos e leitos. Vazio se não existir |
-| `bedRequests(hospitalId: "...")` | Pacientes à espera de um leito, por hora do pedido |
+| `bedRequests(hospitalId: "...")` | Pacientes à espera de um leito, por hora do pedido, com o leito reservado para cada um |
 | `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
 | `bedOccupant(bedId: "...")` | Quem está no leito, a internação, a alta prevista e a alta dada. Vazio se não houver ninguém |
+| `bedReservation(bedId: "...")` | Para quem o leito está reservado, o motivo e o prazo. Vazio se não estiver, ou se o prazo passou |
 | `bedBlock(bedId: "...")` | Por que o leito está bloqueado e desde quando. Vazio se não estiver |
 | `cleaningTasks(hospitalId: "...")` | Leitos em limpeza ou à espera dela ou da liberação. Quem espera há mais tempo vem antes |
 
@@ -144,12 +145,44 @@ A justificativa só é obrigatória quando há alerta. Não escreva nela dados p
 
 | Resposta | O que significa |
 |---|---|
-| `bed_not_available` | O leito não está livre, ou outra pessoa chegou antes |
+| `bed_not_available` | O leito não está livre, está reservado para outro paciente, ou outra pessoa chegou antes |
 | `patient_already_admitted` | O paciente já está internado |
 | `different_hospital` | O pedido é de outro hospital |
+| `reserved_elsewhere` | O paciente tem reserva em outro leito. Ela é cancelada antes |
 | `justification_required` | Há alerta, e falta a justificativa |
 | `not_found` | O leito ou o pedido não existe |
 | Erro `RESULT_UNKNOWN` | A resposta não chegou. **Pode ter funcionado:** consulte `bedOccupant` antes de tentar de novo |
+
+### Reservar um leito
+
+Pegue um leito livre em `floor` e um pedido em `bedRequests`:
+
+```graphql
+mutation {
+  reserveBed(input: { bedId: "...", bedRequestId: "...", reason: "...", minutes: 60 }) {
+    ... on BedReserved { reservationId expiresAt }
+    ... on ReservationRefused { reason }
+  }
+}
+```
+
+- **Prazo:** `minutes` é opcional. Sem ele, valem 2 horas. O máximo são 24 horas.
+- **Motivo:** é obrigatório e vai para a auditoria. Não escreva nele dados pessoais nem de saúde.
+- **Internar:** use `admitPatient` com o mesmo leito e o mesmo pedido.
+- **Cancelar:** `cancelReservation(input: { reservationId: "...", reason: "..." })`. O leito volta a ficar livre, sem limpeza.
+- **Vencer:** no horário do prazo, o leito já aparece livre. O histórico registra o vencimento quando alguém usar o leito ou reservar ou internar o mesmo paciente.
+
+| Resposta | O que significa |
+|---|---|
+| `bed_not_available` | O leito não está livre |
+| `patient_already_admitted` | O paciente já está internado |
+| `patient_already_reserved` | O paciente já tem outro leito reservado |
+| `different_hospital` | O pedido é de outro hospital |
+| `reservation_ended` | A reserva já foi usada, cancelada ou venceu |
+| `reason_required` | Falta o motivo |
+| `invalid_duration` | O prazo precisa ficar entre 1 minuto e 24 horas |
+| `not_found` | O leito, o pedido ou a reserva não existe |
+| Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `bedReservation` antes de tentar de novo |
 
 ### Bloquear e desbloquear um leito
 

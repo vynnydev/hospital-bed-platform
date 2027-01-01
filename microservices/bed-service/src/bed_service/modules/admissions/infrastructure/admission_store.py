@@ -52,6 +52,14 @@ class SqlAdmissionStore:
         )
         return self.find_request(request_id)
 
+    def has_open_admission(self, patient_id: UUID) -> bool:
+        found = self._connection.execute(
+            select(admissions.c.id).where(
+                admissions.c.patient_id == patient_id, admissions.c.closed_at.is_(None)
+            )
+        )
+        return found.first() is not None
+
     def genders_in(self, bed_ids: Collection[UUID]) -> set[Gender]:
         return set(
             self._connection.scalars(

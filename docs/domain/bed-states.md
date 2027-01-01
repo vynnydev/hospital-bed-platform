@@ -72,7 +72,7 @@ Nesta fase, toda internação parte de um pedido de leito aberto. A lista de esp
 
 1. Um leito tem no máximo **uma ocupação aberta**.
 2. Uma internação ativa tem no máximo **uma ocupação aberta**.
-3. Um leito tem no máximo **uma reserva ativa**.
+3. Um leito tem no máximo **uma reserva ativa**, e um paciente também.
 4. Um paciente tem no máximo **uma internação aberta**.
 5. Uma transferência acontece por inteiro ou não acontece.
 
@@ -84,6 +84,10 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 - O prazo padrão é de 2 horas, configurável por hospital (seção 9).
 - Vale a primeira reserva confirmada. Para dar o leito a outro paciente, o gestor cancela a atual, com motivo.
 - Uma reserva vencida deixa de valer no horário, mesmo que nenhuma rotina tenha rodado ainda. Quem consulta ou usa o leito já o encontra livre.
+- Por isso, o estado "reservado" é calculado pelo prazo e nunca é gravado no leito. O vencimento entra no histórico na próxima ação que usar o leito ou o paciente, com a hora certa.
+- Só o paciente da reserva pode ser internado no leito. Para ir a outro leito, a reserva é cancelada antes.
+- Os alertas da seção 7 aparecem ao reservar. A justificativa só é pedida na internação, que confere tudo de novo.
+- Não há prorrogação nesta fase: o gestor cancela e reserva de novo.
 - Reserva com data futura, como a de uma cirurgia agendada, fica fora da fase 1.
 
 ## 6. Transferência entre leitos
@@ -152,6 +156,8 @@ Estas regras variam de um hospital para outro. Os valores são escolhas nossas, 
 | Quem libera depois da limpeza | Enfermagem, sempre com conferência | Não na fase 1 |
 | Leito novo no cadastro | Começa livre: só se cadastra um leito pronto para uso | Não na fase 1 |
 | Leito desbloqueado | Sempre passa por limpeza | Não |
+| Reservas de um paciente | Uma ativa por vez | Não na fase 1 |
+| Motivo da reserva e do cancelamento | Texto livre e obrigatório, sem dado pessoal nem de saúde | Não na fase 1 |
 | Prazo da reserva | 2 horas. O gestor pode informar outro, até 24 horas | Sim, o padrão e o limite |
 | Disputa por um leito | O gestor decide e registra o motivo | Não |
 | Sexo do quarto e especialidade | Alerta, com justificativa para seguir. Vale o gênero informado pelo paciente | Sim: alertar ou impedir |

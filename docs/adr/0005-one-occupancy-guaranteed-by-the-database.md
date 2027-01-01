@@ -22,6 +22,8 @@ Internar é uma transação só, com duas proteções:
 | `uq_bed_requests_open_patient` | Um pedido de leito aberto por paciente |
 | `uq_bed_blocks_open_bed` | Um bloqueio aberto por leito |
 | `uq_cleaning_tasks_open_bed` | Uma tarefa de limpeza aberta por leito |
+| `uq_bed_reservations_open_bed` | Uma reserva aberta por leito |
+| `uq_bed_reservations_open_request` | Uma reserva aberta por pedido de leito |
 
 O quarto entra na trava por causa do alerta de gênero, que depende de quem está nos outros leitos. Sem ela, um homem e uma mulher entram juntos no mesmo quarto e ninguém vê o alerta. Nenhum índice cobre esse caso.
 
@@ -45,6 +47,9 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 - Nenhuma restrição garante que um leito à espera de limpeza tenha uma tarefa. As duas mudanças são gravadas na mesma transação, e os testes conferem isso depois de cada disputa.
 - As operações de alta e saída recebem a internação. O serviço acha o leito, trava e lê a internação de novo: se o paciente já saiu ou mudou de leito, recusa.
 - O banco só aceita uma internação encerrada com o motivo da saída.
+- O leito nunca guarda "reservado": o estado é calculado pela reserva aberta e pelo relógio do banco, lido depois da trava. Uma restrição recusa esse valor no leito. Em troca, toda consulta nova do estado precisa usar o mesmo cálculo.
+- As reservas são a última trava, sempre na ordem do id. Quem reserva para um paciente pode precisar encerrar uma reserva vencida de outro leito, e essa ordem evita que duas operações se prendam.
+- Nenhum índice impede internar outra pessoa em um leito reservado. Essa regra depende da trava.
 
 ## Como foi provado
 
@@ -68,6 +73,13 @@ Em `tests/integration/test_discharge.py`:
 - O mesmo teste sem a trava, só com o índice, em 10 tentativas: uma saída.
 - Sair contra cancelar a alta: só um consegue. Sair contra internar outro paciente: ninguém entra antes da limpeza.
 - Pacientes do mesmo quarto saindo juntos: todos saem.
+
+Em `tests/integration/test_reservations.py`:
+
+- 20 reservas do mesmo leito: uma vale. Sem a trava, só com o índice, em 10 tentativas: também uma.
+- Reservar contra internar outra pessoa e contra bloquear: só um consegue.
+- Cancelar contra internar o paciente da reserva: ela termina uma vez só.
+- Dois pacientes com reservas vencidas, cada um reservando o leito do outro: os dois conseguem.
 
 ## Quando rever
 

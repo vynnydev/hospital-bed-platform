@@ -25,6 +25,7 @@ from bed_service.modules.audit.infrastructure.tables import audit_events
 from bed_service.modules.beds.domain.layout import BedState, Hospital, Specialty
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.registry import add_hospital
+from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
 from bed_service.modules.beds.infrastructure.tables import beds
 from bed_service.shared.database import get_engine
 
@@ -126,6 +127,7 @@ def test_fifty_requests_for_one_bed_make_one_occupancy(
                     AdmitPatient(ICU_BEDS[0], request_id, DEMO_BED_MANAGER, NOW),
                     store,
                     SqlAdmissionStore(connection),
+                    SqlReservationStore(connection),
                     SqlAuditLog(connection),
                 )
         except Exception as error:
@@ -201,7 +203,10 @@ def test_a_warning_needs_a_justification_that_goes_to_the_audit(
     assert details == {"warnings": ["department_specialty"], "justification": "Única vaga"}
 
 
-@pytest.mark.parametrize("state", [s for s in BedState if s is not BedState.AVAILABLE])
+# A bed is never saved as reserved: test_reservations.py covers that one.
+@pytest.mark.parametrize(
+    "state", [s for s in BedState if s not in (BedState.AVAILABLE, BedState.RESERVED)]
+)
 def test_only_an_available_bed_receives_a_patient(
     api: TestClient, database: Engine, state: BedState
 ) -> None:
@@ -257,6 +262,7 @@ def test_without_the_audit_event_the_bed_stays_available(database: Engine) -> No
                 AdmitPatient(ICU_BEDS[0], request, DEMO_BED_MANAGER, NOW),
                 SqlBedStore(connection),
                 SqlAdmissionStore(connection),
+                SqlReservationStore(connection),
                 BrokenAuditLog(),
             )
 

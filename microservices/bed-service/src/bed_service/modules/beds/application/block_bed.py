@@ -7,12 +7,14 @@ from uuid import UUID
 from bed_service.modules.audit.application.audit_log import AuditLog
 from bed_service.modules.audit.domain.audit_event import Actor, AuditAction, AuditEvent
 from bed_service.modules.beds.application.bed_store import BedStore
+from bed_service.modules.beds.application.reservations import ReservationStore, lock_active
 from bed_service.modules.beds.domain.bed_block import (
     BedBlock,
     ensure_can_block,
     ensure_can_unblock,
 )
 from bed_service.modules.beds.domain.layout import BedState
+from bed_service.modules.beds.domain.placed_bed import PlacedBed
 from bed_service.modules.housekeeping.application.cleaning_store import CleaningStore
 
 
@@ -35,10 +37,13 @@ def block_bed(
     beds: BedStore,
     blocks: BlockStore,
     tasks: CleaningStore,
+    reservations: ReservationStore,
     audit: AuditLog,
 ) -> UUID:
-    ensure_can_block(_lock(bed_id, beds))
+    bed = _lock(bed_id, beds)
+    ensure_can_block(bed.state)
     block.ensure_explained()
+    lock_active(bed, None, reservations, audit)
 
     block_id = blocks.open_block(bed_id, block, at)
     cancelled = tasks.cancel_open_task(bed_id, at)
@@ -65,7 +70,7 @@ def unblock_bed(
     tasks: CleaningStore,
     audit: AuditLog,
 ) -> UUID:
-    ensure_can_unblock(_lock(bed_id, beds))
+    ensure_can_unblock(_lock(bed_id, beds).state)
 
     block_id = blocks.close_block(bed_id, at)
     # Never straight to available: nobody knows what happened to the bed meanwhile.
@@ -83,8 +88,8 @@ def unblock_bed(
     return block_id
 
 
-def _lock(bed_id: UUID, beds: BedStore) -> BedState:
+def _lock(bed_id: UUID, beds: BedStore) -> PlacedBed:
     bed = beds.lock(bed_id)
     if bed is None:
         raise BedNotFoundError
-    return bed.state
+    return bed

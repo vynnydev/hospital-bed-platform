@@ -53,6 +53,7 @@
 | Gestor de leitos | `bed_manager` | Escolhe o leito, reserva, bloqueia e aprova transferências |
 | Enfermagem | `nursing` | Registra alta e saída, e libera o leito depois da limpeza |
 | Limpeza | `cleaning` | Inicia e conclui a limpeza |
+| Sistema | `system` | Não é uma pessoa. Aparece no histórico quando o prazo de uma reserva acaba |
 | Administrador | `admin` | Mantém o cadastro de andares, áreas, quartos e leitos |
 
 Na fase 1, os perfis são usuários fictícios fixos. O login chega na fase 2.

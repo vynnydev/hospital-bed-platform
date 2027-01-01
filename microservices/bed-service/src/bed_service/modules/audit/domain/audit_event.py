@@ -9,6 +9,7 @@ class Role(StrEnum):
     BED_MANAGER = "bed_manager"
     NURSING = "nursing"
     CLEANING = "cleaning"
+    SYSTEM = "system"
 
 
 class AuditAction(StrEnum):
@@ -23,6 +24,9 @@ class AuditAction(StrEnum):
     DISCHARGE_ORDERED = "discharge_ordered"
     DISCHARGE_CANCELLED = "discharge_cancelled"
     PATIENT_DEPARTED = "patient_departed"
+    BED_RESERVED = "bed_reserved"
+    BED_UNRESERVED = "bed_unreserved"
+    RESERVATION_EXPIRED = "reservation_expired"
 
 
 @dataclass(frozen=True, slots=True)

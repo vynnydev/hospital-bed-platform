@@ -34,6 +34,10 @@ class DifferentHospitalError(Exception):
     """The bed is not in the hospital of the request. No justification changes this."""
 
 
+class ReservedElsewhereError(Exception):
+    """Another bed is reserved for the patient. That reservation is cancelled first."""
+
+
 class JustificationRequiredError(Exception):
     def __init__(self, warnings: tuple[CompatibilityWarning, ...]) -> None:
         super().__init__(*warnings)
