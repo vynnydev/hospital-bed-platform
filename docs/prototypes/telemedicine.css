@@ -1,5 +1,5 @@
 /* The video room: the call, the visits, the measures and the calendar. */
-header { padding-bottom: 28px; } main { padding-top: 24px !important; padding-bottom: 40px !important; } main > .result { margin: 0 0 14px; }
+header { padding-bottom: 28px; } main { padding-top: 24px !important; padding-bottom: 40px !important; } .room3 { padding: 14px; } .room3 .result { margin: 2px 8px 12px; } .room3 .stage3:not(:fullscreen) { border-radius: calc(var(--card) - 10px); }
 .tele { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 20px; align-items: start; } .tele > div { display: grid; gap: 20px; min-width: 0; }
 .box { background: var(--surface); border-radius: var(--card); padding: 20px 22px; } .box h2 { margin: 0 0 4px; } .box > p { margin: 0 0 8px; }
 .stage3 { position: relative; overflow: hidden; aspect-ratio: 16 / 10; min-height: 480px; width: 100%; border-radius: var(--card); background: #0d1520; color: #fff; --text: #fff; --muted: #d3deea; --raised: #1c2938; --surface: #131d29; --inverse: #0f1e30; --accent: #22d3ee; --accent-ink: #06222b; --edge: #ffffff40; --field: #0d1520; --wall: #ffffff30; }
