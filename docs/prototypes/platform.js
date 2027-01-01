@@ -23,7 +23,7 @@ const spent = (env) => sum(SPEND[env][1], (r) => r[1]), projected = (env) => spe
 
 function cost() {
   const now = spent("demo") + spent("lab"), end = projected("demo") + projected("lab"), over = end > LIMIT, rows = SPEND[state.env][1], top = Math.max(...rows.map((r) => r[1]));
-  return box("Gasto do mês", `<div class="money"><div><span>Até o dia ${TODAY}</span><b>${dollars(now)}</b></div><div><span>Previsto para o mês</span><b>${dollars(end)}</b></div><div><span>Alerta em</span><b>${dollars(LIMIT)}</b></div></div>
+  return box("Gasto do mês", `<p class="said" role="status" style="margin-bottom:14px">${state.said}</p><div class="money"><div><span>Até o dia ${TODAY}</span><b>${dollars(now)}</b></div><div><span>Previsto para o mês</span><b>${dollars(end)}</b></div><div><span>Alerta em</span><b>${dollars(LIMIT)}</b></div></div>
       <p class="${over ? "alert" : ""}" style="margin-top:14px">${over ? "Neste ritmo, o mês passa do valor do alerta. Desligar a demonstração reduz o gasto." : "O mês termina abaixo do valor do alerta."}</p><p class="soft">Valores simulados. Não são preços da AWS.</p>`, true)
     + box("Onde foi gasto", `<div class="tabs3" role="group" aria-label="Ambiente" style="margin-bottom:16px">${Object.entries(SPEND).map(([id, [name]]) => `<button type="button" class="choice" data-do="env:${id}" aria-pressed="${state.env === id}">${name}</button>`).join("")}</div><div class="bars3">${rows.map(([name, v]) => `<div><span>${name}</span><i><u style="width:${(v / top * 100).toFixed(1)}%"></u></i><b>${dollars(v)}</b></div>`).join("")}</div>`)
     + box("Demonstração", state.running ? `<p>${badge("check", "Ligada", "available")}</p><p>Desliga sozinha às 18h. Banco, serviços e balanceador cobram enquanto existem.</p>${button("stop", "Desligar agora")}` : `<p>${badge("clock", "Desligada", "blocked")}</p><p>Balanceador e disco ainda cobram até a demonstração ser destruída. Ligar de novo pede uma estimativa aprovada.</p>`)
@@ -34,7 +34,7 @@ function support() {
   return box("Suporte", `<button type="button" class="flip" role="switch" aria-checked="${state.agent}" data-do="agent"><span>Investigação automática<small>Lê registros e medidas, explica e propõe. Não vê dado de paciente e não muda nada sozinha.</small></span><i></i></button>${state.agent ? `<div class="cases3">${list}</div>` : '<p style="margin-top:14px">Desligada. Os alarmes continuam chegando, com o roteiro de cada problema.</p>'}`, true, "support");
 }
 function render(focus) {
-  $("view").innerHTML = `<p class="said" role="status">${state.said}</p>` + cost() + support()
+  $("view").innerHTML = cost() + support()
     + box("Serviços", lines(SERVICES.map(([name, version]) => { const bad = name === "Avisos" && version === "1.4.0"; return `<span><b>${name}</b><small>${version}</small></span>${badge(bad ? "warn" : "check", bad ? "Com atraso" : "Funcionando", bad ? "awaiting_cleaning" : "available")}`; })))
     + box("Entregas", lines(WORK.map(([name, text, icon, colour]) => `<b>${name}</b>${badge(icon, text, colour)}`)))
     + box("O que foi decidido", state.log.length ? lines(state.log.map((l) => `<span>${l}</span>`)) : '<p class="soft">Cada aprovação, recusa e desligamento aparece aqui, com quem decidiu.</p>', true);

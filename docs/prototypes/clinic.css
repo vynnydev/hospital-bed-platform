@@ -1,7 +1,7 @@
 /* The clinic page: the building with one room for each module, and the screen of each room. */
 header { padding-bottom: 28px; }
 main { padding-top: 28px !important; padding-bottom: 56px !important; }
-@media (min-width: 1201px) { .map > aside { margin-top: 35px; } }
+.lead3 { margin: 4px 10px 10px; }
 .map { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
 .unit3 { cursor: pointer; } .unit3.off { opacity: .28; }
 .tag3 { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 13px; border: 0; border-radius: 17px; background: var(--surface); color: var(--text); box-shadow: 0 6px 20px #0003; line-height: 1.2; white-space: nowrap; }
