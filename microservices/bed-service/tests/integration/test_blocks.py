@@ -20,6 +20,7 @@ from bed_service.modules.beds.domain.bed_block import BedBlock, BlockReason, Blo
 from bed_service.modules.beds.domain.layout import BedState
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.block_store import SqlBlockStore
+from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
 from bed_service.modules.beds.infrastructure.tables import bed_blocks, beds
 from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
 from bed_service.modules.housekeeping.infrastructure.tables import cleaning_tasks
@@ -29,9 +30,10 @@ pytestmark = pytest.mark.integration
 MAINTENANCE = BedBlock(BlockReason.MAINTENANCE)
 CANNOT_BLOCK = {
     BedState.OCCUPIED: "bed_occupied",
-    BedState.RESERVED: "bed_reserved",
     BedState.BLOCKED: "already_blocked",
 }
+# A bed is never saved as reserved: test_reservations.py covers that one.
+SAVED_STATES = [state for state in BedState if state is not BedState.RESERVED]
 
 
 def set_state(database: Engine, state: BedState) -> None:
@@ -90,8 +92,8 @@ def test_blocking_and_unblocking_send_the_bed_to_cleaning(
     ]
 
 
-@pytest.mark.parametrize("state", BedState)
-def test_an_occupied_or_reserved_bed_is_never_blocked(
+@pytest.mark.parametrize("state", SAVED_STATES)
+def test_an_occupied_bed_is_never_blocked(
     api: TestClient, database: Engine, state: BedState
 ) -> None:
     set_state(database, state)
@@ -114,7 +116,7 @@ def test_a_bed_with_a_patient_is_never_blocked(api: TestClient, database: Engine
     assert saved(database) == ("occupied", 0, 0, ["patient_admitted"])
 
 
-@pytest.mark.parametrize("state", [s for s in BedState if s is not BedState.BLOCKED])
+@pytest.mark.parametrize("state", [s for s in SAVED_STATES if s is not BedState.BLOCKED])
 def test_only_a_blocked_bed_is_unblocked(
     api: TestClient, database: Engine, state: BedState
 ) -> None:
@@ -189,6 +191,7 @@ def test_many_blocks_at_the_same_time_make_one(
                     store,
                     SqlBlockStore(connection),
                     SqlCleaningStore(connection),
+                    SqlReservationStore(connection),
                     SqlAuditLog(connection),
                 )
         except BlockRefusedError as error:
@@ -224,6 +227,7 @@ def test_without_the_audit_event_nothing_changes(api: TestClient, database: Engi
                 SqlBedStore(connection),
                 SqlBlockStore(connection),
                 SqlCleaningStore(connection),
+                SqlReservationStore(connection),
                 BrokenAuditLog(),
             )
 

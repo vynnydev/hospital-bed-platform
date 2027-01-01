@@ -18,8 +18,12 @@ from bed_service.modules.beds.domain.layout import (
     ParentNotFoundError,
     Room,
 )
+from bed_service.modules.beds.domain.reservation import current_state
 from bed_service.modules.beds.infrastructure.tables import (
+    DATABASE_TIME,
+    bed_reservations,
     beds,
+    beds_with_reservation,
     departments,
     floors,
     hospitals,
@@ -49,8 +53,12 @@ def find_floor(connection: Connection, floor_id: UUID) -> Floor | None:
     in_floor = departments.c.floor_id == floor_id
     beds_of = _group(
         connection.execute(
-            select(beds)
-            .select_from(beds.join(rooms).join(departments))
+            select(beds, bed_reservations.c.expires_at, DATABASE_TIME.label("checked_at"))
+            .select_from(
+                beds_with_reservation.join(rooms, rooms.c.id == beds.c.room_id).join(
+                    departments, departments.c.id == rooms.c.department_id
+                )
+            )
             .where(in_floor)
             .order_by(beds.c.position)
         ),
@@ -81,7 +89,13 @@ def find_floor(connection: Connection, floor_id: UUID) -> Floor | None:
                         room.corridor_side,
                         room.position,
                         beds=tuple(
-                            Bed(bed.id, bed.name, bed.kind, bed.position, bed.state)
+                            Bed(
+                                bed.id,
+                                bed.name,
+                                bed.kind,
+                                bed.position,
+                                current_state(bed.state, bed.expires_at, bed.checked_at),
+                            )
                             for bed in beds_of[room.id]
                         ),
                     )

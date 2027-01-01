@@ -16,6 +16,7 @@ from bed_service.modules.beds.application.example_hospital import build_example_
 from bed_service.modules.beds.domain.layout import AlreadyRegisteredError
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.registry import add_hospital, fill_missing_specialties
+from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
 from bed_service.shared.database import get_engine
 
 
@@ -54,6 +55,7 @@ def _seed_patients(engine: Engine) -> bool:
                     AdmitPatient(example.bed_id, example.request.id, DEMO_BED_MANAGER, now),
                     SqlBedStore(connection),
                     admissions,
+                    SqlReservationStore(connection),
                     SqlAuditLog(connection),
                 )
     return True

@@ -23,8 +23,9 @@ def warnings(
     offered: Specialty | None = None,
 ) -> tuple[CompatibilityWarning, ...]:
     patient = Patient(uuid4(), "Paciente Fictício", date(1980, 5, 17), gender)
-    request = BedRequest(uuid4(), patient, HOSPITAL_ID, needed, datetime(2026, 12, 29, tzinfo=UTC))
-    bed = PlacedBed(uuid4(), BedState.AVAILABLE, HOSPITAL_ID, offered, ())
+    now = datetime(2026, 12, 29, tzinfo=UTC)
+    request = BedRequest(uuid4(), patient, HOSPITAL_ID, needed, now)
+    bed = PlacedBed(uuid4(), BedState.AVAILABLE, HOSPITAL_ID, offered, (), now)
     return find_warnings(request, bed, in_room)
 
 

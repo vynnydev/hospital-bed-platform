@@ -6,6 +6,8 @@ from bed_service.modules.audit.domain.audit_event import Actor, AuditEvent, Role
 DEMO_BED_MANAGER = Actor("demo-bed-manager", Role.BED_MANAGER)
 DEMO_NURSE = Actor("demo-nurse", Role.NURSING)
 DEMO_CLEANER = Actor("demo-cleaner", Role.CLEANING)
+# What happens with the time, without a person.
+SYSTEM = Actor("system", Role.SYSTEM)
 
 
 class AuditLog(Protocol):
