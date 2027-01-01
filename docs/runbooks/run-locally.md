@@ -23,7 +23,7 @@ npm ci
 ```
 
 ```bash
-npm --prefix apps/gateway ci
+npm --prefix gateway ci
 ```
 
 O primeiro `npm ci` instala todos os aplicativos da web de uma vez; o segundo, o gateway. O `.env` fica só na sua máquina. O Git ignora esse arquivo.
@@ -47,13 +47,13 @@ Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na
 
 ### Mudar o mapa de leitos
 
-A web tem uma casca, em `apps/web`, e um aplicativo por assunto. O mapa fica em `apps/web-beds`. O motivo está na [ADR 0012](../adr/0012-microfrontends.md).
+A web tem uma casca, em `microfrontends/shell`, e um aplicativo por assunto. O mapa fica em `microfrontends/beds`. O motivo está na [ADR 0012](../adr/0012-microfrontends.md).
 
 - **Com o `dev.sh`:** depois de mudar o mapa, espere o build terminar e recarregue a página.
 - **Só o mapa, com a mudança na hora:** com o `dev.sh` ligado, rode em outro terminal e abra <http://localhost:5174/beds/>:
 
 ```bash
-npm run dev -w apps/web-beds
+npm run dev -w microfrontends/beds
 ```
 
 ## Ver os protótipos
@@ -68,14 +68,14 @@ Abra <http://localhost:5500/dashboard.html>.
 
 ## Conferir antes de um PR
 
-Um comando por vez, para não travar uma máquina com pouca memória. Os comandos da web valem para a casca, o `web-beds` e o `web-shared` juntos. No gateway, são os mesmos, com `--prefix apps/gateway`.
+Um comando por vez, para não travar uma máquina com pouca memória. Os comandos da web valem para a casca, o `web-beds` e o `web-shared` juntos. No gateway, são os mesmos, com `--prefix gateway`.
 
 | Parte | Comando |
 |---|---|
-| Serviço, estilo | `uv run --directory apps/bed-service ruff check .` |
-| Serviço, tipos | `uv run --directory apps/bed-service mypy` |
-| Serviço, testes sem banco | `uv run --directory apps/bed-service pytest -m "not integration"` |
-| Serviço, todos os testes, com o banco ligado | `uv run --directory apps/bed-service pytest` |
+| Serviço, estilo | `uv run --directory microservices/bed-service ruff check .` |
+| Serviço, tipos | `uv run --directory microservices/bed-service mypy` |
+| Serviço, testes sem banco | `uv run --directory microservices/bed-service pytest -m "not integration"` |
+| Serviço, todos os testes, com o banco ligado | `uv run --directory microservices/bed-service pytest` |
 | Web, tipos | `npm run typecheck` |
 | Web, estilo | `npm run lint` |
 | Web, testes | `npm test` |
@@ -237,13 +237,13 @@ npm exec -- playwright install --only-shell chromium
 ```
 
 - O teste faz o build da casca e do `web-beds` e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
-- O código do gateway roda dentro do teste, então `apps/gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `apps/web/e2e/bed-service.ts`, que também sabe perder uma resposta.
+- O código do gateway roda dentro do teste, então `gateway` também precisa do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `microfrontends/shell/e2e/bed-service.ts`, que também sabe perder uma resposta.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
 - Roda um teste por vez, sem repetir os que falham. A porta 4173 precisa estar livre.
 
 ### Com o banco de verdade, só na CI
 
-O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `apps/web/e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado.
+O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `microfrontends/shell/e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado.
 
 - **Grava no banco**, e a auditoria não pode ser apagada. Por isso, só roda no GitHub Actions e em um banco que começa vazio. O `npm run test:e2e` não o inclui.
 - Fora da CI, `scripts/smoke.sh` só aplica as migrações e faz as duas consultas de sempre.
@@ -266,7 +266,7 @@ Nome ou posição repetidos no mesmo lugar recebem `409`. Um lugar que não exis
 
 A área aceita uma especialidade opcional: `intensive_care`, `internal_medicine`, `surgery` ou `pediatrics`.
 
-Para criar só os dados fictícios: `uv run --directory apps/bed-service python -m bed_service.seed`.
+Para criar só os dados fictícios: `uv run --directory microservices/bed-service python -m bed_service.seed`.
 
 ## Problemas comuns
 

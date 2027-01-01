@@ -1,4 +1,4 @@
-// Only for working on this app alone, with "npm run dev -w apps/web-beds". The shell uses BedMap.tsx.
+// Only for working on this app alone, with "npm run dev -w microfrontends/beds". The shell uses BedMap.tsx.
 import "web-shared/base.css";
 
 import { StrictMode } from "react";

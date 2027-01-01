@@ -234,8 +234,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory docs/prototypes
 ## Testes
 
 ```bash
-uv run --directory apps/bed-service pytest -m "not integration"
-npm --prefix apps/gateway test
+uv run --directory microservices/bed-service pytest -m "not integration"
+npm --prefix gateway test
 npm test
 npm run test:e2e
 ```
@@ -254,11 +254,11 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 
 | Pasta | Conteúdo |
 |---|---|
-| `apps/gateway` | GraphQL, única porta de entrada da web |
-| `apps/bed-service` | Leitos, internações, bloqueios e limpeza |
-| `apps/web` | Casca da web: abre a página e cada aplicativo |
-| `apps/web-beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
-| `packages/web-shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos |
+| `gateway` | GraphQL, única porta de entrada da web |
+| `microservices/bed-service` | Leitos, internações, bloqueios e limpeza |
+| `microfrontends/shell` | Casca da web: abre a página e cada aplicativo |
+| `microfrontends/beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
+| `microfrontends/shared` | Cabeçalho, tema e cores usados pela casca e pelos aplicativos. Provisória: cada um terá a sua cópia |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
 | `infra` | PostgreSQL local, as imagens rodando juntas e o [Terraform](infra/terraform/README.md) para a AWS, ainda não aplicado |
 | `scripts` | `dev.sh`, que liga tudo |

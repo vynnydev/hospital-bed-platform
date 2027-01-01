@@ -6,7 +6,7 @@
 
 ## Contexto
 
-- A web são arquivos estáticos. Ela chama `/api/graphql` **no mesmo endereço**, em `apps/web-beds/src/gateway-client.ts`.
+- A web são arquivos estáticos. Ela chama `/api/graphql` **no mesmo endereço**, em `microfrontends/beds/src/gateway-client.ts`.
 - Ainda não há login. A API não pode ficar aberta à internet.
 - Não há domínio próprio.
 - A web será dividida em aplicativos publicados em separado (microfrontends).

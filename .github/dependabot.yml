@@ -22,7 +22,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: uv
-    directory: /apps/bed-service
+    directory: /microservices/bed-service
     schedule:
       interval: monthly
     cooldown:
@@ -36,7 +36,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /apps/gateway
+    directory: /gateway
     schedule:
       interval: monthly
     cooldown:
@@ -90,7 +90,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
-    directory: /apps/bed-service
+    directory: /microservices/bed-service
     schedule:
       interval: monthly
     cooldown:
@@ -106,7 +106,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: docker
-    directory: /apps/gateway
+    directory: /gateway
     schedule:
       interval: monthly
     cooldown:

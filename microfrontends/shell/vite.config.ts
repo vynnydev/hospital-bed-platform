@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from "vite";
 
 import { federationMode } from "../../federation.ts";
 
-const beds = fileURLToPath(new URL("../web-beds/dist", import.meta.url));
+const beds = fileURLToPath(new URL("../beds/dist", import.meta.url));
 
 /** Serves the built apps in the address of the shell, as they will be published. */
 const builtApps: Plugin = {
