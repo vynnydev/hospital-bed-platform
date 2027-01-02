@@ -38,8 +38,9 @@ Mostrar, a qualquer momento, a situação de cada leito, há quanto tempo ele es
 | Mapa em 3D, ficha, painel, cidade, filas, clínica e telemedicina | Protótipos com dados simulados |
 | Cadastro de andar, área, quarto e leito | Funciona no serviço de leitos, ainda sem tela |
 | Internação | Funciona no mapa, com alertas de compatibilidade e a prova dos 50 pedidos |
-| Fila de limpeza | Iniciar e concluir têm tela. Liberar e reprovar funcionam só nos serviços |
-| Reserva, bloqueio, alta, saída e transferência no mesmo hospital | Funcionam nos serviços, ainda sem tela |
+| Fila de limpeza | Iniciar e concluir na página da limpeza. Liberar e reprovar no mapa |
+| Bloqueio de leito | Bloquear e desbloquear no mapa, com motivo |
+| Reserva, alta, saída e transferência no mesmo hospital | Funcionam nos serviços, ainda sem tela |
 | Consulta do histórico | A fazer, na fase 1. Ele já é gravado a cada ação |
 
 ## 3. Problemas e evidências
