@@ -56,7 +56,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed, and the cleaning page starts and finishes the cleaning of beds. The services also reserve and block beds, check the cleaning, record discharges and departures, and move a patient to another bed of the same hospital. The screens for that come next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed, a clean bed is checked and released, and an empty bed can be blocked. The cleaning page starts and finishes the cleaning of beds. The services also reserve beds, record discharges and departures, and move a patient to another bed of the same hospital. The screens for that come next.
 
 ## Screens
 
@@ -223,9 +223,11 @@ The script creates `.env` from the example, installs what is missing and starts 
 
 To read the APIs without running anything: [`openapi.json`](microservices/bed-service/openapi.json) (REST) and [`schema.graphql`](gateway/schema.graphql) (GraphQL). Both come from the code, and the tests fail when they are out of date: [how to update them](docs/runbooks/run-locally.md#contratos) (in Portuguese).
 
-The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service:
+The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service.
 
-![The real web app today: the map of the 2nd floor of the fictional hospital, with available and occupied beds](docs/images/bed-map-app.png)
+The card of a bed also releases it or rejects its cleaning, and blocks or unblocks it, always after a confirmation. The map reads the data again every 30 seconds. The picture uses the data of the tests:
+
+![The real web app today: the map of the 2nd floor of the fictional hospital, and the card of a bed that waits for its release](docs/images/bed-map-app.png)
 
 The real admission, with the warnings and the reason:
 

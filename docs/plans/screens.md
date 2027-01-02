@@ -48,9 +48,9 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Mapa de leitos | Planta e 3D, por andar e área | Planta pronta, com dados do banco. 3D em protótipo |
 | Mapa compacto | Todos os leitos do hospital juntos, com o tempo de cada um no estado | Protótipo |
 | Voltar no tempo | O mapa compacto como estava em outra hora dos últimos 30 dias, só para ver | Protótipo |
-| Ações no mapa | Cartão do leito escolhido: bloquear, desbloquear, registrar a alta e a saída, liberar ou reprovar a limpeza, sempre com confirmação | Protótipo, fase 1 |
+| Ações no mapa | Cartão do leito escolhido: bloquear, desbloquear, registrar a alta e a saída, liberar ou reprovar a limpeza, sempre com confirmação | Bloquear, desbloquear, liberar e reprovar prontos, com dados do banco. Alta e saída em protótipo, fase 1 |
 | Internar paciente | Abre no leito livre: pedidos em ordem de espera, alertas e justificativa | Pronta, com dados do banco |
-| Ficha do leito | Estado, ações e histórico | Estado, paciente e internação prontos. O resto em protótipo, fase 1 |
+| Ficha do leito | Estado, ações e histórico | Estado, paciente, internação, bloqueio e limpeza prontos. O resto em protótipo, fase 1 |
 | Painel | Seis números do hospital, por área, e o tempo da alta ao leito livre | Protótipo, fase 2 |
 | Limpeza | Fila por espera, para usar no celular | Pronta, com dados do banco |
 | Transferências | Pedido, aprovação e troca | Protótipo, fase 1 |

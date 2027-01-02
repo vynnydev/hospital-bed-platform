@@ -99,10 +99,15 @@ export type CleaningTrouble =
   | "someone else does it first"
   | "the bed is blocked";
 
+/** What happens to the next block or unblock. Each one happens once too. */
+export type BlockTrouble = Exclude<CleaningTrouble, "the bed is blocked"> | "someone else admits a patient";
+
 /** From which state each step takes the bed, and to which one. */
 const STEPS: Record<string, [string, string]> = {
   start: ["awaiting_cleaning", "cleaning"],
   finish: ["cleaning", "awaiting_release"],
+  release: ["awaiting_release", "available"],
+  reject: ["awaiting_release", "awaiting_cleaning"],
 };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -119,11 +124,23 @@ export async function startBedService() {
       department.rooms.flatMap((room) =>
         room.beds
           .filter(({ state }) => ["awaiting_cleaning", "cleaning", "awaiting_release"].includes(state))
-          .map((bed) => ({ id: id(next++), bed, room, department, floor, step_started_at: minutesAgo(20) })),
+          .map((bed) => ({
+            id: id(next++),
+            bed,
+            room,
+            department,
+            floor,
+            step_started_at: minutesAgo(20),
+            note: "Piso ainda molhado perto da janela",
+          })),
       ),
     ),
   );
-  const blocked = new Set<string>();
+  const blocks = new Map<string, { reason: string; note: string | null; started_at: string }>(
+    beds
+      .filter(({ state }) => state === "blocked")
+      .map((bed) => [bed.id, { reason: "maintenance", note: "Grade lateral solta", started_at: "2026-12-25T15:20:00Z" }]),
+  );
   /** An admission that is saved only when the next one arrives. */
   let late: (() => void) | null = null;
 
@@ -133,6 +150,9 @@ export async function startBedService() {
     /** Every admission that arrived, with its justification. */
     admissions: [] as { bedId: string; bed_request_id: string; justification: string }[],
     cleaningTrouble: null as CleaningTrouble | null,
+    blockTrouble: null as BlockTrouble | null,
+    /** Every block and unblock that arrived. */
+    blockings: [] as { what: string; reason?: string; note?: string }[],
     /** Every step of a cleaning that arrived. */
     steps: [] as string[],
     /** The same as a click of someone else. */
@@ -185,15 +205,62 @@ export async function startBedService() {
     return trouble === "saved, but the answer is lost" ? null : [201, { id: id(900) }];
   }
 
-  function takeStep(roomName: string, bedName: string, step: string) {
+  function takeStep(roomName: string, bedName: string, step: string, note = "") {
     const task = tasks.find(({ room, bed }) => room.name === roomName && bed.name === bedName);
     const to = STEPS[step]?.[1];
     if (!task || !to) throw new Error(`No ${step} for ${roomName}-${bedName}`);
     task.bed.state = to;
     task.step_started_at = minutesAgo(0);
+    if (step === "reject") task.note = note;
+    if (step === "release") tasks.splice(tasks.indexOf(task), 1);
   }
 
-  function receiveStep(taskId: string, step: string): [number, unknown] | null {
+  function block(bedId: string, reason = "maintenance", note = "") {
+    const bed = beds.find((one) => one.id === bedId);
+    if (!bed) throw new Error(`No bed ${bedId}`);
+    bed.state = "blocked";
+    blocks.set(bedId, { reason, note: note || null, started_at: minutesAgo(0) });
+    const task = tasks.find((one) => one.bed === bed);
+    if (task) tasks.splice(tasks.indexOf(task), 1);
+  }
+
+  function unblock(bedId: string) {
+    blocks.delete(bedId);
+    for (const floor of floors) {
+      for (const department of floor.departments) {
+        for (const room of department.rooms) {
+          const bed = room.beds.find((one) => one.id === bedId);
+          if (!bed) continue;
+          bed.state = "awaiting_cleaning";
+          const task = { id: id(next++), bed, room, department, floor, step_started_at: minutesAgo(0), note: "" };
+          tasks.push(task);
+        }
+      }
+    }
+  }
+
+  function receiveBlocking(
+    bedId: string,
+    what: string,
+    sent: { reason?: string; note?: string },
+  ): [number, unknown] | null {
+    service.blockings.push({ what, ...sent });
+    const { blockTrouble: trouble } = service;
+    service.blockTrouble = null;
+    const change = () => (what === "block" ? block(bedId, sent.reason, sent.note) : unblock(bedId));
+
+    if (trouble === "someone else does it first") change();
+    if (trouble === "someone else admits a patient") admit(bedId, { ...PATIENT, id: id(70), name: "Beto Modelo" });
+    const isBlocked = blocks.has(bedId);
+    if (what === "unblock" && !isBlocked) return [409, { detail: "not_blocked" }];
+    if (what === "block" && isBlocked) return [409, { detail: "already_blocked" }];
+    if (occupants.has(bedId)) return [409, { detail: "bed_occupied" }];
+    if (trouble === "not saved, and the answer is lost") return null;
+    change();
+    return trouble === "saved, but the answer is lost" ? null : [200, { id: id(950) }];
+  }
+
+  function receiveStep(taskId: string, step: string, note?: string): [number, unknown] | null {
     service.steps.push(step);
     const { cleaningTrouble: trouble } = service;
     service.cleaningTrouble = null;
@@ -202,20 +269,18 @@ export async function startBedService() {
     if (!task || !to) return [404, { detail: "not_found" }];
 
     if (trouble === "the bed is blocked") {
-      tasks.splice(tasks.indexOf(task), 1);
-      task.bed.state = "blocked";
-      blocked.add(task.bed.id);
+      block(task.bed.id);
       return [409, { detail: "task_closed" }];
     }
-    if (trouble === "someone else does it first") takeStep(task.room.name, task.bed.name, step);
+    if (trouble === "someone else does it first") takeStep(task.room.name, task.bed.name, step, note);
     if (task.bed.state !== from) return [409, { detail: "step_changed" }];
     if (trouble === "not saved, and the answer is lost") return null;
-    takeStep(task.room.name, task.bed.name, step);
+    takeStep(task.room.name, task.bed.name, step, note);
     return trouble === "saved, but the answer is lost" ? null : [200, { id: task.id, state: to }];
   }
 
   const listTasks = () =>
-    tasks.map(({ id, bed, room, department, floor, step_started_at }) => ({
+    tasks.map(({ id, bed, room, department, floor, step_started_at, note }) => ({
       id,
       bed_id: bed.id,
       bed_name: bed.name,
@@ -227,11 +292,18 @@ export async function startBedService() {
       waiting_since: minutesAgo(95),
       step_started_at,
       started_by: bed.state === "awaiting_cleaning" ? null : "demo-cleaner",
-      rejection_note: bed.state === "awaiting_cleaning" ? "Piso ainda molhado perto da janela" : null,
+      rejection_note: bed.state === "awaiting_cleaning" && note ? note : null,
     }));
 
-  const findBlock = (bedId: string) =>
-    blocked.has(bedId) ? { id: id(950), reason: "maintenance", note: null, started_at: minutesAgo(0) } : undefined;
+  const findBlock = (bedId: string) => blocks.has(bedId) ? { id: id(950), ...blocks.get(bedId) } : undefined;
+
+  /** The answer of each change, by its address. */
+  function receive(path: string, sent: Record<string, string>): [number, unknown] | null {
+    const [, kind, one = "", what = ""] = path.split("/");
+    if (kind === "cleaning-tasks") return receiveStep(one, what, sent.note);
+    if (what === "block" || what === "unblock") return receiveBlocking(one, what, sent);
+    return receiveAdmission(one, sent as { bed_request_id: string; justification: string });
+  }
 
   function read(path: string, query: URLSearchParams): unknown {
     if (path === "/hospitals") {
@@ -263,11 +335,7 @@ export async function startBedService() {
     if (message.method === "POST") {
       let text = "";
       for await (const part of message) text += String(part);
-      const [, kind, one = "", what = ""] = pathname.split("/");
-      const result =
-        kind === "cleaning-tasks"
-          ? receiveStep(one, what)
-          : receiveAdmission(one, JSON.parse(text) as { bed_request_id: string; justification: string });
+      const result = receive(pathname, JSON.parse(text || "{}") as Record<string, string>);
       return result ? send(...result) : message.socket.destroy();
     }
     const found = read(pathname, searchParams);

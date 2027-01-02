@@ -15,6 +15,7 @@ export type Refusal =
   | "bed_not_available"
   | "patient_already_admitted"
   | "different_hospital"
+  | "reserved_elsewhere"
   | "justification_required"
   | "not_found";
 

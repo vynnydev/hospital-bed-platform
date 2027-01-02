@@ -27,3 +27,6 @@ export const KINDS: Record<BedKind, string> = {
 };
 
 export const bedLabel = (roomName: string, bedName: string) => `Leito ${roomName}-${bedName}`;
+
+/** In the middle of a sentence. The name of the bed keeps its capital letter. */
+export const bedInText = (roomName: string, bedName: string) => `leito ${roomName}-${bedName}`;

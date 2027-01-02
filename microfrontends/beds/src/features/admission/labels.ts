@@ -26,6 +26,7 @@ export const REFUSALS: Record<Refusal, string> = {
   bed_not_available: "O leito não está mais livre.",
   patient_already_admitted: "O paciente já tem uma internação aberta.",
   different_hospital: "O pedido é de outro hospital.",
+  reserved_elsewhere: "O paciente tem outro leito reservado. A reserva precisa ser cancelada antes.",
   justification_required: "Há um alerta novo. Leia e escreva a justificativa.",
   not_found: "O pedido ou o leito não existe mais.",
 };

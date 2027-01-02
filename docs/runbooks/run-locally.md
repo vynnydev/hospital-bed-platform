@@ -301,6 +301,10 @@ mutation {
 
 ### Bloquear e desbloquear um leito
 
+Pela tela: escolha o leito no mapa e depois **Bloquear leito** ou **Desbloquear leito**. Um leito ocupado ou reservado não mostra essas ações.
+
+Pelo editor do gateway:
+
 ```graphql
 mutation {
   blockBed(input: { bedId: "...", reason: maintenance, note: "..." }) {
@@ -325,7 +329,9 @@ mutation {
 
 ### Limpar e liberar um leito
 
-Pegue o `id` da tarefa em `cleaningTasks` e siga a ordem. Cada operação devolve `CleaningStepTaken`, com o novo estado do leito, ou `CleaningRefused`, com o motivo:
+Pela tela: a página **Limpeza** inicia e conclui. Depois, no mapa, o cartão do leito mostra **Liberar leito** e **Reprovar limpeza**.
+
+Pelo editor do gateway, pegue o `id` da tarefa em `cleaningTasks` e siga a ordem. Cada operação devolve `CleaningStepTaken`, com o novo estado do leito, ou `CleaningRefused`, com o motivo:
 
 | Operação | O leito passa a |
 |---|---|
@@ -392,6 +398,7 @@ npm --prefix e2e exec -- playwright install --only-shell chromium
 
 - O teste faz o build da casca, do mapa e da limpeza e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
 - O código do gateway roda dentro do teste, então o gateway e os três aplicativos da web também precisam do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `e2e/bed-service.ts`, que também sabe perder uma resposta.
+- O `e2e/refusals.e2e.ts` confere se a web tem um texto para cada recusa do gateway. Uma recusa nova sem texto faz o teste falhar.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
 - Roda um teste por vez, sem repetir os que falham. As portas 4173, 4174 e 4175 precisam estar livres.
 

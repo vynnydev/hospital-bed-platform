@@ -1,24 +1,38 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "../../design/PageHeader";
 import { type Answer, useAnswer } from "../../use-answer";
 import type { AdmissionSource, BedPlace } from "../admission/admission";
 import { AdmissionDialog, type Closing } from "../admission/AdmissionDialog";
 import { placeInText } from "../admission/labels";
+import type { BedActionsSource } from "../bed-actions/bed-actions";
+import { type Progress, useBedActions } from "../bed-actions/use-bed-actions";
 
-import { type BedCount, type BedMapSource, type BedState, bedsOf, countBeds, type Hospital } from "./bed-map";
-import { BedDetail } from "./BedDetail";
+import {
+  type BedCount,
+  type BedMapSource,
+  type BedState,
+  bedsOf,
+  countBeds,
+  type Hospital,
+  placedBedsOf,
+} from "./bed-map";
+import { BedCard, NoBedChosen } from "./BedDetail";
 import { Choices } from "./Choices";
+import { ActionWindow, ChosenBed } from "./ChosenBed";
 import { FloorPlan } from "./FloorPlan";
+import { Freshness } from "./Freshness";
 import { STATES } from "./labels";
 import { StateFilter } from "./StateFilter";
+import { useMap, useReadAgain } from "./use-map";
 
 interface Props {
   source: BedMapSource;
   admission: AdmissionSource;
+  actions: BedActionsSource;
 }
 
-export function BedMapPage({ source, admission }: Readonly<Props>) {
+export function BedMapPage({ source, admission, actions }: Readonly<Props>) {
   const hospitals = useAnswer(source.listHospitals);
   const [hospitalId, setHospitalId] = useState<string | null>(null);
 
@@ -42,6 +56,7 @@ export function BedMapPage({ source, admission }: Readonly<Props>) {
       hospital={hospital}
       source={source}
       admission={admission}
+      actions={actions}
       hospitalChoices={
         <Choices
           label="Hospital"
@@ -58,10 +73,19 @@ interface HospitalMapProps {
   hospital: Hospital;
   source: BedMapSource;
   admission: AdmissionSource;
+  actions: BedActionsSource;
   hospitalChoices: ReactNode;
 }
 
-function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<HospitalMapProps>) {
+/** While one of these is on the screen, the map does not change by itself. */
+const WAITS_FOR_SOMEONE = new Set<Progress["phase"] | undefined>([
+  "asking",
+  "writing",
+  "busy",
+  "unanswered",
+]);
+
+function HospitalMap({ hospital, source, admission, actions, hospitalChoices }: Readonly<HospitalMapProps>) {
   // Ids that are not in the hospital or floor on the screen are ignored.
   const [chosenFloor, setChosenFloor] = useState<string | null>(null);
   const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
@@ -72,23 +96,30 @@ function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<
 
   const floorId = (hospital.floors.find(({ id }) => id === chosenFloor) ?? hospital.floors[0])?.id;
   const { findFloor } = source;
-  const floor = useAnswer(
-    useCallback(
-      () => (floorId ? findFloor(floorId) : Promise.resolve(null)),
-      [findFloor, floorId],
-    ),
-  );
+  const map = useMap(source, hospital.id, floorId);
+  const readAgain = () => map.status === "ready" && map.refresh();
+  const bedActions = useBedActions(actions, findFloor, readAgain);
 
-  const all = (floor.status === "ready" && floor.data?.departments) || [];
+  const all = (map.status === "ready" && map.data.floor?.departments) || [];
   const department = all.find(({ id }) => id === chosenDepartment);
   const departments = department ? [department] : all;
   const beds = bedsOf(departments);
   const count = countBeds(beds);
+  const placed = placedBedsOf(departments).find(({ bed }) => bed.id === chosenBed) ?? null;
+  const progress = placed ? bedActions.progressOf(placed.bed.id) : undefined;
+
+  useReadAgain(readAgain, admitting !== null || WAITS_FOR_SOMEONE.has(progress?.phase));
+
+  function choose(bedId: string | null) {
+    setNews(null);
+    if (chosenBed) bedActions.dismiss(chosenBed);
+    setChosenBed(bedId);
+  }
 
   function finishAdmission(closing: Closing) {
     setAdmitting(null);
     // Whatever happened, the map shows what is saved now.
-    if (floor.status === "ready") floor.refresh();
+    readAgain();
     if (closing.status === "nothing") return;
     const { place, request } = closing.option;
     // The patient may have gone to a bed on another floor.
@@ -112,10 +143,9 @@ function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<
           options={hospital.floors.map(({ id, name }) => ({ value: id, name }))}
           chosen={floorId}
           onChoose={(id) => {
-            setNews(null);
+            choose(null);
             setChosenFloor(id);
             setChosenDepartment(null);
-            setChosenBed(null);
           }}
         />
       )}
@@ -128,9 +158,8 @@ function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<
           ]}
           chosen={department?.id ?? null}
           onChoose={(id) => {
-            setNews(null);
+            choose(null);
             setChosenDepartment(id);
-            setChosenBed(null);
           }}
         />
       )}
@@ -144,10 +173,10 @@ function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<
       </Page>
     );
   }
-  if (floor.status !== "ready") {
+  if (map.status !== "ready") {
     return (
       <Page controls={controls} news={news}>
-        <Waiting answer={floor} />
+        <Waiting answer={map} />
       </Page>
     );
   }
@@ -170,27 +199,46 @@ function HospitalMap({ hospital, source, admission, hospitalChoices }: Readonly<
               : `${count.idleExtras} leitos extras vazios, fora da conta.`}
           </p>
         )}
+        <Freshness
+          map={map.data}
+          onRead={() => {
+            // A question is about the bed that was on the screen.
+            if (chosenBed) bedActions.dismiss(chosenBed);
+            map.refresh();
+          }}
+        />
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <FloorPlan
           departments={departments}
           filter={filter}
           chosenBed={chosenBed}
-          onChoose={(id) => {
-            setNews(null);
-            setChosenBed(id === chosenBed ? null : id);
-          }}
+          onChoose={(id) => choose(id === chosenBed ? null : id)}
         />
-        <BedDetail
-          departments={departments}
-          bedId={chosenBed}
-          admission={admission}
-          onAdmit={(placed) => {
-            setNews(null);
-            if (floor.data) setAdmitting({ ...placed, floor: floor.data });
-          }}
-        />
+        <BedCard state={placed?.bed.state ?? null}>
+          {placed ? (
+            <ChosenBed
+              placed={placed}
+              floorId={floorId}
+              map={map.data}
+              admission={admission}
+              actions={actions}
+              bedActions={bedActions}
+              onAdmit={() => {
+                choose(placed.bed.id);
+                if (map.data.floor) setAdmitting({ ...placed, floor: map.data.floor });
+              }}
+              onClose={() => {
+                choose(null);
+                document.querySelector<HTMLElement>(`[data-bed="${placed.bed.id}"]`)?.focus();
+              }}
+            />
+          ) : (
+            <NoBedChosen />
+          )}
+        </BedCard>
       </div>
+      {placed && <ActionWindow placed={placed} actions={actions} bedActions={bedActions} />}
       {admitting && (
         <AdmissionDialog
           place={admitting}
