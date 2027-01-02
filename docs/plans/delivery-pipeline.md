@@ -18,7 +18,7 @@
 
 | Verificação | O que barra |
 |---|---|
-| `bed-service`, `gateway`, `web` (casca e mapa) | Formato, tipos, testes ou build com erro. Cada componente é copiado para fora do repositório antes, então também barra o que depende de [outra pasta](../adr/0013-independent-components.md) |
+| `bed-service`, `gateway`, `web` (casca e mapa) | Formato, tipos, testes ou build com erro. Nos dois primeiros, também contrato de API desatualizado ou sem descrição. Cada componente é copiado para fora do repositório antes, então também barra o que depende de [outra pasta](../adr/0013-independent-components.md) |
 | `web-e2e` | Web pronta que não funciona no navegador: estilo, teclado, celular, consulta fora do esquema do gateway ou aplicativo que falha sem aviso |
 | `smoke` | Web, gateway, serviço de leitos e banco que não conversam. Interna um paciente fictício no navegador, recarrega a página e confere se ficou gravado, sem nada simulado |
 | `images` | Imagem que não constrói, roda como root, não migra o banco ou não para quando pedido |

@@ -218,8 +218,10 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 | Parte | Endereço |
 |---|---|
 | Web | <http://localhost:5173> |
-| API Gateway (GraphQL), única entrada da web | <http://127.0.0.1:8000/api/graphql> |
+| API Gateway (GraphQL), única entrada da web | [GraphiQL](http://127.0.0.1:8000/api/graphql) |
 | API do serviço de leitos | [Swagger](http://127.0.0.1:8001/docs) ou [ReDoc](http://127.0.0.1:8001/redoc) |
+
+Para ler as APIs sem ligar nada: [`openapi.json`](microservices/bed-service/openapi.json) (REST) e [`schema.graphql`](gateway/schema.graphql) (GraphQL). Os dois saem do código, e os testes falham se ficarem desatualizados: [como atualizar](docs/runbooks/run-locally.md#contratos).
 
 A web abre no mapa de leitos, montado a partir do cadastro. Para internar um paciente fictício, escolha um leito livre e depois **Internar paciente**. Quem já está nos leitos foi internado pelas mesmas regras do serviço:
 

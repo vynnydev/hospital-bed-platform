@@ -30,7 +30,7 @@ uv run --env-file .env python -m bed_service.seed
 uv run --env-file .env uvicorn bed_service.main:app --port 8001
 ```
 
-Abra <http://127.0.0.1:8001/docs>.
+Abra o [Swagger](http://127.0.0.1:8001/docs), para testar, ou o [ReDoc](http://127.0.0.1:8001/redoc), para ler. As duas páginas precisam de internet.
 
 ## Conferir
 
@@ -46,4 +46,10 @@ Ainda não há login: não abra a porta para fora da máquina.
 
 ## Contrato
 
-- **Gateway:** a API REST, descrita em `/openapi.json`.
+- **Gateway:** a API REST, no arquivo [`openapi.json`](openapi.json), gerado a partir do código.
+
+Mudou uma rota, um campo ou uma descrição? Atualize o arquivo. Os testes falham se ele ficar para trás:
+
+```bash
+uv run python -m bed_service.openapi > openapi.json
+```

@@ -113,30 +113,55 @@ const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
 
 export const schema = createSchema<GatewayContext>({
   typeDefs: /* GraphQL */ `
+    "Nothing here changes data."
     type Query {
       "Whether the platform can be used now."
       systemStatus: SystemStatus!
       "Every hospital, by name."
       hospitals: [Hospital!]!
       "A complete floor, in the order of the map. Null when it does not exist."
-      floor(id: ID!): Floor
+      floor(
+        "From hospitals."
+        id: ID!
+      ): Floor
       "Patients waiting for a bed, by time of the request. The order is not a priority."
-      bedRequests(hospitalId: ID!): [BedRequest!]!
+      bedRequests(
+        "From hospitals."
+        hospitalId: ID!
+      ): [BedRequest!]!
       "What to show before admitting. Null when the bed or the request does not exist."
-      admissionCheck(bedId: ID!, bedRequestId: ID!): AdmissionCheck
+      admissionCheck(
+        "From floor."
+        bedId: ID!
+        "From bedRequests."
+        bedRequestId: ID!
+      ): AdmissionCheck
       "Who is in the bed now. Null when nobody is."
-      bedOccupant(bedId: ID!): BedOccupant
+      bedOccupant(
+        "From floor."
+        bedId: ID!
+      ): BedOccupant
       "Why the bed is out of use now. Null when it is not blocked."
-      bedBlock(bedId: ID!): BedBlock
+      bedBlock(
+        "From floor."
+        bedId: ID!
+      ): BedBlock
       "Who the bed is held for. Null when it is not reserved, or when the deadline passed."
-      bedReservation(bedId: ID!): BedReservation
+      bedReservation(
+        "From floor."
+        bedId: ID!
+      ): BedReservation
       """
       Beds that wait for cleaning, are in cleaning or wait for the release. Longest wait first.
       Never says who was in the bed, or why they left.
       """
-      cleaningTasks(hospitalId: ID!): [CleaningTask!]!
+      cleaningTasks(
+        "From hospitals."
+        hospitalId: ID!
+      ): [CleaningTask!]!
     }
 
+    "Each one is sent once, and a refusal saves nothing. Who did it goes to the audit, as a fictional user."
     type Mutation {
       """
       Puts the patient of a request in a bed. Never repeated by the gateway.
@@ -152,26 +177,61 @@ export const schema = createSchema<GatewayContext>({
       Sends a blocked bed to cleaning, never straight to available. Never repeated by the gateway.
       After RESULT_UNKNOWN, read bedBlock before trying again.
       """
-      unblockBed(bedId: ID!): UnblockBedResult!
+      unblockBed(
+        "From floor."
+        bedId: ID!
+      ): UnblockBedResult!
       """
-      The four steps of a cleaning task. Never repeated by the gateway.
+      Somebody is cleaning the bed now. Never repeated by the gateway.
       After RESULT_UNKNOWN, read cleaningTasks before trying again.
       """
-      startCleaning(taskId: ID!): CleaningResult!
-      finishCleaning(taskId: ID!): CleaningResult!
-      "The bed is clean and checked, and can receive a patient."
-      releaseBed(taskId: ID!): CleaningResult!
-      "The bed goes back to the queue, in the same place."
+      startCleaning(
+        "From cleaningTasks."
+        taskId: ID!
+      ): CleaningResult!
+      """
+      The cleaning ended. The bed still waits for somebody to check it. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read cleaningTasks before trying again.
+      """
+      finishCleaning(
+        "From cleaningTasks."
+        taskId: ID!
+      ): CleaningResult!
+      """
+      The bed is clean and checked, and can receive a patient. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read cleaningTasks before trying again.
+      """
+      releaseBed(
+        "From cleaningTasks."
+        taskId: ID!
+      ): CleaningResult!
+      """
+      The bed goes back to the queue, in the same place. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read cleaningTasks before trying again.
+      """
       rejectCleaning(input: RejectCleaningInput!): CleaningResult!
       """
-      Saves the estimate of the team, or removes it. Never repeated by the gateway, like the three below.
+      Saves the estimate of the team, or removes it. Never repeated by the gateway.
       After RESULT_UNKNOWN, read bedOccupant before trying again.
       """
       planDischarge(input: PlanDischargeInput!): DischargeResult!
-      "Records the decision of the doctor. The patient is still in the bed."
-      orderDischarge(admissionId: ID!): DischargeResult!
+      """
+      Records the decision of the doctor. The patient is still in the bed. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedOccupant before trying again.
+      """
+      orderDischarge(
+        "From bedOccupant."
+        admissionId: ID!
+      ): DischargeResult!
+      """
+      The patient stays, and the bed does not change. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedOccupant before trying again.
+      """
       cancelDischarge(input: CancelDischargeInput!): DischargeResult!
-      "The patient left. The bed goes to cleaning, never straight to available."
+      """
+      The patient left. The bed goes to cleaning, never straight to available. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read bedOccupant before trying again.
+      """
       confirmDeparture(input: ConfirmDepartureInput!): DischargeResult!
       """
       Holds an available bed for one patient, for a limited time. Never repeated by the gateway.
@@ -185,8 +245,11 @@ export const schema = createSchema<GatewayContext>({
       cancelReservation(input: CancelReservationInput!): CancelReservationResult!
     }
 
+    "Which bed, for whom and for how long."
     input ReserveBedInput {
+      "An available bed, from floor."
       bedId: ID!
+      "From bedRequests."
       bedRequestId: ID!
       "Goes to the audit. At most 500 characters."
       reason: String!
@@ -194,47 +257,65 @@ export const schema = createSchema<GatewayContext>({
       minutes: Int
     }
 
+    "Names the reservation, never the bed: an old screen cannot cancel the one of another patient."
     input CancelReservationInput {
+      "From bedReservation."
       reservationId: ID!
       "Goes to the audit. At most 500 characters."
       reason: String!
     }
 
+    "Read __typename to know which one came."
     union ReserveBedResult = BedReserved | ReservationRefused
 
+    "Read __typename to know which one came."
     union CancelReservationResult = ReservationCancelled | ReservationRefused
 
+    "The bed is held."
     type BedReserved {
       reservationId: ID!
       "ISO 8601."
       expiresAt: String!
     }
 
+    "The bed is available again. It does not need cleaning."
     type ReservationCancelled {
       reservationId: ID!
     }
 
+    "Nothing was saved."
     type ReservationRefused {
+      "The rule that refused."
       reason: ReservationRefusal!
     }
 
+    "Why a reservation was not made or not cancelled."
     enum ReservationRefusal {
+      "Only an available bed can be reserved."
       bed_not_available
+      "The patient is in a bed, or the request was answered."
       patient_already_admitted
       "The patient already has another bed reserved."
       patient_already_reserved
+      "The bed is not in the hospital of the request."
       different_hospital
       "It was used, cancelled, or its deadline passed."
       reservation_ended
+      "The reason is empty."
       reason_required
+      "Less than 1 minute or more than 24 hours."
       invalid_duration
+      "The bed, the request or the reservation does not exist."
       not_found
     }
 
+    "The reservation that holds a bed now."
     type BedReservation {
       id: ID!
       bedRequestId: ID!
+      "Who the bed is held for."
       patient: Patient!
+      "What the bed manager wrote."
       reason: String!
       "ISO 8601."
       reservedAt: String!
@@ -250,87 +331,123 @@ export const schema = createSchema<GatewayContext>({
       expiresAt: String!
     }
 
+    "The day the team expects the patient to leave."
     input PlanDischargeInput {
+      "From bedOccupant."
       admissionId: ID!
       "YYYY-MM-DD. Null removes the date, and leaving the field out is refused."
       date: String
     }
 
+    "Which discharge to cancel, and why."
     input CancelDischargeInput {
+      "From bedOccupant."
       admissionId: ID!
       "Goes to the audit. At most 500 characters."
       reason: String!
     }
 
+    "Names the admission, never the bed: an old screen cannot send the wrong patient away."
     input ConfirmDepartureInput {
+      "From bedOccupant."
       admissionId: ID!
+      "How the patient left."
       reason: DepartureReason!
     }
 
+    "How a patient leaves the bed."
     enum DepartureReason {
       "The only one that needs the discharge ordered before."
       discharge
+      "The patient decided to leave without the approval of the doctor, and told the team."
       withdrawal
+      "The patient left without the approval of the doctor, and told nobody."
       evasion
+      "To another hospital."
       external_transfer
+      "The patient died."
       death
     }
 
+    "Read __typename to know which one came."
     union DischargeResult = DischargeSaved | DischargeRefused
 
+    "The change is saved."
     type DischargeSaved {
       admissionId: ID!
     }
 
+    "Nothing was saved."
     type DischargeRefused {
+      "The rule that refused."
       reason: DischargeRefusal!
     }
 
+    "Why a change in how the patient leaves was refused."
     enum DischargeRefusal {
       "The patient already left."
       admission_closed
       "The patient went to another bed meanwhile."
       bed_changed
+      "The discharge is ordered first."
       discharge_not_ordered
+      "The discharge is cancelled first."
       discharge_already_ordered
+      "The reason is empty."
       reason_required
       "Before the day of the admission."
       invalid_date
+      "The admission does not exist."
       not_found
     }
 
+    "Which cleaning is not good enough, and why."
     input RejectCleaningInput {
+      "From cleaningTasks."
       taskId: ID!
       "What is missing. Goes to the audit. At most 500 characters."
       note: String!
     }
 
+    "Read __typename to know which one came."
     union CleaningResult = CleaningStepTaken | CleaningRefused
 
+    "The step is saved."
     type CleaningStepTaken {
+      "The new state of the bed."
       bedState: BedState!
     }
 
+    "Nothing was saved."
     type CleaningRefused {
+      "The rule that refused."
       reason: CleaningRefusal!
     }
 
+    "Why a step of the cleaning was refused."
     enum CleaningRefusal {
       "Somebody took this step before, or it is not time for it."
       step_changed
       "The bed was released or blocked."
       task_closed
+      "The note is empty."
       note_required
+      "The cleaning task does not exist."
       not_found
     }
 
+    "A bed in the cleaning queue, and where it is."
     type CleaningTask {
       id: ID!
       bedId: ID!
+      "Unique in the room."
       bedName: String!
+      "Unique in the department."
       roomName: String!
+      "Unique on the floor."
       departmentName: String!
       floorId: ID!
+      "Unique in the hospital."
       floorName: String!
       "The step of the task."
       state: BedState!
@@ -344,96 +461,141 @@ export const schema = createSchema<GatewayContext>({
       rejectionNote: String
     }
 
+    "Which bed to take out of use, and why."
     input BlockBedInput {
+      "From floor."
       bedId: ID!
+      "Why nobody can use the bed."
       reason: BlockReason!
       "Required when the reason is other. Goes to the audit. At most 500 characters."
       note: String
     }
 
+    "Why a bed is out of use."
     enum BlockReason {
+      "The bed or the room needs repair."
       maintenance
+      "The bed or the room is isolated."
       isolation
+      "There is no team for the bed."
       staff_shortage
+      "Needs a note."
       other
     }
 
+    "Read __typename to know which one came."
     union BlockBedResult = BedBlocked | BedChangeRefused
 
+    "Read __typename to know which one came."
     union UnblockBedResult = BedUnblocked | BedChangeRefused
 
+    "The bed is out of use."
     type BedBlocked {
       blockId: ID!
     }
 
+    "The bed waits for cleaning."
     type BedUnblocked {
       blockId: ID!
     }
 
+    "Nothing was saved."
     type BedChangeRefused {
+      "The rule that refused."
       reason: BedChangeRefusal!
     }
 
+    "Why a bed was not blocked or not unblocked."
     enum BedChangeRefusal {
+      "The patient leaves first."
       bed_occupied
+      "The reservation is cancelled first."
       bed_reserved
+      "There is a block open."
       already_blocked
+      "There is no block to end."
       not_blocked
+      "The reason other needs a note."
       note_required
+      "The bed does not exist."
       not_found
     }
 
+    "The block that is open now."
     type BedBlock {
       id: ID!
+      "Why nobody can use the bed."
       reason: BlockReason!
+      "Null when nobody wrote one."
       note: String
       "ISO 8601."
       startedAt: String!
     }
 
+    "Which patient goes to which bed."
     input AdmitPatientInput {
+      "An available bed, or the one held for the patient. From floor."
       bedId: ID!
+      "From bedRequests."
       bedRequestId: ID!
       "Required when there are warnings. Goes to the audit. At most 500 characters."
       justification: String
     }
 
+    "Read __typename to know which one came."
     union AdmitPatientResult = PatientAdmitted | AdmissionRefused
 
+    "The patient is in the bed."
     type PatientAdmitted {
       admissionId: ID!
     }
 
+    "Nothing was saved."
     type AdmissionRefused {
+      "The rule that refused."
       reason: RefusalReason!
       "What needs a justification. Empty for the other reasons."
       warnings: [CompatibilityWarning!]!
     }
 
+    "What the service would answer now. Admitting checks everything again."
     type AdmissionCheck {
       "Why this admission is not possible, with or without a justification."
       refusal: RefusalReason
+      "What needs a justification. Empty when nothing does, or when there is a refusal."
       warnings: [CompatibilityWarning!]!
     }
 
+    "Why an admission is not possible."
     enum RefusalReason {
+      "It is in use, blocked, in cleaning or held for another patient."
       bed_not_available
+      "The patient is in a bed, or the request was answered."
       patient_already_admitted
+      "The bed is not in the hospital of the request."
       different_hospital
       "Another bed is reserved for the patient. That reservation is cancelled first."
       reserved_elsewhere
+      "There are warnings, and the justification is empty."
       justification_required
+      "The bed or the request does not exist."
       not_found
     }
 
+    "The bed may not be suitable. The bed manager can go on, with a justification."
     enum CompatibilityWarning {
+      "Somebody of the other gender is in the room. Only between female and male."
       room_gender
+      "The department has another specialty than the one the patient needs."
       department_specialty
     }
 
+    "A patient who waits for a bed in a hospital."
     type BedRequest {
       id: ID!
+      "Who waits."
       patient: Patient!
+      "Null when nobody informed it."
       neededSpecialty: Specialty
       "ISO 8601."
       requestedAt: String!
@@ -441,8 +603,10 @@ export const schema = createSchema<GatewayContext>({
       reservation: HeldBed
     }
 
+    "Who is in a bed, since when, and what the team decided about the discharge."
     type BedOccupant {
       admissionId: ID!
+      "Who is in the bed."
       patient: Patient!
       "ISO 8601."
       admittedAt: String!
@@ -458,38 +622,54 @@ export const schema = createSchema<GatewayContext>({
       name: String!
       "YYYY-MM-DD."
       birthDate: String!
+      "Used only to warn about the room."
       gender: Gender!
     }
 
     "As informed by the patient."
     enum Gender {
+      "Female."
       female
+      "Male."
       male
+      "Neither of the two. Gives no warning."
       other
+      "The patient did not say. Gives no warning."
       not_informed
     }
 
+    "The kind of care of a department, or the one a patient needs."
     enum Specialty {
+      "Intensive care."
       intensive_care
+      "Clinical care, without surgery."
       internal_medicine
+      "Before or after a surgery."
       surgery
+      "Children."
       pediatrics
     }
 
+    "The answer of each service, asked now."
     type SystemStatus {
       "True only when every service is ready."
       ready: Boolean!
+      "One for each service behind the gateway."
       services: [ServiceStatus!]!
     }
 
+    "If one service can be used now."
     type ServiceStatus {
       name: String!
+      "False when it does not answer, or when its database does not."
       ready: Boolean!
     }
 
+    "A building with floors. Always fictional."
     type Hospital {
       id: ID!
       name: String!
+      "By level, from the lowest."
       floors: [FloorSummary!]!
     }
 
@@ -501,52 +681,77 @@ export const schema = createSchema<GatewayContext>({
       level: Int!
     }
 
+    "A floor with everything inside it."
     type Floor {
       id: ID!
       name: String!
       "0 is the ground floor."
       level: Int!
+      "In the order of the map."
       departments: [Department!]!
     }
 
+    "A sector of a floor, such as the ICU."
     type Department {
       id: ID!
       name: String!
+      "In the order of the map."
       rooms: [Room!]!
     }
 
+    "A space with one or more beds."
     type Room {
       id: ID!
       name: String!
+      "Where the map draws it."
       corridorSide: CorridorSide!
+      "In the order of the map."
       beds: [Bed!]!
     }
 
+    "The place of one patient."
     type Bed {
       id: ID!
       name: String!
+      "Changes what is counted, not what can be done."
       kind: BedKind!
+      "The step of the bed cycle."
       state: BedState!
     }
 
+    "The side of the corridor, in the map."
     enum CorridorSide {
+      "Left."
       left
+      "Right."
       right
     }
 
+    "What the bed is for."
     enum BedKind {
+      "For who is admitted."
       inpatient
+      "For a stay of up to 24 hours."
       observation
+      "Used when beds are missing. Empty, it does not count as available."
       extra
     }
 
+    "The bed cycle, in order. Blocked is outside it."
     enum BedState {
+      "Can receive a patient."
       available
+      "Held for one patient, until a deadline."
       reserved
+      "There is a patient in it."
       occupied
+      "In the cleaning queue."
       awaiting_cleaning
+      "Somebody is cleaning it."
       cleaning
+      "Clean, and waiting for somebody to check it."
       awaiting_release
+      "Out of use."
       blocked
     }
   `,

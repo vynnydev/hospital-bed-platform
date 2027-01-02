@@ -218,8 +218,10 @@ The script creates `.env` from the example, installs what is missing and starts 
 | Part | Address |
 |---|---|
 | Web app | <http://localhost:5173> |
-| API gateway (GraphQL), the only entry for the web app | <http://127.0.0.1:8000/api/graphql> |
+| API gateway (GraphQL), the only entry for the web app | [GraphiQL](http://127.0.0.1:8000/api/graphql) |
 | Bed service API | [Swagger](http://127.0.0.1:8001/docs) or [ReDoc](http://127.0.0.1:8001/redoc) |
+
+To read the APIs without running anything: [`openapi.json`](microservices/bed-service/openapi.json) (REST) and [`schema.graphql`](gateway/schema.graphql) (GraphQL). Both come from the code, and the tests fail when they are out of date: [how to update them](docs/runbooks/run-locally.md#contratos) (in Portuguese).
 
 The web app opens on the bed map, drawn from the registry. To admit a fictional patient, choose a free bed and then **Internar paciente**. The patients already in beds were admitted by the same rules of the service:
 

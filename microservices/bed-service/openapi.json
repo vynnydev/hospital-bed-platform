@@ -1,0 +1,3584 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Bed Service",
+    "description": "\nBeds of a hospital: who is in them, who they are held for, and when they can be used again.\n\n- **Who calls it:** only the gateway. The web app never does.\n- **Data:** always fictional. Never send data of a real person.\n- **Login:** there is none yet: never open the service to a network. The audit records fictional\n  users.\n- **Refusals:** `409` means that a rule refused, and `detail` says which one. Nothing was saved.\n- **No answer to a `POST`:** it may have worked. Read the bed before trying again.\n- **Dates:** ISO 8601. A moment always says its time zone.\n",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Is it running?",
+        "description": "The process is running. Does not touch the database.",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Can it answer now?",
+        "description": "The service can serve requests, which requires the database.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database does not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List the hospitals",
+        "description": "Hospitals and their floors, by name.\n\n`departments` is always empty here: it comes in `GET /floors/{floor_id}`.",
+        "operationId": "list_hospitals_hospitals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Hospital"
+                  },
+                  "type": "array",
+                  "title": "Response List Hospitals Hospitals Get"
+                },
+                "example": [
+                  {
+                    "id": "01970000-0000-7000-8000-000000000001",
+                    "name": "Hospital Modelo",
+                    "floors": [
+                      {
+                        "id": "01970000-0000-7000-8000-000000000002",
+                        "name": "2º andar",
+                        "level": 2,
+                        "departments": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/floors/{floor_id}": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Read a floor",
+        "description": "A complete floor: departments, rooms and beds, in the order of the map.",
+        "operationId": "get_floor_floors__floor_id__get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Floor Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Floor"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000002",
+                  "name": "2º andar",
+                  "level": 2,
+                  "departments": [
+                    {
+                      "id": "01970000-0000-7000-8000-000000000003",
+                      "name": "UTI",
+                      "position": 1,
+                      "rooms": [
+                        {
+                          "id": "01970000-0000-7000-8000-000000000004",
+                          "name": "201",
+                          "corridor_side": "left",
+                          "position": 1,
+                          "beds": [
+                            {
+                              "id": "01970000-0000-7000-8000-000000000005",
+                              "name": "A",
+                              "kind": "inpatient",
+                              "position": 1,
+                              "state": "occupied"
+                            }
+                          ]
+                        }
+                      ],
+                      "specialty": "intensive_care"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The floor does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals/{hospital_id}/floors": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Add a floor",
+        "description": "A new floor is empty. The name and the level are unique in the hospital.",
+        "operationId": "add_floor_hospitals__hospital_id__floors_post",
+        "parameters": [
+          {
+            "name": "hospital_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Hospital Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFloor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000009"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The place that would hold the new one does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_registered": {
+                    "summary": "already_registered: the name or the position is already taken in the same place",
+                    "value": {
+                      "detail": "already_registered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/floors/{floor_id}/departments": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Add a department",
+        "description": "A new department is empty. The name and the position are unique on the floor.",
+        "operationId": "add_department_floors__floor_id__departments_post",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Floor Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDepartment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000009"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The place that would hold the new one does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_registered": {
+                    "summary": "already_registered: the name or the position is already taken in the same place",
+                    "value": {
+                      "detail": "already_registered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/departments/{department_id}/rooms": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Add a room",
+        "description": "A new room is empty. The name is unique in the department.\n\nThe position is unique on each side of the corridor.",
+        "operationId": "add_room_departments__department_id__rooms_post",
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Department Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRoom"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000009"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The place that would hold the new one does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_registered": {
+                    "summary": "already_registered: the name or the position is already taken in the same place",
+                    "value": {
+                      "detail": "already_registered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rooms/{room_id}/beds": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Add a bed",
+        "description": "A new bed starts available. Other states only come from the actions of the bed cycle.\n\nThe name and the position are unique in the room.",
+        "operationId": "add_bed_rooms__room_id__beds_post",
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Room Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000009"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The place that would hold the new one does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_registered": {
+                    "summary": "already_registered: the name or the position is already taken in the same place",
+                    "value": {
+                      "detail": "already_registered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/block": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Read why a bed is blocked",
+        "description": "The block that is open now. The ended ones are not here.",
+        "operationId": "get_block_beds__bed_id__block_get",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenBlock"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000020",
+                  "reason": "maintenance",
+                  "note": "Grade lateral solta",
+                  "started_at": "2027-01-04T12:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed does not exist, or is not blocked",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Block a bed",
+        "description": "Takes an empty bed out of use. A cleaning that was open is cancelled.",
+        "operationId": "create_block_beds__bed_id__block_post",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBlock"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000020"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bed_occupied": {
+                    "summary": "bed_occupied: the patient leaves first",
+                    "value": {
+                      "detail": "bed_occupied"
+                    }
+                  },
+                  "bed_reserved": {
+                    "summary": "bed_reserved: the reservation is cancelled first",
+                    "value": {
+                      "detail": "bed_reserved"
+                    }
+                  },
+                  "already_blocked": {
+                    "summary": "already_blocked: there is a block open",
+                    "value": {
+                      "detail": "already_blocked"
+                    }
+                  },
+                  "note_required": {
+                    "summary": "note_required: the reason `other` needs a note",
+                    "value": {
+                      "detail": "note_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/unblock": {
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Unblock a bed",
+        "description": "The bed goes to cleaning, never straight to available.",
+        "operationId": "end_block_beds__bed_id__unblock_post",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000020"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_blocked": {
+                    "summary": "not_blocked: there is no block to end",
+                    "value": {
+                      "detail": "not_blocked"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals/{hospital_id}/bed-requests": {
+      "get": {
+        "tags": [
+          "admissions"
+        ],
+        "summary": "List who waits for a bed",
+        "description": "Patients waiting for a bed, by time of the request. The order is not a priority.\n\n`reservation` is null when no bed is held for the patient. The list is empty when the\nhospital does not exist.",
+        "operationId": "list_bed_requests_hospitals__hospital_id__bed_requests_get",
+        "parameters": [
+          {
+            "name": "hospital_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Hospital Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingRequest"
+                  },
+                  "title": "Response List Bed Requests Hospitals  Hospital Id  Bed Requests Get"
+                },
+                "example": [
+                  {
+                    "id": "01970000-0000-7000-8000-000000000007",
+                    "patient": {
+                      "id": "01970000-0000-7000-8000-000000000006",
+                      "name": "Íris Modelo",
+                      "birth_date": "1958-03-12",
+                      "gender": "female"
+                    },
+                    "hospital_id": "01970000-0000-7000-8000-000000000001",
+                    "needed_specialty": "internal_medicine",
+                    "requested_at": "2027-01-04T11:10:00Z",
+                    "is_open": true,
+                    "reservation": {
+                      "reservation_id": "01970000-0000-7000-8000-000000000040",
+                      "bed_id": "01970000-0000-7000-8000-000000000005",
+                      "expires_at": "2027-01-04T15:30:00Z"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/occupant": {
+      "get": {
+        "tags": [
+          "admissions"
+        ],
+        "summary": "Read who is in a bed",
+        "description": "The patient, the admission and what the team already decided about the discharge.",
+        "operationId": "get_occupant_beds__bed_id__occupant_get",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Occupant"
+                },
+                "example": {
+                  "admission_id": "01970000-0000-7000-8000-000000000010",
+                  "admitted_at": "2027-01-04T14:20:00Z",
+                  "patient": {
+                    "id": "01970000-0000-7000-8000-000000000006",
+                    "name": "Íris Modelo",
+                    "birth_date": "1958-03-12",
+                    "gender": "female"
+                  },
+                  "expected_discharge_date": "2027-01-08"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed does not exist, or nobody is in it",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/admission-check": {
+      "get": {
+        "tags": [
+          "admissions"
+        ],
+        "summary": "Check an admission before confirming",
+        "description": "What to show before confirming. It saves nothing, and admitting checks everything again.\n\n- `refusal`: why the admission is not possible, even with a justification.\n- `warnings`: what needs a justification.",
+        "operationId": "check_admission_beds__bed_id__admission_check_get",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          },
+          {
+            "name": "bed_request_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/bed-requests`.",
+              "title": "Bed Request Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/bed-requests`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionCheck"
+                },
+                "example": {
+                  "warnings": [
+                    "room_gender"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed or the bed request does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/admissions": {
+      "post": {
+        "tags": [
+          "admissions"
+        ],
+        "summary": "Admit a patient",
+        "description": "Puts the patient of a request in an available bed, or in the bed held for them.\n\nTwo requests at the same time for the same bed: only one is saved.",
+        "operationId": "create_admission_beds__bed_id__admissions_post",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAdmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admitted"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000010"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed or the bed request does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bed_not_available": {
+                    "summary": "bed_not_available: it is in use, blocked, in cleaning or held for another patient",
+                    "value": {
+                      "detail": "bed_not_available",
+                      "warnings": []
+                    }
+                  },
+                  "patient_already_admitted": {
+                    "summary": "patient_already_admitted: the patient is in a bed, or the request was answered",
+                    "value": {
+                      "detail": "patient_already_admitted",
+                      "warnings": []
+                    }
+                  },
+                  "different_hospital": {
+                    "summary": "different_hospital: the bed is not in the hospital of the request",
+                    "value": {
+                      "detail": "different_hospital",
+                      "warnings": []
+                    }
+                  },
+                  "reserved_elsewhere": {
+                    "summary": "reserved_elsewhere: another bed is held for the patient. Cancel that reservation first",
+                    "value": {
+                      "detail": "reserved_elsewhere",
+                      "warnings": []
+                    }
+                  },
+                  "justification_required": {
+                    "summary": "justification_required: there are warnings, and the justification is empty",
+                    "value": {
+                      "detail": "justification_required",
+                      "warnings": [
+                        "room_gender"
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{bed_id}/reservation": {
+      "get": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Read who a bed is held for",
+        "description": "Who the bed is held for. Not found once the deadline passes.",
+        "operationId": "get_reservation_beds__bed_id__reservation_get",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveReservation"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000040",
+                  "bed_request_id": "01970000-0000-7000-8000-000000000007",
+                  "patient": {
+                    "id": "01970000-0000-7000-8000-000000000006",
+                    "name": "Íris Modelo",
+                    "birth_date": "1958-03-12",
+                    "gender": "female"
+                  },
+                  "reason": "Paciente em transporte",
+                  "reserved_at": "2027-01-04T14:00:00Z",
+                  "expires_at": "2027-01-04T15:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed does not exist, or is not reserved",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Reserve a bed",
+        "description": "Holds an available bed for one patient. At the deadline, the bed is available again.",
+        "operationId": "create_reservation_beds__bed_id__reservation_post",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /floors/{floor_id}`.",
+              "title": "Bed Id"
+            },
+            "description": "From `GET /floors/{floor_id}`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReservation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserved"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000040",
+                  "expires_at": "2027-01-04T15:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The bed or the bed request does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bed_not_available": {
+                    "summary": "bed_not_available: only an available bed can be reserved",
+                    "value": {
+                      "detail": "bed_not_available"
+                    }
+                  },
+                  "patient_already_admitted": {
+                    "summary": "patient_already_admitted: the patient is in a bed, or the request was answered",
+                    "value": {
+                      "detail": "patient_already_admitted"
+                    }
+                  },
+                  "patient_already_reserved": {
+                    "summary": "patient_already_reserved: another bed is held for the patient",
+                    "value": {
+                      "detail": "patient_already_reserved"
+                    }
+                  },
+                  "different_hospital": {
+                    "summary": "different_hospital: the bed is not in the hospital of the request",
+                    "value": {
+                      "detail": "different_hospital"
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required"
+                    }
+                  },
+                  "invalid_duration": {
+                    "summary": "invalid_duration: less than 1 minute or more than 24 hours",
+                    "value": {
+                      "detail": "invalid_duration"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/{reservation_id}/cancel": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Cancel a reservation",
+        "description": "The bed is available again. It does not need cleaning: nobody used it.",
+        "operationId": "end_reservation_reservations__reservation_id__cancel_post",
+        "parameters": [
+          {
+            "name": "reservation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/reservation`. Never the bed.",
+              "title": "Reservation Id"
+            },
+            "description": "From `GET /beds/{bed_id}/reservation`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cancelled"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000040"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The reservation does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "reservation_ended": {
+                    "summary": "reservation_ended: it was used or cancelled, or its deadline passed",
+                    "value": {
+                      "detail": "reservation_ended"
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admissions/{admission_id}/expected-discharge": {
+      "post": {
+        "tags": [
+          "discharge"
+        ],
+        "summary": "Save the expected day of the discharge",
+        "description": "An estimate of the team, optional. Null removes it. The bed does not change.",
+        "operationId": "change_expected_discharge_admissions__admission_id__expected_discharge_post",
+        "parameters": [
+          {
+            "name": "admission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/occupant`. Never the bed.",
+              "title": "Admission Id"
+            },
+            "description": "From `GET /beds/{bed_id}/occupant`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedDischarge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000010"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The admission does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admission_closed": {
+                    "summary": "admission_closed: the patient already left",
+                    "value": {
+                      "detail": "admission_closed"
+                    }
+                  },
+                  "bed_changed": {
+                    "summary": "bed_changed: the patient went to another bed meanwhile. Read it again",
+                    "value": {
+                      "detail": "bed_changed"
+                    }
+                  },
+                  "discharge_already_ordered": {
+                    "summary": "discharge_already_ordered: cancel the discharge first",
+                    "value": {
+                      "detail": "discharge_already_ordered"
+                    }
+                  },
+                  "invalid_date": {
+                    "summary": "invalid_date: before the day of the admission, in the time of Brasília",
+                    "value": {
+                      "detail": "invalid_date"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DischargeRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admissions/{admission_id}/discharge": {
+      "post": {
+        "tags": [
+          "discharge"
+        ],
+        "summary": "Order the discharge",
+        "description": "Records the decision of the doctor. The patient is still in the bed.",
+        "operationId": "create_discharge_admissions__admission_id__discharge_post",
+        "parameters": [
+          {
+            "name": "admission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/occupant`. Never the bed.",
+              "title": "Admission Id"
+            },
+            "description": "From `GET /beds/{bed_id}/occupant`. Never the bed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000010"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The admission does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admission_closed": {
+                    "summary": "admission_closed: the patient already left",
+                    "value": {
+                      "detail": "admission_closed"
+                    }
+                  },
+                  "bed_changed": {
+                    "summary": "bed_changed: the patient went to another bed meanwhile. Read it again",
+                    "value": {
+                      "detail": "bed_changed"
+                    }
+                  },
+                  "discharge_already_ordered": {
+                    "summary": "discharge_already_ordered: cancel the discharge first",
+                    "value": {
+                      "detail": "discharge_already_ordered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DischargeRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admissions/{admission_id}/discharge/cancel": {
+      "post": {
+        "tags": [
+          "discharge"
+        ],
+        "summary": "Cancel the discharge",
+        "description": "The patient stays. The expected day, if there is one, does not change.",
+        "operationId": "undo_discharge_admissions__admission_id__discharge_cancel_post",
+        "parameters": [
+          {
+            "name": "admission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/occupant`. Never the bed.",
+              "title": "Admission Id"
+            },
+            "description": "From `GET /beds/{bed_id}/occupant`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DischargeCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000010"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The admission does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admission_closed": {
+                    "summary": "admission_closed: the patient already left",
+                    "value": {
+                      "detail": "admission_closed"
+                    }
+                  },
+                  "bed_changed": {
+                    "summary": "bed_changed: the patient went to another bed meanwhile. Read it again",
+                    "value": {
+                      "detail": "bed_changed"
+                    }
+                  },
+                  "discharge_not_ordered": {
+                    "summary": "discharge_not_ordered: the discharge was not ordered",
+                    "value": {
+                      "detail": "discharge_not_ordered"
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DischargeRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admissions/{admission_id}/departure": {
+      "post": {
+        "tags": [
+          "discharge"
+        ],
+        "summary": "Confirm that the patient left",
+        "description": "Closes the admission. The bed goes to cleaning, never straight to available.",
+        "operationId": "create_departure_admissions__admission_id__departure_post",
+        "parameters": [
+          {
+            "name": "admission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/occupant`. Never the bed.",
+              "title": "Admission Id"
+            },
+            "description": "From `GET /beds/{bed_id}/occupant`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Departure"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000010"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The admission does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admission_closed": {
+                    "summary": "admission_closed: the patient already left",
+                    "value": {
+                      "detail": "admission_closed"
+                    }
+                  },
+                  "bed_changed": {
+                    "summary": "bed_changed: the patient went to another bed meanwhile. Read it again",
+                    "value": {
+                      "detail": "bed_changed"
+                    }
+                  },
+                  "discharge_not_ordered": {
+                    "summary": "discharge_not_ordered: the discharge was not ordered",
+                    "value": {
+                      "detail": "discharge_not_ordered"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DischargeRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals/{hospital_id}/cleaning-tasks": {
+      "get": {
+        "tags": [
+          "cleaning"
+        ],
+        "summary": "List the cleaning queue",
+        "description": "Beds that wait for cleaning, are in cleaning or wait for the release. Longest wait first.\n\nEmpty when the hospital does not exist.",
+        "operationId": "list_cleaning_tasks_hospitals__hospital_id__cleaning_tasks_get",
+        "parameters": [
+          {
+            "name": "hospital_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Hospital Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenCleaningTask"
+                  },
+                  "title": "Response List Cleaning Tasks Hospitals  Hospital Id  Cleaning Tasks Get"
+                },
+                "example": [
+                  {
+                    "id": "01970000-0000-7000-8000-000000000030",
+                    "bed_id": "01970000-0000-7000-8000-000000000005",
+                    "bed_name": "A",
+                    "room_name": "201",
+                    "department_name": "UTI",
+                    "floor_id": "01970000-0000-7000-8000-000000000002",
+                    "floor_name": "2º andar",
+                    "state": "cleaning",
+                    "waiting_since": "2027-01-04T13:00:00Z",
+                    "step_started_at": "2027-01-04T13:20:00Z",
+                    "started_by": "demo-cleaner"
+                  }
+                ]
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cleaning-tasks/{task_id}/start": {
+      "post": {
+        "tags": [
+          "cleaning"
+        ],
+        "summary": "Start the cleaning",
+        "description": "The bed goes from `awaiting_cleaning` to `cleaning`.",
+        "operationId": "start_cleaning_cleaning_tasks__task_id__start_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed.",
+              "title": "Task Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepTaken"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000030",
+                  "state": "cleaning"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The cleaning task does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "step_changed": {
+                    "summary": "step_changed: somebody took this step before, or it is not time for it",
+                    "value": {
+                      "detail": "step_changed"
+                    }
+                  },
+                  "task_closed": {
+                    "summary": "task_closed: the bed was released or blocked",
+                    "value": {
+                      "detail": "task_closed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cleaning-tasks/{task_id}/finish": {
+      "post": {
+        "tags": [
+          "cleaning"
+        ],
+        "summary": "Finish the cleaning",
+        "description": "The bed goes from `cleaning` to `awaiting_release`. It is not available yet.",
+        "operationId": "finish_cleaning_cleaning_tasks__task_id__finish_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed.",
+              "title": "Task Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepTaken"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000030",
+                  "state": "awaiting_release"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The cleaning task does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "step_changed": {
+                    "summary": "step_changed: somebody took this step before, or it is not time for it",
+                    "value": {
+                      "detail": "step_changed"
+                    }
+                  },
+                  "task_closed": {
+                    "summary": "task_closed: the bed was released or blocked",
+                    "value": {
+                      "detail": "task_closed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cleaning-tasks/{task_id}/release": {
+      "post": {
+        "tags": [
+          "cleaning"
+        ],
+        "summary": "Release a clean bed",
+        "description": "Somebody checked the bed: it goes from `awaiting_release` to `available`.",
+        "operationId": "release_bed_cleaning_tasks__task_id__release_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed.",
+              "title": "Task Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepTaken"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000030",
+                  "state": "available"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The cleaning task does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "step_changed": {
+                    "summary": "step_changed: somebody took this step before, or it is not time for it",
+                    "value": {
+                      "detail": "step_changed"
+                    }
+                  },
+                  "task_closed": {
+                    "summary": "task_closed: the bed was released or blocked",
+                    "value": {
+                      "detail": "task_closed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cleaning-tasks/{task_id}/reject": {
+      "post": {
+        "tags": [
+          "cleaning"
+        ],
+        "summary": "Reject a cleaning",
+        "description": "The bed goes from `awaiting_release` back to the queue, in the same place.",
+        "operationId": "reject_cleaning_cleaning_tasks__task_id__reject_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed.",
+              "title": "Task Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/cleaning-tasks`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rejection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepTaken"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000030",
+                  "state": "awaiting_cleaning"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The cleaning task does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "step_changed": {
+                    "summary": "step_changed: somebody took this step before, or it is not time for it",
+                    "value": {
+                      "detail": "step_changed"
+                    }
+                  },
+                  "task_closed": {
+                    "summary": "task_closed: the bed was released or blocked",
+                    "value": {
+                      "detail": "task_closed"
+                    }
+                  },
+                  "note_required": {
+                    "summary": "note_required: say what is missing",
+                    "value": {
+                      "detail": "note_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CleaningRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActiveReservation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bed_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Request Id"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "reserved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reserved At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bed_request_id",
+          "patient",
+          "reason",
+          "reserved_at",
+          "expires_at"
+        ],
+        "title": "ActiveReservation"
+      },
+      "AdmissionChanged": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "AdmissionChanged"
+      },
+      "AdmissionCheck": {
+        "properties": {
+          "refusal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdmissionReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityWarning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "AdmissionCheck",
+        "description": "`refusal` is what no justification changes."
+      },
+      "AdmissionReason": {
+        "type": "string",
+        "enum": [
+          "bed_not_available",
+          "patient_already_admitted",
+          "different_hospital",
+          "reserved_elsewhere",
+          "justification_required"
+        ],
+        "title": "AdmissionReason"
+      },
+      "AdmissionRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/AdmissionReason"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityWarning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "AdmissionRefused"
+      },
+      "Admitted": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Admitted"
+      },
+      "Bed": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BedKind"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BedState",
+            "default": "available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "position"
+        ],
+        "title": "Bed"
+      },
+      "BedKind": {
+        "type": "string",
+        "enum": [
+          "inpatient",
+          "observation",
+          "extra"
+        ],
+        "title": "BedKind"
+      },
+      "BedState": {
+        "type": "string",
+        "enum": [
+          "available",
+          "reserved",
+          "occupied",
+          "awaiting_cleaning",
+          "cleaning",
+          "awaiting_release",
+          "blocked"
+        ],
+        "title": "BedState"
+      },
+      "BlockChanged": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "BlockChanged",
+        "description": "The id of the block that was opened or ended."
+      },
+      "BlockReason": {
+        "type": "string",
+        "enum": [
+          "maintenance",
+          "isolation",
+          "staff_shortage",
+          "other"
+        ],
+        "title": "BlockReason"
+      },
+      "BlockRefusal": {
+        "type": "string",
+        "enum": [
+          "bed_occupied",
+          "bed_reserved",
+          "already_blocked",
+          "not_blocked",
+          "note_required"
+        ],
+        "title": "BlockRefusal"
+      },
+      "BlockRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/BlockRefusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "BlockRefused"
+      },
+      "Cancelled": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Cancelled"
+      },
+      "CleaningRefusal": {
+        "type": "string",
+        "enum": [
+          "step_changed",
+          "task_closed",
+          "note_required"
+        ],
+        "title": "CleaningRefusal"
+      },
+      "CleaningRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/CleaningRefusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "CleaningRefused"
+      },
+      "CompatibilityWarning": {
+        "type": "string",
+        "enum": [
+          "room_gender",
+          "department_specialty"
+        ],
+        "title": "CompatibilityWarning",
+        "description": "The bed may not be suitable. The bed manager can go on, with a justification."
+      },
+      "CorridorSide": {
+        "type": "string",
+        "enum": [
+          "left",
+          "right"
+        ],
+        "title": "CorridorSide"
+      },
+      "Created": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Created"
+      },
+      "Department": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/Room"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "default": []
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "title": "Department"
+      },
+      "Departure": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/DepartureReason",
+            "description": "Only `discharge` needs the discharge ordered before"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "Departure",
+        "examples": [
+          {
+            "reason": "discharge"
+          }
+        ]
+      },
+      "DepartureReason": {
+        "type": "string",
+        "enum": [
+          "discharge",
+          "withdrawal",
+          "evasion",
+          "external_transfer",
+          "death"
+        ],
+        "title": "DepartureReason"
+      },
+      "DischargeCancellation": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "description": "Required. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DischargeCancellation",
+        "examples": [
+          {
+            "reason": "A equipe decidiu manter a internação"
+          }
+        ]
+      },
+      "DischargeRefusal": {
+        "type": "string",
+        "enum": [
+          "admission_closed",
+          "bed_changed",
+          "discharge_not_ordered",
+          "discharge_already_ordered",
+          "reason_required",
+          "invalid_date"
+        ],
+        "title": "DischargeRefusal"
+      },
+      "DischargeRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/DischargeRefusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "DischargeRefused"
+      },
+      "ExpectedDischarge": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "title": "ExpectedDischarge",
+        "description": "An estimate of the team. Null removes it.",
+        "examples": [
+          {
+            "date": "2027-01-08"
+          }
+        ]
+      },
+      "Floor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            },
+            "type": "array",
+            "title": "Departments",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level"
+        ],
+        "title": "Floor"
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "female",
+          "male",
+          "other",
+          "not_informed"
+        ],
+        "title": "Gender",
+        "description": "As informed by the patient."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Health"
+      },
+      "HeldBed": {
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reservation Id"
+          },
+          "bed_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reservation_id",
+          "bed_id",
+          "expires_at"
+        ],
+        "title": "HeldBed"
+      },
+      "Hospital": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/Floor"
+            },
+            "type": "array",
+            "title": "Floors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Hospital"
+      },
+      "NewAdmission": {
+        "properties": {
+          "bed_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Request Id",
+            "description": "From `GET /hospitals/{hospital_id}/bed-requests`"
+          },
+          "justification": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Justification",
+            "description": "Required when there are warnings. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bed_request_id"
+        ],
+        "title": "NewAdmission",
+        "examples": [
+          {
+            "bed_request_id": "01970000-0000-7000-8000-000000000007",
+            "justification": "Único leito livre com monitor"
+          }
+        ]
+      },
+      "NewBed": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BedKind",
+            "default": "inpatient"
+          },
+          "position": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Position",
+            "description": "Order in the map, from 1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "position"
+        ],
+        "title": "NewBed",
+        "examples": [
+          {
+            "kind": "inpatient",
+            "name": "A",
+            "position": 1
+          }
+        ]
+      },
+      "NewBlock": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/BlockReason"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Note",
+            "description": "Required when the reason is `other`. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "NewBlock",
+        "examples": [
+          {
+            "note": "Grade lateral solta",
+            "reason": "maintenance"
+          }
+        ]
+      },
+      "NewDepartment": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "position": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Position",
+            "description": "Order in the map, from 1"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialty"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Compared with what the patient needs. Null gives no warning"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "position"
+        ],
+        "title": "NewDepartment",
+        "examples": [
+          {
+            "name": "Maternidade",
+            "position": 1,
+            "specialty": "internal_medicine"
+          }
+        ]
+      },
+      "NewFloor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "level": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": -9.0,
+            "title": "Level",
+            "description": "0 is the ground floor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "level"
+        ],
+        "title": "NewFloor",
+        "examples": [
+          {
+            "level": 4,
+            "name": "4º andar"
+          }
+        ]
+      },
+      "NewReservation": {
+        "properties": {
+          "bed_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Request Id",
+            "description": "From `GET /hospitals/{hospital_id}/bed-requests`"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "description": "Required. No personal data",
+            "default": ""
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "From 1 to 1440, which is 24 hours. Two hours when it is not informed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bed_request_id"
+        ],
+        "title": "NewReservation",
+        "examples": [
+          {
+            "bed_request_id": "01970000-0000-7000-8000-000000000007",
+            "minutes": 90,
+            "reason": "Paciente em transporte"
+          }
+        ]
+      },
+      "NewRoom": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "corridor_side": {
+            "$ref": "#/components/schemas/CorridorSide",
+            "description": "Where the map draws it"
+          },
+          "position": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Position",
+            "description": "Order in the map, from 1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "corridor_side",
+          "position"
+        ],
+        "title": "NewRoom",
+        "examples": [
+          {
+            "corridor_side": "left",
+            "name": "401",
+            "position": 1
+          }
+        ]
+      },
+      "Occupant": {
+        "properties": {
+          "admission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Admission Id"
+          },
+          "admitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Admitted At"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "expected_discharge_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Discharge Date"
+          },
+          "discharge_ordered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discharge Ordered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "admission_id",
+          "admitted_at",
+          "patient",
+          "expected_discharge_date",
+          "discharge_ordered_at"
+        ],
+        "title": "Occupant"
+      },
+      "OpenBlock": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/BlockReason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reason",
+          "note",
+          "started_at"
+        ],
+        "title": "OpenBlock"
+      },
+      "OpenCleaningTask": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bed_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Id"
+          },
+          "bed_name": {
+            "type": "string",
+            "title": "Bed Name"
+          },
+          "room_name": {
+            "type": "string",
+            "title": "Room Name"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "floor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Floor Id"
+          },
+          "floor_name": {
+            "type": "string",
+            "title": "Floor Name"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BedState"
+          },
+          "waiting_since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Waiting Since",
+            "description": "Gives the order. A rejected cleaning does not change it"
+          },
+          "step_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Step Started At",
+            "description": "When the bed entered this state"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By",
+            "description": "Null while the bed waits"
+          },
+          "rejection_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Note",
+            "description": "Why the last cleaning was rejected, until a new one ends"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bed_id",
+          "bed_name",
+          "room_name",
+          "department_name",
+          "floor_id",
+          "floor_name",
+          "state",
+          "waiting_since",
+          "step_started_at",
+          "started_by",
+          "rejection_note"
+        ],
+        "title": "OpenCleaningTask",
+        "description": "Where the bed is and how long it waits. Never who was in it, or why they left."
+      },
+      "Patient": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "birth_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Birth Date"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "birth_date",
+          "gender"
+        ],
+        "title": "Patient"
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Problem"
+      },
+      "Rejection": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Note",
+            "description": "What is missing. Required. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Rejection",
+        "examples": [
+          {
+            "note": "Falta trocar o lençol"
+          }
+        ]
+      },
+      "ReservationCancellation": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "description": "Required. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReservationCancellation",
+        "examples": [
+          {
+            "reason": "O transporte foi cancelado"
+          }
+        ]
+      },
+      "ReservationReason": {
+        "type": "string",
+        "enum": [
+          "bed_not_available",
+          "patient_already_admitted",
+          "patient_already_reserved",
+          "different_hospital",
+          "reservation_ended",
+          "reason_required",
+          "invalid_duration"
+        ],
+        "title": "ReservationReason"
+      },
+      "ReservationRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/ReservationReason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ReservationRefused"
+      },
+      "Reserved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "expires_at"
+        ],
+        "title": "Reserved"
+      },
+      "Room": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "corridor_side": {
+            "$ref": "#/components/schemas/CorridorSide"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/Bed"
+            },
+            "type": "array",
+            "title": "Beds",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "corridor_side",
+          "position"
+        ],
+        "title": "Room"
+      },
+      "Specialty": {
+        "type": "string",
+        "enum": [
+          "intensive_care",
+          "internal_medicine",
+          "surgery",
+          "pediatrics"
+        ],
+        "title": "Specialty"
+      },
+      "StepTaken": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BedState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "title": "StepTaken"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WaitingRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "needed_specialty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "is_open": {
+            "type": "boolean",
+            "title": "Is Open",
+            "default": true
+          },
+          "reservation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeldBed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient",
+          "hospital_id",
+          "needed_specialty",
+          "requested_at"
+        ],
+        "title": "WaitingRequest"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "registry",
+      "description": "Hospitals, floors, departments, rooms and beds."
+    },
+    {
+      "name": "admissions",
+      "description": "Who waits for a bed, and who is in one."
+    },
+    {
+      "name": "reservations",
+      "description": "A bed held for one patient, for a limited time."
+    },
+    {
+      "name": "discharge",
+      "description": "How and when a patient leaves the bed."
+    },
+    {
+      "name": "cleaning",
+      "description": "From the empty bed to a bed that can be used again."
+    },
+    {
+      "name": "blocks",
+      "description": "Beds out of use, for example for maintenance."
+    },
+    {
+      "name": "health",
+      "description": "For who runs the service, not for the product."
+    }
+  ]
+}

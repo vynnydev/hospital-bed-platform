@@ -1,12 +1,12 @@
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine
 
 from bed_service.modules.admissions.application.admit_patient import (
@@ -19,7 +19,9 @@ from bed_service.modules.admissions.domain.admission import (
     BedRequest,
     CompatibilityWarning,
     DifferentHospitalError,
+    Gender,
     JustificationRequiredError,
+    Patient,
     PatientAlreadyAdmittedError,
     ReservedElsewhereError,
 )
@@ -29,11 +31,13 @@ from bed_service.modules.admissions.infrastructure.admission_store import (
 )
 from bed_service.modules.audit.application.audit_log import DEMO_BED_MANAGER
 from bed_service.modules.audit.infrastructure.audit_log import SqlAuditLog
+from bed_service.modules.beds.domain.layout import Specialty
 from bed_service.modules.beds.domain.placed_bed import BedNotAvailableError
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
+from bed_service.shared.api_docs import answers, example_id, not_found, refuses
 from bed_service.shared.database import get_engine
-from bed_service.shared.input import FreeText
+from bed_service.shared.input import BedId, FreeText, HospitalId
 
 router = APIRouter(tags=["admissions"])
 
@@ -41,17 +45,31 @@ Database = Annotated[Engine, Depends(get_engine)]
 
 
 class NewAdmission(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "bed_request_id": str(example_id(7)),
+                    "justification": "Único leito livre com monitor",
+                }
+            ]
+        },
+    )
 
-    bed_request_id: UUID
-    justification: FreeText = ""
+    bed_request_id: Annotated[
+        UUID, Field(description="From `GET /hospitals/{hospital_id}/bed-requests`")
+    ]
+    justification: Annotated[
+        FreeText, Field(description="Required when there are warnings. No personal data")
+    ] = ""
 
 
 class Admitted(BaseModel):
     id: UUID
 
 
-class Reason(StrEnum):
+class AdmissionReason(StrEnum):
     BED_NOT_AVAILABLE = "bed_not_available"
     PATIENT_ALREADY_ADMITTED = "patient_already_admitted"
     DIFFERENT_HOSPITAL = "different_hospital"
@@ -59,15 +77,15 @@ class Reason(StrEnum):
     JUSTIFICATION_REQUIRED = "justification_required"
 
 
-class Refusal(BaseModel):
-    detail: Reason
+class AdmissionRefused(BaseModel):
+    detail: AdmissionReason
     warnings: list[CompatibilityWarning] = []
 
 
 class AdmissionCheck(BaseModel):
     """`refusal` is what no justification changes."""
 
-    refusal: Reason | None = None
+    refusal: AdmissionReason | None = None
     warnings: list[CompatibilityWarning] = []
 
 
@@ -83,18 +101,36 @@ class WaitingRequest(BedRequest):
     reservation: HeldBed | None = None
 
 
-NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    status.HTTP_404_NOT_FOUND: {"description": "Something in the request does not exist"}
-}
-REFUSED: dict[int | str, dict[str, Any]] = {
-    **NOT_FOUND,
-    status.HTTP_409_CONFLICT: {"model": Refusal},
-}
+NOTHING_TO_ADMIT = not_found("The bed or the bed request does not exist")
+PATIENT = Patient(example_id(6), "Íris Modelo", date(1958, 3, 12), Gender.FEMALE)
+REQUEST = WaitingRequest(
+    example_id(7),
+    PATIENT,
+    example_id(1),
+    Specialty.INTERNAL_MEDICINE,
+    datetime(2027, 1, 4, 11, 10, tzinfo=UTC),
+    reservation=HeldBed(example_id(40), example_id(5), datetime(2027, 1, 4, 15, 30, tzinfo=UTC)),
+)
+OCCUPANT = Occupant(
+    example_id(10),
+    datetime(2027, 1, 4, 14, 20, tzinfo=UTC),
+    PATIENT,
+    expected_discharge_date=date(2027, 1, 8),
+    discharge_ordered_at=None,
+)
 
 
-@router.get("/hospitals/{hospital_id}/bed-requests")
-def list_bed_requests(hospital_id: UUID, database: Database) -> list[WaitingRequest]:
-    """Patients waiting for a bed, by time of the request. The order is not a priority."""
+@router.get(
+    "/hospitals/{hospital_id}/bed-requests",
+    summary="List who waits for a bed",
+    responses=answers([REQUEST]),
+)
+def list_bed_requests(hospital_id: HospitalId, database: Database) -> list[WaitingRequest]:
+    """Patients waiting for a bed, by time of the request. The order is not a priority.
+
+    `reservation` is null when no bed is held for the patient. The list is empty when the
+    hospital does not exist.
+    """
     with database.connect() as connection:
         requests = SqlAdmissionStore(connection).list_open_requests(hospital_id)
         active = SqlReservationStore(connection).list_active([request.id for request in requests])
@@ -113,8 +149,13 @@ def list_bed_requests(hospital_id: UUID, database: Database) -> list[WaitingRequ
     ]
 
 
-@router.get("/beds/{bed_id}/occupant", responses=NOT_FOUND)
-def get_occupant(bed_id: UUID, database: Database) -> Occupant:
+@router.get(
+    "/beds/{bed_id}/occupant",
+    summary="Read who is in a bed",
+    responses=answers(OCCUPANT) | not_found("The bed does not exist, or nobody is in it"),
+)
+def get_occupant(bed_id: BedId, database: Database) -> Occupant:
+    """The patient, the admission and what the team already decided about the discharge."""
     with database.connect() as connection:
         occupant = SqlAdmissionStore(connection).find_occupant(bed_id)
     if occupant is None:
@@ -122,9 +163,24 @@ def get_occupant(bed_id: UUID, database: Database) -> Occupant:
     return occupant
 
 
-@router.get("/beds/{bed_id}/admission-check", responses=NOT_FOUND)
-def check_admission(bed_id: UUID, bed_request_id: UUID, database: Database) -> AdmissionCheck:
-    """What to show before confirming. Admitting checks everything again."""
+@router.get(
+    "/beds/{bed_id}/admission-check",
+    summary="Check an admission before confirming",
+    responses=answers(AdmissionCheck(warnings=[CompatibilityWarning.ROOM_GENDER]))
+    | NOTHING_TO_ADMIT,
+)
+def check_admission(
+    bed_id: BedId,
+    bed_request_id: Annotated[
+        UUID, Query(description="From `GET /hospitals/{hospital_id}/bed-requests`.")
+    ],
+    database: Database,
+) -> AdmissionCheck:
+    """What to show before confirming. It saves nothing, and admitting checks everything again.
+
+    - `refusal`: why the admission is not possible, even with a justification.
+    - `warnings`: what needs a justification.
+    """
     try:
         with database.connect() as connection:
             warnings = preview_warnings(
@@ -142,11 +198,45 @@ def check_admission(bed_id: UUID, bed_request_id: UUID, database: Database) -> A
 
 
 @router.post(
-    "/beds/{bed_id}/admissions", status_code=201, response_model=Admitted, responses=REFUSED
+    "/beds/{bed_id}/admissions",
+    status_code=201,
+    summary="Admit a patient",
+    response_model=Admitted,
+    responses=answers(Admitted(id=example_id(10)), status.HTTP_201_CREATED)
+    | NOTHING_TO_ADMIT
+    | refuses(
+        (
+            AdmissionRefused(detail=AdmissionReason.BED_NOT_AVAILABLE),
+            "it is in use, blocked, in cleaning or held for another patient",
+        ),
+        (
+            AdmissionRefused(detail=AdmissionReason.PATIENT_ALREADY_ADMITTED),
+            "the patient is in a bed, or the request was answered",
+        ),
+        (
+            AdmissionRefused(detail=AdmissionReason.DIFFERENT_HOSPITAL),
+            "the bed is not in the hospital of the request",
+        ),
+        (
+            AdmissionRefused(detail=AdmissionReason.RESERVED_ELSEWHERE),
+            "another bed is held for the patient. Cancel that reservation first",
+        ),
+        (
+            AdmissionRefused(
+                detail=AdmissionReason.JUSTIFICATION_REQUIRED,
+                warnings=[CompatibilityWarning.ROOM_GENDER],
+            ),
+            "there are warnings, and the justification is empty",
+        ),
+    ),
 )
 def create_admission(
-    bed_id: UUID, admission: NewAdmission, database: Database
+    bed_id: BedId, admission: NewAdmission, database: Database
 ) -> Admitted | JSONResponse:
+    """Puts the patient of a request in an available bed, or in the bed held for them.
+
+    Two requests at the same time for the same bed: only one is saved.
+    """
     command = AdmitPatient(
         bed_id=bed_id,
         request_id=admission.bed_request_id,
@@ -180,18 +270,20 @@ REFUSALS = (
 )
 
 
-def _refusal(error: Exception) -> Refusal:
+def _refusal(error: Exception) -> AdmissionRefused:
     match error:
         case BedNotAvailableError():
-            return Refusal(detail=Reason.BED_NOT_AVAILABLE)
+            return AdmissionRefused(detail=AdmissionReason.BED_NOT_AVAILABLE)
         case PatientAlreadyAdmittedError():
-            return Refusal(detail=Reason.PATIENT_ALREADY_ADMITTED)
+            return AdmissionRefused(detail=AdmissionReason.PATIENT_ALREADY_ADMITTED)
         case DifferentHospitalError():
-            return Refusal(detail=Reason.DIFFERENT_HOSPITAL)
+            return AdmissionRefused(detail=AdmissionReason.DIFFERENT_HOSPITAL)
         case ReservedElsewhereError():
-            return Refusal(detail=Reason.RESERVED_ELSEWHERE)
+            return AdmissionRefused(detail=AdmissionReason.RESERVED_ELSEWHERE)
         case JustificationRequiredError(warnings=warnings):
-            return Refusal(detail=Reason.JUSTIFICATION_REQUIRED, warnings=list(warnings))
+            return AdmissionRefused(
+                detail=AdmissionReason.JUSTIFICATION_REQUIRED, warnings=list(warnings)
+            )
         case _:
             raise error
 
