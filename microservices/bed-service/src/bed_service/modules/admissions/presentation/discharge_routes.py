@@ -21,9 +21,11 @@ from bed_service.modules.admissions.domain.discharge import (
     DischargeRefusedError,
 )
 from bed_service.modules.admissions.infrastructure.admission_store import SqlAdmissionStore
+from bed_service.modules.admissions.infrastructure.transfer_store import SqlTransferStore
 from bed_service.modules.audit.application.audit_log import DEMO_NURSE
 from bed_service.modules.audit.infrastructure.audit_log import SqlAuditLog
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
+from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
 from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
 from bed_service.shared.api_docs import answers, example_id, not_found, refuses
 from bed_service.shared.database import get_engine
@@ -177,7 +179,10 @@ def undo_discharge(
 def create_departure(
     admission_id: AdmissionId, departure: Departure, database: Database
 ) -> AdmissionChanged:
-    """Closes the admission. The bed goes to cleaning, never straight to available."""
+    """Closes the admission. The bed goes to cleaning, never straight to available.
+
+    An open transfer is cancelled, and the bed chosen for it is available again.
+    """
     return _change(
         database,
         admission_id,
@@ -187,6 +192,8 @@ def create_departure(
             SqlBedStore(connection),
             SqlAdmissionStore(connection),
             SqlCleaningStore(connection),
+            SqlReservationStore(connection),
+            SqlTransferStore(connection),
             SqlAuditLog(connection),
         ),
     )

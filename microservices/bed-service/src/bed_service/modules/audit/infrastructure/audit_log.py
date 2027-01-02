@@ -20,6 +20,7 @@ class SqlAuditLog:
                 action=event.action,
                 bed_id=event.bed_id,
                 admission_id=event.admission_id,
+                related_bed_id=event.related_bed_id,
                 details=dict(event.details),
             )
         )

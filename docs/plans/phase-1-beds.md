@@ -98,7 +98,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 | 5 | `feat/bed-blocking` | Bloquear e desbloquear com motivo | Leito ocupado ou reservado não pode ser bloqueado |
 | 6 | `feat/bed-cleaning` e `feat/patient-discharge` | Fila de limpeza e liberação; depois, alta e saída | O leito só volta a livre depois da liberação |
 | 7 | `feat/bed-reservation` | Reservar, cancelar e vencer | Reserva vencida não segura o leito; não há duas ativas |
-| 8 | `feat/bed-transfer` | Pedido, aprovação e troca de leito | Uma falha no meio não muda nenhum dos dois leitos |
+| 8 | `feat/bed-transfer-request` e `feat/bed-transfer` | Pedido e aprovação; depois, a troca de leito | Uma falha no meio não muda nenhum dos dois leitos |
 | 9 | `feat/bed-details` | Ficha do leito com histórico | Mostra quem fez cada mudança e quando |
 | 10 | `test/phase-1-e2e` | Ciclo completo em teste E2E | Passa no GitHub Actions |
 
@@ -106,6 +106,7 @@ Uma por vez, na ordem. Cada uma tem quantos commits precisar e termina em um PR.
 - A branch 3 foi dividida em dois PRs, para facilitar a revisão: `feat/bed-map-base`, com as consultas do gateway e o visual, e `feat/bed-map`, com a tela do mapa.
 - A branch 4 também foi dividida em dois PRs: `feat/patient-admission`, com o serviço e o gateway, e `feat/patient-admission-screen`, com a tela.
 - A branch 6 também são dois PRs, com a limpeza primeiro. Assim, nenhum leito chega a "aguardando limpeza" sem ter como sair.
+- A branch 8 também são dois PRs. O primeiro vai do pedido até o leito de destino reservado, e o segundo inicia e conclui a troca.
 - Toda internação parte de um pedido de leito. Por enquanto, os pedidos vêm do gerador de dados; registrar um pedido (BED-23) é uma entrega própria, depois da internação.
 - O hospital escolher impedir, em vez de alertar, fica para depois. Hoje o alerta sempre permite seguir com justificativa.
 - A branch 6 cria a tarefa de limpeza. Por isso, na branch 5, o desbloqueio leva o leito a "aguardando limpeza" e a tarefa passa a ser criada na 6.

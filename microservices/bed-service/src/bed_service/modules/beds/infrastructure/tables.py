@@ -108,6 +108,8 @@ bed_reservations = Table(
     Column("expires_at", DateTime(timezone=True), nullable=False),
     Column("ended_at", DateTime(timezone=True)),
     Column("outcome", enum_column(ReservationOutcome, "outcome")),
+    # Only when the bed is held for a patient who is in another one.
+    Column("transfer_id", ForeignKey("bed_transfers.id"), index=True),
     CheckConstraint("expires_at > reserved_at", name="deadline_after_start"),
     CheckConstraint("(ended_at IS NULL) = (outcome IS NULL)", name="ended_with_outcome"),
 )

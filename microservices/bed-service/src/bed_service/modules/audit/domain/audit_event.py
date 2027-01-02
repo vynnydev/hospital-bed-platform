@@ -27,6 +27,11 @@ class AuditAction(StrEnum):
     BED_RESERVED = "bed_reserved"
     BED_UNRESERVED = "bed_unreserved"
     RESERVATION_EXPIRED = "reservation_expired"
+    TRANSFER_REQUESTED = "transfer_requested"
+    TRANSFER_APPROVED = "transfer_approved"
+    TRANSFER_REJECTED = "transfer_rejected"
+    TRANSFER_WITHDRAWN = "transfer_withdrawn"
+    TRANSFER_CANCELLED = "transfer_cancelled"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,4 +50,6 @@ class AuditEvent:
     bed_id: UUID
     # Only what happens to a patient has one.
     admission_id: UUID | None = None
+    # The other bed of a transfer: one event is in the history of both.
+    related_bed_id: UUID | None = None
     details: Mapping[str, object] = field(default_factory=dict)

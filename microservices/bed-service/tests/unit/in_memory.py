@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from bed_service.modules.admissions.domain.transfer import Transfer
 from bed_service.modules.audit.domain.audit_event import AuditEvent
 from bed_service.modules.beds.domain.bed_block import BedBlock
 from bed_service.modules.beds.domain.layout import BedState
@@ -23,6 +24,7 @@ class Hospital:
         self.events: list[AuditEvent] = []
         self.blocks: dict[UUID, UUID] = {}
         self.reservations: dict[UUID, Reservation] = {}
+        self.transfers: dict[UUID, Transfer] = {}
         self.now = NOW
         self.when_locked: Callable[[], None] = lambda: None
 
@@ -42,6 +44,10 @@ class Hospital:
     def lock(self, bed_id: UUID) -> PlacedBed:
         self.when_locked()
         return self.find_bed(bed_id)
+
+    def lock_both(self, one: UUID, another: UUID) -> tuple[PlacedBed, PlacedBed]:
+        self.when_locked()
+        return self.find_bed(one), self.find_bed(another)
 
     def places_in(self, hospital_id: UUID, states: Collection[BedState]) -> list[BedPlace]:
         return [
@@ -114,9 +120,27 @@ class Reservations:
     save_end = add
 
 
+class Transfers:
+    def __init__(self, hospital: Hospital) -> None:
+        self._all = hospital.transfers
+
+    def find(self, transfer_id: UUID) -> Transfer | None:
+        return self._all.get(transfer_id)
+
+    def find_open(self, admission_id: UUID) -> Transfer | None:
+        found = (t for t in self._all.values() if t.admission_id == admission_id and not t.ended_at)
+        return next(found, None)
+
+    def add(self, transfer: Transfer) -> None:
+        self._all[transfer.id] = transfer
+
+    save_end = add
+
+
 class Beds:
     def __init__(self, hospital: Hospital) -> None:
         self.find = hospital.find_bed
         self.lock = hospital.lock
+        self.lock_both = hospital.lock_both
         self.places_in = hospital.places_in
         self.change_state = hospital.change_state

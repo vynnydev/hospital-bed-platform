@@ -91,5 +91,5 @@ def test_no_refusal_is_missing_from_the_contract() -> None:
             possible[name] = set(SCHEMAS[name]["enum"])
             explained[name] |= json_of(refused)["examples"].keys()
 
-    assert len(possible) == 5
+    assert len(possible) == 6
     assert explained == possible

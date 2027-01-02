@@ -25,6 +25,7 @@ from bed_service.modules.admissions.infrastructure.tables import (
     bed_occupancies,
     bed_requests,
 )
+from bed_service.modules.admissions.infrastructure.transfer_store import SqlTransferStore
 from bed_service.modules.audit.application.audit_log import DEMO_NURSE
 from bed_service.modules.audit.domain.audit_event import AuditAction, AuditEvent
 from bed_service.modules.audit.infrastructure.audit_log import SqlAuditLog
@@ -33,6 +34,7 @@ from bed_service.modules.beds.domain.layout import BedState
 from bed_service.modules.beds.domain.placed_bed import PlacedBed
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.registry import add_hospital
+from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
 from bed_service.modules.beds.infrastructure.tables import beds
 from bed_service.modules.housekeeping.domain.cleaning import CLEANING_STATES
 from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
@@ -221,6 +223,8 @@ def test_without_the_lock_the_index_still_allows_one_departure(
                     NoLockBedStore(connection),
                     SqlAdmissionStore(connection),
                     SqlCleaningStore(connection),
+                    SqlReservationStore(connection),
+                    SqlTransferStore(connection),
                     SqlAuditLog(connection),
                 )
         except IntegrityError, DischargeRefusedError:
@@ -299,6 +303,8 @@ def test_without_the_audit_event_the_patient_is_still_in_the_bed(
                 SqlBedStore(connection),
                 SqlAdmissionStore(connection),
                 SqlCleaningStore(connection),
+                SqlReservationStore(connection),
+                SqlTransferStore(connection),
                 BrokenAuditLog(),
             )
 

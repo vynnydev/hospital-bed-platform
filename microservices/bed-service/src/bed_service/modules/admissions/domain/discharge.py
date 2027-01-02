@@ -40,6 +40,8 @@ class Admission:
     id: UUID
     # Where the patient is, or the last bed when the admission is closed.
     bed_id: UUID
+    # The request that brought the patient in.
+    bed_request_id: UUID
     admitted_at: datetime
     expected_discharge_date: date | None = None
     discharge_ordered_at: datetime | None = None

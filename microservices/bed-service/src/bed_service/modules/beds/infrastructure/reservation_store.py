@@ -44,6 +44,14 @@ class SqlReservationStore:
             )
         )
 
+    def list_last(self, transfer_ids: Collection[UUID]) -> list[Reservation]:
+        return self._read(
+            select(bed_reservations)
+            .distinct(bed_reservations.c.transfer_id)
+            .where(bed_reservations.c.transfer_id.in_(transfer_ids))
+            .order_by(bed_reservations.c.transfer_id, bed_reservations.c.reserved_at.desc())
+        )
+
     def add(self, reservation: Reservation) -> None:
         try:
             self._connection.execute(
@@ -54,6 +62,7 @@ class SqlReservationStore:
                     reason=reservation.reason,
                     reserved_at=reservation.reserved_at,
                     expires_at=reservation.expires_at,
+                    transfer_id=reservation.transfer_id,
                 )
             )
         except IntegrityError as error:

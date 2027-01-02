@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from in_memory import NOW, Beds, Hospital, Tasks
+from in_memory import NOW, Beds, Hospital, Reservations, Tasks, Transfers
 
 from bed_service.modules.admissions.application.discharge_patient import (
     AdmissionNotFoundError,
@@ -36,7 +36,7 @@ class Ward:
     def __init__(self) -> None:
         self.hospital = Hospital(BedState.OCCUPIED)
         [self.bed_id] = self.hospital.beds
-        self.admission = Admission(uuid4(), self.bed_id, ADMITTED_AT)
+        self.admission = Admission(uuid4(), self.bed_id, uuid4(), ADMITTED_AT)
         self._request = Request(self.admission.id, DEMO_NURSE, NOW)
 
     def find_admission(self, admission_id: UUID) -> Admission | None:
@@ -60,8 +60,16 @@ class Ward:
 
     def depart(self, reason: DepartureReason = DepartureReason.DISCHARGE) -> None:
         request = replace(self._request, at=LATER)
-        tasks = Tasks(self.hospital)
-        confirm_departure(request, reason, Beds(self.hospital), self, tasks, self.hospital)
+        confirm_departure(
+            request,
+            reason,
+            Beds(self.hospital),
+            self,
+            Tasks(self.hospital),
+            Reservations(self.hospital),
+            Transfers(self.hospital),
+            self.hospital,
+        )
 
 
 def refusal(action: Callable[[], None]) -> DischargeRefusal:

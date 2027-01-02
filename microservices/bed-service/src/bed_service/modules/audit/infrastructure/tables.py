@@ -16,6 +16,7 @@ audit_events = Table(
     Column("action", enum_column(AuditAction, "action"), nullable=False),
     Column("bed_id", ForeignKey("beds.id"), nullable=False, index=True),
     Column("admission_id", ForeignKey("admissions.id")),
+    Column("related_bed_id", ForeignKey("beds.id"), index=True),
     Column("details", JSONB, nullable=False),
     CheckConstraint(
         # Only what happens to an empty bed has no admission.

@@ -24,6 +24,7 @@ Internar é uma transação só, com duas proteções:
 | `uq_cleaning_tasks_open_bed` | Uma tarefa de limpeza aberta por leito |
 | `uq_bed_reservations_open_bed` | Uma reserva aberta por leito |
 | `uq_bed_reservations_open_request` | Uma reserva aberta por pedido de leito |
+| `uq_bed_transfers_open_admission` | Uma transferência de leito aberta por internação |
 
 O quarto entra na trava por causa do alerta de gênero, que depende de quem está nos outros leitos. Sem ela, um homem e uma mulher entram juntos no mesmo quarto e ninguém vê o alerta. Nenhum índice cobre esse caso.
 
@@ -50,6 +51,9 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 - O leito nunca guarda "reservado": o estado é calculado pela reserva aberta e pelo relógio do banco, lido depois da trava. Uma restrição recusa esse valor no leito. Em troca, toda consulta nova do estado precisa usar o mesmo cálculo.
 - As reservas são a última trava, sempre na ordem do id. Quem reserva para um paciente pode precisar encerrar uma reserva vencida de outro leito, e essa ordem evita que duas operações se prendam.
 - Nenhum índice impede internar outra pessoa em um leito reservado. Essa regra depende da trava.
+- Aprovar uma transferência de leito envolve dois leitos. A operação trava os dois quartos por ordem de id e, depois, os dois leitos por ordem de id. Assim, duas transferências cruzadas não se prendem.
+- Toda mudança em uma transferência trava o leito onde o paciente está. Por isso, aprovar, cancelar e registrar a saída nunca correm juntos para o mesmo paciente.
+- A reserva do destino usa o pedido que deu origem à internação. O índice de uma reserva por pedido continua valendo para quem está internado.
 
 ## Como foi provado
 
@@ -80,6 +84,14 @@ Em `tests/integration/test_reservations.py`:
 - Reservar contra internar outra pessoa e contra bloquear: só um consegue.
 - Cancelar contra internar o paciente da reserva: ela termina uma vez só.
 - Dois pacientes com reservas vencidas, cada um reservando o leito do outro: os dois conseguem.
+
+Em `tests/integration/test_transfers.py`:
+
+- 20 pedidos de transferência para o mesmo paciente: um vale. Sem a trava, só com o índice, em 10 tentativas: também um.
+- 11 aprovações para o mesmo destino, de pacientes diferentes: uma vale.
+- Aprovar contra rejeitar, desistir e internar outra pessoa no destino: só um consegue.
+- Dois pacientes, cada um indo para o quarto do outro: os dois conseguem.
+- Sair contra aprovar e cancelar: a saída vale, e nenhum leito fica reservado.
 
 ## Quando rever
 

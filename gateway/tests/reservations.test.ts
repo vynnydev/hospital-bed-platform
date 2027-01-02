@@ -49,7 +49,7 @@ const actions = [
     body: { reason: REASON },
     answer: json(200, { id: RESERVATION_ID }),
     result: { __typename: "ReservationCancelled", reservationId: RESERVATION_ID },
-    refusals: ["reservation_ended", "reason_required"],
+    refusals: ["reservation_ended", "reason_required", "held_for_transfer"],
   },
 ];
 
@@ -108,7 +108,7 @@ test("the duration is sent in minutes", async (t) => {
 });
 
 const QUERY = `{ bedReservation(bedId: "${BED_ID}") {
-  id bedRequestId reason reservedAt expiresAt patient { name }
+  id bedRequestId reason reservedAt expiresAt transferId patient { name }
 } }`;
 
 test("a reserved bed says for whom and until when", async (t) => {
@@ -132,6 +132,7 @@ test("a reserved bed says for whom and until when", async (t) => {
         reason: REASON,
         reservedAt: "2026-12-31T12:00:00Z",
         expiresAt: EXPIRES_AT,
+        transferId: null,
         patient: { name: "Ana Exemplo" },
       },
     },

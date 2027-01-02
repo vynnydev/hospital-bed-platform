@@ -7,6 +7,9 @@ from bed_service.modules.admissions.presentation.reservation_routes import (
     router as reservation_router,
 )
 from bed_service.modules.admissions.presentation.routes import router as admissions_router
+from bed_service.modules.admissions.presentation.transfer_routes import (
+    router as transfer_router,
+)
 from bed_service.modules.beds.presentation.block_routes import router as blocks_router
 from bed_service.modules.beds.presentation.routes import router as beds_router
 from bed_service.modules.housekeeping.presentation.routes import router as cleaning_router
@@ -29,6 +32,10 @@ SUBJECTS = [
     {"name": "registry", "description": "Hospitals, floors, departments, rooms and beds."},
     {"name": "admissions", "description": "Who waits for a bed, and who is in one."},
     {"name": "reservations", "description": "A bed held for one patient, for a limited time."},
+    {
+        "name": "transfers",
+        "description": "Moving a patient to another bed of the same hospital.",
+    },
     {"name": "discharge", "description": "How and when a patient leaves the bed."},
     {"name": "cleaning", "description": "From the empty bed to a bed that can be used again."},
     {"name": "blocks", "description": "Beds out of use, for example for maintenance."},
@@ -43,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(blocks_router)
     app.include_router(admissions_router)
     app.include_router(reservation_router)
+    app.include_router(transfer_router)
     app.include_router(discharge_router)
     app.include_router(cleaning_router)
     return app

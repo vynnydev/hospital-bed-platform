@@ -61,6 +61,26 @@ type Query {
     """From hospitals."""
     hospitalId: ID!
   ): [CleaningTask!]!
+
+  """
+  Transfers between beds of one hospital: the open ones, oldest first, and then those that ended
+  today. The order is not a priority.
+  """
+  transfers(
+    """From hospitals."""
+    hospitalId: ID!
+  ): [BedTransfer!]!
+
+  """
+  What to show before approving. Null when the transfer or the bed does not exist.
+  """
+  transferCheck(
+    """From transfers."""
+    transferId: ID!
+
+    """Where the patient would go. From floor."""
+    bedId: ID!
+  ): TransferCheck
 }
 
 """
@@ -159,6 +179,235 @@ type Mutation {
   After RESULT_UNKNOWN, read bedReservation before trying again.
   """
   cancelReservation(input: CancelReservationInput!): CancelReservationResult!
+
+  """
+  The nursing team asks for another bed of the same hospital. No bed is held yet.
+  Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+  """
+  requestTransfer(input: RequestTransferInput!): TransferResult!
+
+  """
+  The bed manager chooses the new bed, which is held until a deadline. The patient does not move.
+  Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+  """
+  approveTransfer(input: ApproveTransferInput!): TransferResult!
+
+  """
+  The bed manager says no to a pending transfer. Never repeated by the gateway.
+  After RESULT_UNKNOWN, read transfers before trying again.
+  """
+  rejectTransfer(input: EndTransferInput!): TransferResult!
+
+  """
+  The nursing team gives up a pending transfer. Never repeated by the gateway.
+  After RESULT_UNKNOWN, read transfers before trying again.
+  """
+  withdrawTransfer(input: EndTransferInput!): TransferResult!
+
+  """
+  The bed manager cancels an approved transfer, and the chosen bed is available again.
+  Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+  """
+  cancelTransfer(input: EndTransferInput!): TransferResult!
+}
+
+"""Who needs another bed, and why."""
+input RequestTransferInput {
+  """From bedOccupant."""
+  admissionId: ID!
+
+  """
+  What the patient needs in the new bed. Without it, the specialty gives no warning.
+  """
+  neededSpecialty: Specialty
+
+  """Goes to the audit. At most 500 characters. No personal or health data."""
+  reason: String!
+}
+
+"""Where the patient goes, and for how long the bed is held."""
+input ApproveTransferInput {
+  """From transfers."""
+  transferId: ID!
+
+  """An available bed of the same hospital, from floor."""
+  bedId: ID!
+
+  """From 1 minute to 24 hours. Two hours when it is not informed."""
+  minutes: Int
+
+  """
+  Required when there are warnings. Goes to the audit. At most 500 characters.
+  """
+  justification: String
+}
+
+"""Which transfer ends, and why."""
+input EndTransferInput {
+  """From transfers."""
+  transferId: ID!
+
+  """Goes to the audit. At most 500 characters. No personal or health data."""
+  reason: String!
+}
+
+"""Read __typename to know which one came."""
+union TransferResult = TransferSaved | TransferRefused
+
+"""The change was saved."""
+type TransferSaved {
+  transferId: ID!
+
+  """ISO 8601. Only after an approval: the deadline of the chosen bed."""
+  reservedUntil: String
+}
+
+"""Nothing was saved."""
+type TransferRefused {
+  """The rule that refused."""
+  reason: TransferRefusal!
+
+  """What needs a justification. Empty for the other reasons."""
+  warnings: [CompatibilityWarning!]!
+}
+
+"""What the service would answer now. Approving checks everything again."""
+type TransferCheck {
+  """Why this bed is not possible, with or without a justification."""
+  refusal: TransferRefusal
+
+  """
+  What needs a justification. Empty when nothing does, or when there is a refusal.
+  """
+  warnings: [CompatibilityWarning!]!
+}
+
+"""Why a transfer did not change."""
+enum TransferRefusal {
+  """The patient already left the hospital."""
+  admission_closed
+
+  """The patient has an open transfer."""
+  already_requested
+
+  """It was rejected or cancelled, or the patient left."""
+  transfer_closed
+
+  """
+  Somebody changed it before, or the deadline of the bed passed. Read it again.
+  """
+  step_changed
+
+  """The reason is empty."""
+  reason_required
+
+  """The chosen bed is in use, held, blocked or in cleaning."""
+  bed_not_available
+
+  """
+  The chosen bed is in another hospital. Going there is a departure, not a transfer.
+  """
+  different_hospital
+
+  """There are warnings, and the justification is empty."""
+  justification_required
+
+  """Less than 1 minute or more than 24 hours."""
+  invalid_duration
+
+  """The admission, the transfer or the bed does not exist."""
+  not_found
+}
+
+"""A patient who changes beds in the same hospital."""
+type BedTransfer {
+  id: ID!
+  admissionId: ID!
+
+  """Who changes beds."""
+  patient: Patient!
+
+  """The step now. At the deadline of the chosen bed, it is pending again."""
+  state: TransferState!
+
+  """Where the patient was when somebody asked."""
+  origin: BedPlace!
+
+  """The chosen bed. Null while nobody chose one, or after its deadline."""
+  destination: BedPlace
+
+  """ISO 8601. Null when it is not approved."""
+  reservedUntil: String
+
+  """Why an approved transfer is pending again. Null for the others."""
+  expiredChoice: ExpiredChoice
+
+  """Null when nobody informed it."""
+  neededSpecialty: Specialty
+
+  """What the nursing team wrote."""
+  reason: String!
+
+  """Who asked. A fictional user."""
+  requestedBy: String!
+
+  """ISO 8601."""
+  requestedAt: String!
+
+  """
+  ISO 8601. The patient is about to leave the hospital. Null while the discharge is not ordered.
+  """
+  dischargeOrderedAt: String
+
+  """ISO 8601. Null while it is open."""
+  endedAt: String
+
+  """
+  Null while it is open, or when it ended because the patient left the hospital.
+  """
+  endReason: String
+}
+
+"""The step of a transfer."""
+enum TransferState {
+  """Waits for the bed manager to choose a bed."""
+  pending
+
+  """The new bed is held, and the patient is still in the first one."""
+  approved
+
+  """The bed manager said no."""
+  rejected
+
+  """Somebody gave up, or the patient left the hospital."""
+  cancelled
+}
+
+"""A chosen bed that was lost, because nobody used it in time."""
+type ExpiredChoice {
+  """The bed that was held."""
+  bed: BedPlace!
+
+  """ISO 8601."""
+  expiredAt: String!
+}
+
+"""Where somebody finds a bed."""
+type BedPlace {
+  bedId: ID!
+
+  """The name inside the room."""
+  bedName: String!
+
+  """The room."""
+  roomName: String!
+
+  """The department."""
+  departmentName: String!
+  floorId: ID!
+
+  """The floor."""
+  floorName: String!
 }
 
 """Which bed, for whom and for how long."""
@@ -235,6 +484,9 @@ enum ReservationRefusal {
   """Less than 1 minute or more than 24 hours."""
   invalid_duration
 
+  """The bed waits for a transfer. Cancelling the transfer frees it."""
+  held_for_transfer
+
   """The bed, the request or the reservation does not exist."""
   not_found
 }
@@ -255,6 +507,9 @@ type BedReservation {
 
   """ISO 8601. From this moment on, the bed is available."""
   expiresAt: String!
+
+  """Null when the patient waits for a bed, and not for a transfer."""
+  transferId: ID
 }
 
 """The bed held for a patient who waits."""

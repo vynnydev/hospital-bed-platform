@@ -101,13 +101,19 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 | Rejeitada | `rejected` | Fim |
 | Cancelada | `cancelled` | Fim |
 
+- É a troca de leito de um paciente internado, no mesmo hospital. Cada paciente tem um pedido aberto por vez.
 - A enfermagem pede. O pedido guarda a especialidade de que o paciente precisa naquele momento, e o alerta da seção 7 compara com ela.
 - Enquanto o pedido está pendente, a enfermagem pode desistir dele, com motivo. Ele passa a cancelado.
 - O gestor de leitos aprova ou rejeita, inicia e conclui. Depois da aprovação, só ele cancela, com motivo.
-- Aprovar reserva o leito de destino.
-- Se a reserva vencer antes do início, o pedido volta para pendente, para escolher outro leito.
+- Aprovar reserva o leito de destino. O prazo segue a seção 5.
+- A justificativa dos alertas da seção 7 é pedida ao aprovar. Ao iniciar, o sistema confere de novo e só pede outra se surgiu um alerta novo. Ao concluir, um alerta não impede: ele vai para o histórico.
+- A reserva do destino não é cancelada sozinha: cancela-se a transferência.
+- Se a reserva vencer antes do início, o pedido volta para pendente, para escolher outro leito. Vale o horário do prazo, mesmo que ninguém tenha aberto a tela.
 - Em andamento, a reserva do destino não vence.
 - Cancelar depois de aprovada libera o destino. O paciente continua no leito de origem.
+- A alta dada não impede a transferência, e a transferência não impede a alta.
+- A saída do paciente vale sempre. Ela cancela a transferência aberta e libera o destino.
+- Na limpeza do leito de origem, a espera conta desde o início do trajeto, quando o paciente saiu dele.
 - Transferência para outro hospital é uma saída, não uma transferência entre leitos.
 
 ## 7. Leito livre que pode não servir
@@ -163,6 +169,8 @@ Estas regras variam de um hospital para outro. Os valores são escolhas nossas, 
 | Sexo do quarto e especialidade | Alerta, com justificativa para seguir. Vale o gênero informado pelo paciente | Sim: alertar ou impedir |
 | Isolamento em quarto com mais de um leito | O gestor bloqueia os outros leitos | Não na fase 1 |
 | Quem pede a transferência de leito | Enfermagem pede, gestor aprova | Não na fase 1 |
+| Justificativa na transferência de leito | Ao aprovar. Ao iniciar, só para alerta novo | Não na fase 1 |
+| Saída com transferência aberta | A saída vale e cancela a transferência | Não |
 | Ordem da fila de limpeza | Quem espera há mais tempo desde a saída do paciente vem antes. Leito desbloqueado conta desde o desbloqueio. Limpeza reprovada não volta para o fim da fila | Não na fase 1 |
 | Tempo da limpeza reprovada | A etapa recomeça a contar na reprovação. O tempo total continua desde a saída | Não |
 | Alta prevista | É opcional e só muda enquanto a alta não foi dada | Não na fase 1 |

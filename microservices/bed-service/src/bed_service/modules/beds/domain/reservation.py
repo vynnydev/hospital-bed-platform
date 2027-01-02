@@ -22,6 +22,7 @@ class ReservationRefusal(StrEnum):
     RESERVATION_ENDED = "reservation_ended"
     REASON_REQUIRED = "reason_required"
     INVALID_DURATION = "invalid_duration"
+    HELD_FOR_TRANSFER = "held_for_transfer"
 
 
 class ReservationRefusedError(Exception):
@@ -40,6 +41,8 @@ class Reservation:
     expires_at: datetime
     ended_at: datetime | None = None
     outcome: ReservationOutcome | None = None
+    # Null when the patient waits for a bed.
+    transfer_id: UUID | None = None
 
     def is_active(self, at: datetime) -> bool:
         """At the exact time of the deadline, it is already over."""

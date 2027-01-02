@@ -9,6 +9,10 @@ from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
+from bed_service.modules.admissions.application.transfer_patient import (
+    TransferStore,
+    cancel_for_departure,
+)
 from bed_service.modules.admissions.domain.discharge import (
     Admission,
     DepartureReason,
@@ -18,7 +22,9 @@ from bed_service.modules.admissions.domain.discharge import (
 from bed_service.modules.audit.application.audit_log import AuditLog
 from bed_service.modules.audit.domain.audit_event import Actor, AuditAction, AuditEvent
 from bed_service.modules.beds.application.bed_store import BedStore
+from bed_service.modules.beds.application.reservations import ReservationStore
 from bed_service.modules.beds.domain.layout import BedState
+from bed_service.modules.beds.domain.placed_bed import PlacedBed
 from bed_service.modules.housekeeping.application.cleaning_store import CleaningStore
 
 
@@ -49,7 +55,7 @@ def expect_discharge(
     admissions: OpenAdmissions,
     audit: AuditLog,
 ) -> None:
-    before = _lock(request.admission_id, beds, admissions)
+    before, _ = _lock(request.admission_id, beds, admissions)
     after = before.expect_discharge(day)
     admissions.save_admission(after)
     days = {
@@ -63,7 +69,7 @@ def order_discharge(
     request: Request, beds: BedStore, admissions: OpenAdmissions, audit: AuditLog
 ) -> None:
     """The patient is still in the bed, so the bed does not change."""
-    admission = _lock(request.admission_id, beds, admissions).order_discharge(request.at)
+    admission = _lock(request.admission_id, beds, admissions)[0].order_discharge(request.at)
     admissions.save_admission(admission)
     _record(audit, request, admission, AuditAction.DISCHARGE_ORDERED, {})
 
@@ -75,7 +81,7 @@ def cancel_discharge(
     admissions: OpenAdmissions,
     audit: AuditLog,
 ) -> None:
-    admission = _lock(request.admission_id, beds, admissions).cancel_discharge(reason)
+    admission = _lock(request.admission_id, beds, admissions)[0].cancel_discharge(reason)
     admissions.save_admission(admission)
     _record(audit, request, admission, AuditAction.DISCHARGE_CANCELLED, {"reason": reason})
 
@@ -86,29 +92,36 @@ def confirm_departure(
     beds: BedStore,
     admissions: OpenAdmissions,
     tasks: CleaningStore,
+    reservations: ReservationStore,
+    transfers: TransferStore,
     audit: AuditLog,
 ) -> None:
-    admission = _lock(request.admission_id, beds, admissions).close(reason, request.at)
+    admission, bed = _lock(request.admission_id, beds, admissions)
+    admission = admission.close(reason, request.at)
     admissions.save_admission(admission)
     # Never straight to available, whatever the reason.
     beds.change_state(admission.bed_id, BedState.AWAITING_CLEANING)
     task_id = tasks.open_task(admission.bed_id, request.at)
     details = {"reason": reason, "cleaning_task_id": str(task_id)}
     _record(audit, request, admission, AuditAction.PATIENT_DEPARTED, details)
+    # Never refused because of a transfer: what happened to the patient is always recorded.
+    cancel_for_departure(admission, bed, reason, request.actor, reservations, transfers, audit)
 
 
-def _lock(admission_id: UUID, beds: BedStore, admissions: OpenAdmissions) -> Admission:
+def _lock(
+    admission_id: UUID, beds: BedStore, admissions: OpenAdmissions
+) -> tuple[Admission, PlacedBed]:
     found = admissions.find_admission(admission_id)
     if found is None:
         raise AdmissionNotFoundError
-    beds.lock(found.bed_id)
+    bed = beds.lock(found.bed_id)
     # Read again after the lock: somebody may have changed it while this one waited.
     admission = admissions.find_admission(admission_id)
-    if admission is None:
+    if admission is None or bed is None:
         raise AdmissionNotFoundError
     if admission.bed_id != found.bed_id:
         raise DischargeRefusedError(DischargeRefusal.BED_CHANGED)
-    return admission
+    return admission, bed
 
 
 def _record(
