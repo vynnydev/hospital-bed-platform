@@ -1,0 +1,44 @@
+/* The card of the chosen bed and the windows that change it. The base comes from admission.css. */
+.bed-head { display: flex; align-items: flex-start; gap: 8px; } .bed-head > div { flex: 1; min-width: 0; } .bed-head h2:focus { outline: none; }
+.round { display: none; flex: none; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--text); } .round .ico { width: 17px; height: 17px; stroke-width: 2; }
+.facts { display: grid; gap: 12px; } .facts dd { margin: 0; overflow-wrap: anywhere; }
+.do { margin-top: 18px; } .do .changed { margin-top: 0; }
+.acts { display: grid; gap: 8px; } .acts .go, .acts #admit { width: 100%; min-height: 44px; margin: 0; }
+.group + .group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--wall); }
+.as { margin: 8px 0 0; font-size: .9286rem; line-height: 1.4; color: var(--muted); }
+.asking p { margin: 0; } .asking b { display: block; } .asking .as { margin: 8px 0 12px; } .asking .problem:not(:empty) { margin-top: 10px; }
+.extra { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--wall); } .extra p { margin: 0 0 8px; } .extra .look { margin-top: 4px; background: var(--raised); color: var(--text); font-weight: var(--regular); } .extra .look:hover { background: var(--text); color: var(--inverse); }
+:is(aside, .cycle-window) .go[aria-disabled=true] { opacity: .65; cursor: default; }
+aside .changed { margin: 12px 0; padding: 12px 14px; } aside .saved { margin: 0 0 14px; }
+
+/* The fields, also used by the page of the bed */
+.choose { display: block; min-width: 0; margin: 0; padding: 0; border: 0; } .choose legend { float: none; margin: 4px 0 6px; padding: 0; font-weight: var(--medium); } .choose .option > label { padding: 10px 16px; }
+.option.off, .option.off:hover { background: none; } .option.off > label { cursor: default; } .option.off b { font-weight: var(--regular); color: var(--muted); }
+.why .under { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .9286rem; } .why .left { flex: none; font-variant-numeric: tabular-nums; }
+.why.date[hidden] { display: none; } .why.date small { display: block; margin-top: 6px; color: var(--muted); font-size: .9286rem; } .why input[type=date] { width: 100%; max-width: 260px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--field); color: var(--text); font: inherit; } .why input[aria-invalid=true] { border-color: var(--blocked); }
+.soft-note { margin: 12px 0 0; color: var(--muted); } .soft-note.first { margin: 0; }
+@media (min-width: 621px) { .cycle-window { width: min(520px, calc(100vw - 24px)); } } .cycle-window .as { margin-top: 14px; }
+
+/* When the card stays at the bottom of the screen: only what the person needs, so the map stays in sight. */
+@media (max-width: 1200px) {
+  .round { display: grid; } .extra:not(.open) { display: none; }
+  .layout:not(.whole) > aside:not(.inside-room, .empty) { padding: 16px 20px; max-height: 60vh; box-shadow: 0 -8px 24px #0000004d; }
+  aside .facts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; } .facts .wide { grid-column: 1 / -1; }
+  aside .now { margin: 2px 0 10px; } .do { margin-top: 12px; }
+  .acts { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); } .acts.one { grid-template-columns: minmax(0, 1fr); }
+  .group + .group { margin-top: 10px; padding-top: 10px; } .extra { margin-top: 12px; padding-top: 12px; }
+}
+@media (max-width: 620px) {
+  .layout > aside:not(.inside-room, .empty) { bottom: 8px; padding: 12px 14px; } .layout:not(.whole) > aside:not(.inside-room, .empty) { padding: 12px 14px; }
+  aside .bed-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 40px; } aside .bed-head h2 { font-size: 1.375rem; } aside .bed-head .now { margin: 0; }
+  aside .facts { margin-top: 6px; grid-template-columns: 1fr 1fr; gap: 6px 14px; } aside .facts dt { font-size: .8572rem; } aside .do { margin-top: 10px; }
+  aside .acts .go { padding: 6px 8px; } .acts .go:last-child:nth-child(3) { grid-column: 1 / -1; } aside .as { margin-top: 6px; font-size: .8572rem; } aside .asking .as { margin: 4px 0 8px; } aside .saved { margin: 4px 0 6px; } aside .changed { margin: 6px 0; padding: 10px 12px; }
+  /* The assistant gives its place to the card, and comes back when the card closes. */
+  body:has(.layout > aside .bed-head) .orb { display: none; }
+}
+/* The compact map: the card is a strip at the bottom. */
+@media (min-width: 621px) {
+  .layout.whole > aside:has(.bed-head) { align-items: flex-start; } .layout.whole .round { display: grid; } .layout.whole .extra:not(.open) { display: none; } .layout.whole .extra { flex-basis: 100%; } .layout.whole .extra .look { width: auto; }
+  .layout.whole .bed-head .now { margin: 2px 0 0; } .layout.whole .facts { display: flex; flex: 1 1 240px; flex-wrap: wrap; gap: 6px 24px; } .layout.whole .do { flex: 1 1 380px; margin: 0; } .layout.whole .acts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .layout.whole .bed-head { flex-direction: row; } .layout.whole > aside > :is(.saved, .changed) { flex-basis: 100%; }
+}

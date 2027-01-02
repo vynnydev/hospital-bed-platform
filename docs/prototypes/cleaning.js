@@ -2,7 +2,7 @@
    No patient, no reason for leaving and no goal of time on this screen: the cleaning team needs only the place and the wait. */
 (() => {
   const UNIT = currentUnit("hospital"), $ = (id) => document.getElementById(id), NOW = "14:20";
-  const TRIALS = { ok: "tudo certo", taken: "outra pessoa iniciou antes", blocked: "o gestor bloqueou o leito", unknown: "o servidor não respondeu", empty: "nenhum leito na fila" };
+  const TRIALS = { ok: "tudo certo", taken: "outra pessoa iniciou antes", blocked: "o gestor bloqueou o leito", unknown: "o servidor não respondeu", empty: "nenhum leito na fila", stale: "a próxima atualização falha" };
   const ICON = { alert: '<path d="M12 4l9 16H3zM12 10v4M12 17v.01"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ok: '<path d="M5 13l4 4L19 7"/>', back: '<path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10"/>' };
   /* The history keeps a person and the profile, never only the team. The team signs in as one, so the prototype uses one invented person. */
   const OTHER = "Ivo Modelo", person = () => shell.user.id === "cleaning" ? "Sônia Alves" : shell.user.name;
@@ -10,8 +10,8 @@
   /* since: minutes in this state, the same number shown by the map. left: minutes since the patient left, which gives the order. */
   const tasks = areasOf(UNIT).flatMap(({ floor, area }) => bedsOf(area).map((b) => ({ ...b, floor }))).filter((b) => ["awaiting_cleaning", "cleaning", "awaiting_release"].includes(b.state))
     .map((b) => ({ id: b.id, state: b.state, area: b.area, floor: b.floor, since: (parseInt(b.room) + (b.letter === "B" ? 3 : 0)) % 5 * 10 + 10 })).map((t) => ({ ...t, left: t.since, by: OTHER }));
-  const returned = tasks.find((t) => t.state === "awaiting_cleaning");
-  if (returned) Object.assign(returned, { rejected: "Piso ainda molhado perto da janela", left: returned.since + 85 });
+  const returned = tasks.find((t) => t.id === returnedIn(UNIT)?.id);
+  if (returned) Object.assign(returned, { rejected: RETURNED.reason, left: returned.since + RETURNED.before });
   const view = { floor: null, asking: null, busy: null, news: null, trial: "ok" };
 
   /* The manager sees the queue; the cleaning team starts and finishes. Administrators do it only in the prototype. */
@@ -56,7 +56,7 @@
   }
   function answer(t) {
     const trial = view.trial; view.busy = null;
-    if (trial !== "empty") { view.trial = "ok"; $("trial").value = "ok"; } // each problem happens once
+    if (!["empty", "stale"].includes(trial)) { view.trial = "ok"; $("trial").value = "ok"; } // each problem happens once
     if (trial === "taken" && t.state === "awaiting_cleaning") { move(t, "cleaning", 1); return tell([`${OTHER} já iniciou o leito ${t.id}.`, "Ele saiu da fila. Escolha outro leito da fila."]); }
     if (trial === "blocked") { tasks.splice(tasks.indexOf(t), 1); return tell([`O leito ${t.id} foi bloqueado.`, "O gestor de leitos cancelou esta limpeza. Escolha outro leito da fila."]); }
     if (trial === "unknown") return tell(["Não sabemos se foi gravado.", `O servidor não respondeu sobre o leito ${t.id}. Confira antes de tentar de novo.`, t.id]);
@@ -77,6 +77,7 @@
     else if (check) { view.news = null; done(t); }
     else { view.asking = null; view.busy = yes; draw(); document.querySelector("[data-busy]").focus(); setTimeout(() => answer(t), 500); }
   });
+  freshness($("fresh"), { fails: () => { const fails = view.trial === "stale"; if (fails) { view.trial = "ok"; $("trial").value = "ok"; } return fails; } });
   shell.onUser(() => { view.asking = null; draw(); });
   draw();
 })();

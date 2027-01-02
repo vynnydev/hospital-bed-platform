@@ -70,6 +70,9 @@ function currentUnit(type) {
 const pageOf = (unit, hash = "") => `${unit.type === "clinic" ? "clinic" : "bed-map"}.html?unidade=${unit.id}${hash && `#${hash}`}`;
 const areasOf = (unit) => (unit.floors ?? []).flatMap((f) => f.areas.map((area) => ({ floor: f, area })));
 const bedsIn = (unit) => areasOf(unit).flatMap(({ area }) => bedsOf(area));
+/* The bed whose cleaning was refused, the same on every screen. The wait counts since the patient left and does not start again.
+   before: minutes between the patient leaving and the refusal. */
+const RETURNED = { reason: "Piso ainda molhado perto da janela", before: 85 }, returnedIn = (unit) => bedsIn(unit).find((b) => b.state === "awaiting_cleaning");
 const countOf = (beds, state) => beds.filter((b) => b.state === state).length;
 const plain = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const escapeText = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

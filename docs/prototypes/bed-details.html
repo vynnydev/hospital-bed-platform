@@ -127,6 +127,8 @@
 </style>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="admission.css">
+<link rel="stylesheet" href="bed-cycle.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -183,6 +185,8 @@
   <p id="announce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 </main>
 <script src="network.js"></script>
+<script src="bed-rules.js"></script>
+<script src="bed-forms.js"></script>
 <script src="people.js"></script>
 <script>
 const PROFILES = {
@@ -190,10 +194,9 @@ const PROFILES = {
   nursing: { user: "Diego Martins", label: "enfermagem" },
   cleaning: { user: "Sônia Alves", label: "limpeza" },
 };
-const PATIENTS = [["Marina Duarte", "F"], ["Helena Prado", "F"], ["Caio Bastos", "M"]];
-const DEPARTURES = ["Transferência para outro hospital", "Evasão", "Óbito"];
+const PEOPLE = [["Marina Duarte", "F"], ["Helena Prado", "F"], ["Caio Bastos", "M"]];
 
-const bed = { state: "occupied", since: "21/12 às 10:20", patient: "Teresa Nunes", admitted: "21/12 às 10:20", expected: "26/12", ordered: false, reason: null };
+const bed = { state: "occupied", since: "21/12 às 10:20", patient: "Teresa Nunes", admitted: "21/12 às 10:20", expected: "2026-12-26", ordered: false, reason: null };
 const view = { profile: "nursing", form: null };
 let clock = 14 * 60 + 20;
 const events = [
@@ -205,31 +208,33 @@ const events = [
   ["21/12", "07:45", "awaiting_release", "Limpeza concluída", "cleaning"],
   ["21/12", "07:10", "cleaning", "Limpeza iniciada", "cleaning"],
   ["20/12", "17:30", "awaiting_cleaning", "Leito desbloqueado", "bed_manager"],
-  ["20/12", "11:00", "blocked", "Leito bloqueado", "bed_manager", "Manutenção: troca da grade lateral"],
+  ["20/12", "11:00", "blocked", "Leito bloqueado", "bed_manager", "Manutenção. Troca da grade lateral"],
 ].map(([day, time, state, text, by, reason]) => ({ day, time, state, text, by, reason }));
 
 /* The text of an event never has the name of the patient (ADR 0007). Follows section 2 and 3 of docs/domain/bed-states.md. */
+/* form: the fields of bed-forms.js, the same of the map. ask: the question of an action without fields. */
 const ACTIONS = [
   { id: "admit", label: "Internar paciente", from: ["available"], by: "bed_manager", main: true, fields: ["patient"], to: "occupied", text: () => "Paciente internado", done: (d) => ({ patient: d.patient, expected: null, ordered: false }) },
   { id: "reserve", label: "Reservar", from: ["available"], by: "bed_manager", fields: ["patient", "reason"], to: "reserved", text: () => "Leito reservado", done: (d) => ({ patient: d.patient }) },
-  { id: "admit_reserved", label: "Internar paciente da reserva", from: ["reserved"], by: "bed_manager", main: true, to: "occupied", text: () => "Paciente internado", done: () => ({ expected: null, ordered: false }) },
+  { id: "admit_reserved", label: "Internar paciente da reserva", from: ["reserved"], by: "bed_manager", main: true, ask: "O paciente da reserva vai para o leito agora?", to: "occupied", text: () => "Paciente internado", done: () => ({ expected: null, ordered: false }) },
   { id: "cancel", label: "Cancelar reserva", from: ["reserved"], by: "bed_manager", fields: ["reason"], to: "available", text: () => "Reserva cancelada", done: () => ({ patient: null }) },
-  { id: "order", label: "Registrar alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", main: true, to: "occupied", text: () => "Alta registrada", done: () => ({ ordered: true }) },
-  { id: "depart", label: "Confirmar saída", from: ["occupied"], when: () => bed.ordered, by: "nursing", main: true, to: "awaiting_cleaning", text: () => "Saída confirmada", done: () => ({ patient: null, ordered: false }) },
-  { id: "undo", label: "Cancelar alta", from: ["occupied"], when: () => bed.ordered, by: "nursing", fields: ["reason"], to: "occupied", text: () => "Alta cancelada", done: () => ({ ordered: false }) },
-  { id: "depart_other", label: "Registrar saída sem alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", fields: ["departure"], to: "awaiting_cleaning", text: () => "Saída sem alta registrada", done: () => ({ patient: null }) },
-  { id: "start", label: "Iniciar limpeza", from: ["awaiting_cleaning"], by: "cleaning", main: true, to: "cleaning", text: () => "Limpeza iniciada" },
-  { id: "finish", label: "Concluir limpeza", from: ["cleaning"], by: "cleaning", main: true, to: "awaiting_release", text: () => "Limpeza concluída" },
-  { id: "release", label: "Liberar leito", from: ["awaiting_release"], by: "nursing", main: true, to: "available", text: () => "Leito liberado" },
-  { id: "reject", label: "Reprovar limpeza", from: ["awaiting_release"], by: "nursing", fields: ["reason"], to: "awaiting_cleaning", text: () => "Limpeza reprovada" },
-  { id: "unblock", label: "Desbloquear leito", from: ["blocked"], by: "bed_manager", main: true, to: "awaiting_cleaning", text: () => "Leito desbloqueado" },
-  { id: "block", label: "Bloquear leito", from: ["available", "awaiting_cleaning", "cleaning", "awaiting_release"], by: "bed_manager", fields: ["reason"], to: "blocked", text: () => "Leito bloqueado" },
+  { id: "order", label: "Registrar alta", from: ["occupied"], when: () => !bed.ordered, by: "nursing", main: true, ask: "O leito continua ocupado até a saída do paciente.", to: "occupied", text: () => "Alta registrada", done: () => ({ ordered: true }) },
+  { id: "depart", label: "Confirmar saída", from: ["occupied"], by: "nursing", main: () => bed.ordered, form: "depart", to: "awaiting_cleaning", text: () => "Saída confirmada", done: () => ({ patient: null, ordered: false, expected: null }) },
+  { id: "expect", label: () => bed.expected ? "Mudar alta prevista" : "Informar alta prevista", from: ["occupied"], when: () => !bed.ordered, by: "nursing", form: "expect", to: "occupied", text: (d) => d.expected ? `Alta prevista para ${bedForms.shortDay(d.expected)}` : "Alta prevista retirada", done: (d) => ({ expected: d.expected }) },
+  { id: "undo", label: "Cancelar alta", from: ["occupied"], when: () => bed.ordered, by: "nursing", form: "undo", to: "occupied", text: () => "Alta cancelada", done: () => ({ ordered: false }) },
+  { id: "start", label: "Iniciar limpeza", from: ["awaiting_cleaning"], by: "cleaning", main: true, ask: "Você vai limpar o leito agora?", to: "cleaning", text: () => "Limpeza iniciada" },
+  { id: "finish", label: "Concluir limpeza", from: ["cleaning"], by: "cleaning", main: true, ask: "A limpeza terminou?", to: "awaiting_release", text: () => "Limpeza concluída" },
+  { id: "release", label: "Liberar leito", from: ["awaiting_release"], by: "nursing", main: true, ask: "Você conferiu o leito? Ele fica livre para receber um paciente.", to: "available", text: () => "Leito liberado" },
+  { id: "reject", label: "Reprovar limpeza", from: ["awaiting_release"], by: "nursing", form: "reject", to: "awaiting_cleaning", text: () => "Limpeza reprovada" },
+  { id: "unblock", label: "Desbloquear leito", from: ["blocked"], by: "bed_manager", main: true, ask: "Ele ainda não fica livre: vai para a fila de limpeza.", to: "awaiting_cleaning", text: () => "Leito desbloqueado" },
+  { id: "block", label: "Bloquear leito", from: ["available", "awaiting_cleaning", "cleaning", "awaiting_release"], by: "bed_manager", form: "block", to: "blocked", text: () => "Leito bloqueado" },
 ];
 
 const $ = (id) => document.getElementById(id);
 const icon = (s) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${STATES[s].icon}</svg>`;
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const possible = () => ACTIONS.filter((a) => a.from.includes(bed.state) && (!a.when || a.when()));
+const possible = () => ACTIONS.filter((a) => a.from.includes(bed.state) && (!a.when || a.when())).map((a) => ({ ...a, label: typeof a.label === "function" ? a.label() : a.label, main: typeof a.main === "function" ? a.main() : a.main }));
+const factsOfBed = () => ({ ...bed, admitted: bed.admitted.startsWith("26/12") ? bedForms.TODAY : "2026-12-21" });
 
 function run(action, data = {}) {
   const time = `${String(Math.floor(clock / 60) % 24).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}`;
@@ -251,7 +256,7 @@ function renderCycle() {
 }
 
 function facts() {
-  if (bed.state === "occupied") return [["Paciente fictício", bed.patient], ["Internação", bed.admitted], ["Alta", bed.ordered ? "Dada, aguardando a saída" : bed.expected ? `Prevista para ${bed.expected}` : "Sem previsão registrada"]];
+  if (bed.state === "occupied") return [["Paciente fictício", bed.patient], ["Internação", bed.admitted], ["Alta", bed.ordered ? "Dada, aguardando a saída" : bed.expected ? `Prevista para ${bedForms.shortDay(bed.expected)}` : "Sem previsão registrada"]];
   if (bed.state === "reserved") return [["Paciente fictício", bed.patient], ["Motivo", bed.reason]];
   if (bed.reason) return [["Motivo", bed.reason]];
   return [];
@@ -272,37 +277,40 @@ function renderNow() {
       ${mine.length ? "" : "<p>Você não tem ações neste momento.</p>"}
       ${waiting ? `<p class="since" style="margin:0">Outros perfis podem ${waiting}.</p>` : ""}`}</div>`;
   $("now").querySelectorAll("[data-action]").forEach((b) => b.onclick = () => {
-    const action = ACTIONS.find((a) => a.id === b.dataset.action);
-    if (!action.fields) return run(action);
-    view.form = action.id; renderNow(); $("now").querySelector("select, textarea").focus();
+    view.form = b.dataset.action; renderNow(); // every action asks before it changes the bed
+    $("now").querySelector("form :is(input:checked, select, textarea, input:not(:disabled))")?.focus(); if (!$("now").contains(document.activeElement)) $("now").querySelector("form .main").focus();
   });
   if (form) bindForm(form);
 }
 
 function formHtml(a) {
   const options = (items) => items.map((i) => `<option>${i}</option>`).join("");
-  return `<form><h3>${a.label}</h3>
-    ${a.fields.includes("patient") ? `<label>Paciente fictício <select name="patient">${options(PATIENTS.map((p) => p[0]))}</select></label><div id="compat"></div>` : ""}
-    ${a.fields.includes("departure") ? `<label>Motivo da saída <select name="reason">${options(DEPARTURES)}</select></label>` : ""}
-    ${a.fields.includes("reason") ? '<label>Motivo <textarea name="reason" rows="2" required></textarea></label>' : ""}
-    <div class="row"><button class="btn main">${a.label}</button><button type="button" class="btn" id="back">Voltar</button></div></form>`;
+  return `<form novalidate><h3>${a.label}</h3>
+    ${a.ask ? `<p id="ask">${a.ask}</p>` : ""}${a.form ? `<div>${bedForms.html[a.form]({}, factsOfBed())}</div>` : ""}
+    ${a.fields?.includes("patient") ? `<label>Paciente fictício <select name="patient">${options(PEOPLE.map((p) => p[0]))}</select></label><div id="compat"></div>` : ""}
+    ${a.fields?.includes("reason") ? bedForms.text("Motivo (obrigatório)") : ""}
+    <p class="problem" role="alert"></p><div class="row"><button class="btn main" ${a.ask ? 'aria-describedby="ask"' : ""}>${a.ask ? "Sim, confirmar" : a.form === "expect" ? "Salvar" : a.label}</button><button type="button" class="btn" id="back">Voltar</button></div></form>`;
 }
 
 function bindForm(action) {
   const form = $("now").querySelector("form");
-  const needsReason = action.fields.includes("reason");
+  const needsReason = action.fields?.includes("reason"), kind = action.form;
   const check = () => {
-    const [name, sex] = PATIENTS.find((p) => p[0] === form.patient.value);
+    const [name, sex] = PEOPLE.find((p) => p[0] === form.patient.value);
     $("compat").innerHTML = sex === "F" ? "" : `<p class="warning">O quarto 211 é feminino e ${name} é do sexo masculino. Você pode seguir, com uma justificativa.</p>
-      ${needsReason ? "" : '<label style="margin-top:14px">Justificativa <textarea name="reason" rows="2" required></textarea></label>'}`;
+      ${needsReason ? "" : bedForms.text("Justificativa (obrigatório)")}`;
   };
   if (form.patient) { form.patient.onchange = check; check(); }
+  const warn = (text, field) => { form.querySelector(".problem").innerHTML = `${bedIcon("alert")}<span>${text}</span>`; if (field && field.type !== "radio") field.setAttribute("aria-invalid", "true"); field?.focus(); };
+  form.oninput = () => { form.querySelector(".problem").textContent = ""; bedForms.follow(kind, form); };
   $("back").onclick = () => { view.form = null; renderNow(); $("now").querySelector(`[data-action="${action.id}"]`).focus(); };
   form.onsubmit = (e) => {
     e.preventDefault();
-    const reason = form.reason?.value.trim();
-    if (form.reason && !reason) { form.reason.value = ""; form.reportValidity(); return; }
-    run(action, { patient: form.patient?.value, reason });
+    const d = bedForms.read(form), text = d.text.trim(), missing = kind && bedForms.problem(kind, d, factsOfBed(), form);
+    if (missing) return warn(...missing);
+    if (!kind && form.querySelector("[name=text]") && !text) return warn("Escreva o motivo.", form.querySelector("[name=text]"));
+    const reason = { block: [bedForms.BLOCK[d.reason], text].filter(Boolean).join(". "), depart: bedForms.DEPARTURE[d.reason]?.[0], expect: null }[kind];
+    run(action, { patient: form.patient?.value, expected: d.reason === "remove" ? null : d.date, reason: reason === undefined ? text : reason });
   };
 }
 
