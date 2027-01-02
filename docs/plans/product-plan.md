@@ -37,7 +37,11 @@ Mostrar, a qualquer momento, a situação de cada leito, há quanto tempo ele es
 | Mapa de leitos em 2D | Funciona com os dados do banco |
 | Mapa em 3D, ficha, painel, cidade, filas, clínica e telemedicina | Protótipos com dados simulados |
 | Cadastro de andar, área, quarto e leito | Funciona no serviço de leitos, ainda sem tela |
-| Outras funções de leito com banco de dados | A fazer: é a fase 1 |
+| Internação | Funciona no mapa, com alertas de compatibilidade e a prova dos 50 pedidos |
+| Fila de limpeza | Iniciar e concluir na página da limpeza. Liberar e reprovar no mapa |
+| Bloqueio de leito | Bloquear e desbloquear no mapa, com motivo |
+| Reserva, alta, saída e transferência no mesmo hospital | Funcionam nos serviços, ainda sem tela |
+| Consulta do histórico | A fazer, na fase 1. Ele já é gravado a cada ação |
 
 ## 3. Problemas e evidências
 
@@ -94,7 +98,7 @@ O governo de São Paulo [contesta parte da auditoria](https://agoralitoral.com.b
 |---|---|---|
 | **1. Leitos** | Cadastro, mapa, internação, reserva, transferência, alta, limpeza, bloqueio e histórico | O ciclo completo passa em teste, com a prova dos 50 pedidos |
 | **2. Operação** | Login, perfis, alertas, atualização ao vivo, alta prevista com pendências, quem paga o leito e indicadores | Cada perfil só acessa o que precisa, conferido no servidor |
-| **2b. Rede** | Cadastro de hospitais pelos dados abertos e pedido de vaga entre unidades | Todo pedido tem prazo, resposta e motivo |
+| **2b. Rede de unidades** | Cadastro de hospitais pelos dados abertos e pedido de vaga entre unidades | Todo pedido tem prazo, resposta e motivo |
 | **3. IA de gestão** | Assistente só de leitura e previsão de ocupação | A previsão erra menos que a regra simples |
 | **4. Nuvem** | AWS com Terraform, testado antes na máquina local, com [alerta de gasto e desligamento marcado](platform-operations.md) | Custo estimado e aprovado antes de criar |
 | **5. Depois** | [Financeiro e custos](finance.md) primeiro. Depois, mapa 3D com dados reais do cadastro, filas do SUS e módulos da clínica | Um módulo por vez |

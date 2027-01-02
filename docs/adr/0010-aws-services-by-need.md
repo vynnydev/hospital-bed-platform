@@ -1,7 +1,7 @@
 # 0010. Serviços da AWS escolhidos pela necessidade
 
 - **Situação:** aceita em 28/12/2026. **Nenhum recurso foi criado.**
-- **Vale para:** as fases 2 a 4. A fase 1 roda só na máquina local
+- **Vale para:** as fases 2 a 5. A fase 1 roda só na máquina local
 - **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web, e [0012](0012-microfrontends.md), que divide a web em microfrontends
 
 ## Contexto
@@ -21,6 +21,9 @@ O projeto também serve para estudar a AWS, com pouco dinheiro e uma pessoa. O r
 | Preferências e entregas de avisos | DynamoDB | Fase 2 |
 | Assistente AIDA, só leitura | Bedrock | Fase 3 |
 | Busca em protocolos | pgvector, no próprio PostgreSQL | Estudos de IA |
+| Ler a embalagem do remédio por foto | Rekognition, comparado com o Bedrock | Fase 5 |
+| Ler documento, voz e tradução | Textract, Transcribe e Translate, comparados com um caminho mais simples | Em estudo |
+| Narração de vídeo e modelo próprio | Polly e SageMaker AI | Em estudo |
 | Aviso e medida de gasto | [AWS Budgets, Cost Explorer e etiquetas](../plans/platform-operations.md) | Antes do primeiro recurso |
 | Alarme de falha | CloudWatch e SNS | Fase 4 |
 | Contas e custos do hospital | [`billing-service`](../plans/finance.md), com banco próprio na mesma instância do RDS | Fase 5 |
