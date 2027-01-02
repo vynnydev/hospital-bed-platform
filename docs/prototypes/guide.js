@@ -3,7 +3,7 @@ const guide = (() => {
   const name = location.pathname.split("/").pop().replace(".html", ""), AIDA_STEP = [".orb", "Peça ajuda à AIDA", "Escreva o que procura. Ela acha leitos, unidades e filas. Pergunta de saúde fica com a equipe."];
   const STEPS = {
     "bed-map": [[".places", "Escolha o hospital e o andar", "O mapa e os números mudam junto."], [".states", "Filtre pela situação", "Escolha um cartão, como Livre. Os outros leitos ficam apagados."], ["#map, .plan", "Escolha um leito", "A ficha mostra a situação e o próximo passo. Em 3D você entra no quarto."]],
-    dashboard: [["main > *", "Veja onde o tempo para", "O painel mede cada etapa, da alta até o leito livre."]],
+    dashboard: [[".summary", "Veja como está o hospital", "Seis números do hospital ou da área escolhida. Cada um diz se é de agora ou do período."], [".flow", "Veja onde o tempo para", "O painel mede cada etapa, da alta até o leito livre."]],
     city: [["#seek", "Busque na cidade", "Escreva um setor, um bairro ou o tipo de unidade."], [".sky", "Escolha um prédio", "A cor mostra as vagas. Arraste para andar e use + e − para aproximar."], ["#mode", "Viaje pelos setores", "A câmera passa por cada setor da unidade escolhida."]],
     clinic: [[".places", "Escolha a clínica e o perfil", "Cada perfil abre só as salas de que precisa."], ["main .switch, main > *", "Entre em uma sala", "Cada sala da clínica é uma parte do sistema."]],
     hospitals: [[".scene, main > *", "Abra um andar", "Escolha um andar para ver os leitos dentro do prédio."]],

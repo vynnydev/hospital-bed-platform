@@ -232,7 +232,7 @@ mutation {
 | `not_found` | O leito, o pedido ou a reserva não existe |
 | Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `bedReservation` antes de tentar de novo |
 
-### Pedir e aprovar uma transferência de leito
+### Transferir um paciente para outro leito
 
 É a troca de leito de um paciente internado, no mesmo hospital. Pegue a internação em `bedOccupant`:
 
@@ -256,9 +256,31 @@ mutation {
 }
 ```
 
-- **Aprovar:** reserva o destino. O paciente continua no leito de origem. Iniciar e concluir a troca ainda não existem.
+Quando o paciente sair do leito, inicie. Quando ele chegar ao destino, conclua:
+
+```graphql
+mutation {
+  startTransfer(input: { transferId: "..." }) {
+    ... on TransferSaved { transferId }
+    ... on TransferRefused { reason warnings }
+  }
+}
+```
+
+```graphql
+mutation {
+  completeTransfer(input: { transferId: "..." }) {
+    ... on TransferSaved { transferId }
+    ... on TransferRefused { reason }
+  }
+}
+```
+
+- **Aprovar:** reserva o destino. O paciente continua no leito de origem.
 - **Prazo:** `minutes` é opcional, como na reserva. Se ele acabar, o pedido volta a pendente, e `expiredChoice` mostra o leito perdido.
-- **Encerrar:** `rejectTransfer` e `withdrawTransfer` valem enquanto o pedido está pendente. `cancelTransfer` vale depois da aprovação e libera o destino. As três recebem `transferId` e `reason`.
+- **Iniciar:** a partir daqui, o destino fica reservado sem prazo. Se surgiu um alerta depois da aprovação, a resposta é `justification_required`: envie de novo com `justification`.
+- **Concluir:** o destino fica ocupado, e a origem vai para a limpeza. A espera na fila conta desde o início do trajeto.
+- **Encerrar:** `rejectTransfer` e `withdrawTransfer` valem enquanto o pedido está pendente. `cancelTransfer` vale depois da aprovação, também durante o trajeto, e libera o destino. As três recebem `transferId` e `reason`.
 - **Saída do paciente:** `confirmDeparture` cancela a transferência aberta e libera o destino.
 - **Textos:** o motivo é obrigatório, e a justificativa só quando há alerta. Os dois vão para a auditoria. Não escreva neles dados pessoais nem de saúde.
 
@@ -267,6 +289,7 @@ mutation {
 | `admission_closed` | O paciente já saiu |
 | `already_requested` | O paciente já tem um pedido aberto |
 | `step_changed` | Outra pessoa mudou o pedido antes, ou o prazo do destino acabou. Consulte `transfers` |
+| `reservation_expired` | O prazo do destino acabou antes do início. Aprove de novo, com um leito livre |
 | `transfer_closed` | O pedido já terminou |
 | `bed_not_available` | O leito escolhido não está livre |
 | `different_hospital` | O leito é de outro hospital. Ir para lá é uma saída |

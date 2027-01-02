@@ -13,8 +13,8 @@ class SqlCleaningStore:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
 
-    def open_task(self, bed_id: UUID, at: datetime) -> UUID:
-        task = CleaningTask(uuid7(), bed_id, waiting_since=at, step_started_at=at)
+    def open_task(self, bed_id: UUID, at: datetime, waiting_since: datetime | None = None) -> UUID:
+        task = CleaningTask(uuid7(), bed_id, waiting_since=waiting_since or at, step_started_at=at)
         self._connection.execute(insert(cleaning_tasks).values(**asdict(task)))
         return task.id
 

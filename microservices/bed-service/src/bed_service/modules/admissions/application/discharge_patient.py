@@ -101,11 +101,13 @@ def confirm_departure(
     admissions.save_admission(admission)
     # Never straight to available, whatever the reason.
     beds.change_state(admission.bed_id, BedState.AWAITING_CLEANING)
-    task_id = tasks.open_task(admission.bed_id, request.at)
+    # Never refused because of a transfer: what happened to the patient is always recorded.
+    left_at = cancel_for_departure(
+        admission, bed, reason, request.actor, reservations, transfers, audit
+    )
+    task_id = tasks.open_task(admission.bed_id, request.at, left_at)
     details = {"reason": reason, "cleaning_task_id": str(task_id)}
     _record(audit, request, admission, AuditAction.PATIENT_DEPARTED, details)
-    # Never refused because of a transfer: what happened to the patient is always recorded.
-    cancel_for_departure(admission, bed, reason, request.actor, reservations, transfers, audit)
 
 
 def _lock(

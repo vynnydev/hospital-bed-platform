@@ -19,6 +19,12 @@ from bed_service.modules.admissions.application.list_transfers import (
     PatientTransfer,
     list_transfers,
 )
+from bed_service.modules.admissions.application.move_patient import (
+    CompleteTransfer,
+    StartTransfer,
+    complete_transfer,
+    start_transfer,
+)
 from bed_service.modules.admissions.application.reserve_bed import cancel_reservation
 from bed_service.modules.admissions.application.transfer_patient import (
     ApproveTransfer,
@@ -82,7 +88,12 @@ class Ward:
         beds.lock_both = self.locked
         self.beds = beds
         self.stores = Stores(
-            beds, self, Reservations(self.hospital), Transfers(self.hospital), self.hospital
+            beds,
+            self,
+            Reservations(self.hospital),
+            Transfers(self.hospital),
+            Tasks(self.hospital),
+            self.hospital,
         )
 
     def admit(self, bed_id: UUID, gender: Gender) -> UUID:
@@ -106,6 +117,9 @@ class Ward:
     def save_admission(self, admission: Admission) -> None:
         self.admissions[admission.id] = admission
 
+    def move(self, admission_id: UUID, to_bed_id: UUID, at: datetime) -> None:
+        self.admissions[admission_id] = replace(self.admissions[admission_id], bed_id=to_bed_id)
+
     def find_request(self, request_id: UUID) -> BedRequest | None:
         return self.requests.get(request_id)
 
@@ -128,6 +142,19 @@ class Ward:
         command = ApproveTransfer(transfer, bed, DEMO_BED_MANAGER, minutes, why)
         return approve_transfer(command, self.stores)
 
+    def start(self, transfer: UUID, why: str | None = None) -> None:
+        start_transfer(StartTransfer(transfer, DEMO_BED_MANAGER, why), self.stores)
+
+    def complete(self, transfer: UUID) -> None:
+        complete_transfer(CompleteTransfer(transfer, DEMO_BED_MANAGER), self.stores)
+
+    def on_the_way(self) -> UUID:
+        """Ana left the bed after the approval."""
+        transfer = self.ask(self.ana)
+        self.approve(transfer, self.free)
+        self.start(transfer)
+        return transfer
+
     def end(self, action: EndAction, transfer: UUID, reason: str | None = "Mudou") -> None:
         action(EndTransfer(transfer, reason, DEMO_BED_MANAGER), self.stores)
 
@@ -137,7 +164,7 @@ class Ward:
             reason,
             self.beds,
             self,
-            Tasks(self.hospital),
+            self.stores.tasks,
             self.stores.reservations,
             self.stores.transfers,
             self.hospital,
@@ -149,7 +176,7 @@ class Ward:
             for r in self.hospital.reservations.values()
             if r.transfer_id == transfer and r.is_active(self.hospital.now)
         ]
-        return self.hospital.transfers[transfer].state(is_bed_held=bool(held))
+        return self.hospital.transfers[transfer].state(held[0] if held else None)
 
     def bed(self, bed_id: UUID) -> BedState:
         return self.place(bed_id).state
@@ -414,8 +441,8 @@ def test_a_departure_is_never_refused_and_cancels_the_transfer(
         BedState.AVAILABLE,
     )
     assert [task.bed_id for task in ward.hospital.tasks.values()] == [ward.ana_bed]
-    assert ward.actions == ["patient_departed", "transfer_cancelled"]
-    event = ward.hospital.events[-1]
+    assert ward.actions == ["transfer_cancelled", "patient_departed"]
+    event = ward.hospital.events[0]
     assert event.details["departure_reason"] == reason
     assert event.related_bed_id == (ward.free if approved else None)
     assert event.actor.role == "nursing"
@@ -481,6 +508,229 @@ def test_the_deadline_passes_while_the_cancellation_waits() -> None:
     assert refusal(lambda: ward.end(cancel_transfer, transfer)) is TransferRefusal.STEP_CHANGED
 
 
+def test_on_the_way_the_new_bed_waits_even_after_the_deadline() -> None:
+    ward = Ward()
+    transfer = ward.on_the_way()
+    assert ward.state(transfer) is TransferState.IN_PROGRESS
+    # The patient is still counted in the first bed.
+    assert (ward.bed(ward.ana_bed), ward.bed(ward.free)) == (BedState.OCCUPIED, BedState.RESERVED)
+
+    ward.hospital.now = NOW + TWO_HOURS * 2
+
+    assert ward.state(transfer) is TransferState.IN_PROGRESS
+    assert ward.bed(ward.free) is BedState.RESERVED
+    other = ward.ask(ward.davi)
+    assert refusal(lambda: ward.approve(other, ward.free)) is TransferRefusal.BED_NOT_AVAILABLE
+    ward.complete(transfer)
+    assert ward.state(transfer) is TransferState.COMPLETED
+
+
+def test_completing_changes_both_beds_and_keeps_the_admission() -> None:
+    ward = Ward()
+    order_discharge(Request(ward.ana, DEMO_NURSE, NOW), ward.beds, ward, ward.hospital)
+    before = ward.admissions[ward.ana]
+    transfer = ward.on_the_way()
+    ward.hospital.now = arrival = NOW + timedelta(minutes=20)
+
+    ward.complete(transfer)
+
+    assert ward.admissions[ward.ana] == replace(before, bed_id=ward.free)
+    assert (ward.bed(ward.ana_bed), ward.bed(ward.free)) == (
+        BedState.AWAITING_CLEANING,
+        BedState.OCCUPIED,
+    )
+    [reservation] = ward.hospital.reservations.values()
+    assert (reservation.outcome, reservation.ended_at) == (ReservationOutcome.FULFILLED, arrival)
+    saved = ward.hospital.transfers[transfer]
+    assert (saved.ended_at, saved.end_reason) == (arrival, None)
+    # The bed is empty since the patient left it, and entered the queue now.
+    [task] = ward.hospital.tasks.values()
+    assert (task.bed_id, task.waiting_since, task.step_started_at) == (ward.ana_bed, NOW, arrival)
+    started, completed = ward.hospital.events[-2:]
+    assert [started.action, completed.action] == ["transfer_started", "transfer_completed"]
+    for event in (started, completed):
+        assert (event.bed_id, event.related_bed_id) == (ward.ana_bed, ward.free)
+        assert (event.admission_id, event.actor.role) == (ward.ana, "bed_manager")
+    assert completed.details == {
+        "transfer_id": str(transfer),
+        "reservation_id": str(reservation.id),
+        "cleaning_task_id": str(task.id),
+    }
+
+
+def test_cancelling_on_the_way_keeps_the_patient_in_the_first_bed() -> None:
+    ward = Ward()
+    transfer = ward.on_the_way()
+    ward.hospital.now = NOW + TWO_HOURS * 2
+    for action in (reject_transfer, withdraw_transfer):
+        assert refusal(lambda a=action: ward.end(a, transfer)) is TransferRefusal.STEP_CHANGED  # type: ignore[misc]
+
+    ward.end(cancel_transfer, transfer)
+
+    assert ward.state(transfer) is TransferState.CANCELLED
+    assert (ward.bed(ward.ana_bed), ward.bed(ward.free)) == (BedState.OCCUPIED, BedState.AVAILABLE)
+    assert ward.admissions[ward.ana].bed_id == ward.ana_bed
+    assert ward.hospital.tasks == {}
+    assert refusal(lambda: ward.complete(transfer)) is TransferRefusal.TRANSFER_CLOSED
+
+
+def test_each_step_needs_the_one_before() -> None:
+    ward = Ward()
+    transfer = ward.ask(ward.ana)
+    for step in (ward.start, ward.complete):
+        assert refusal(lambda s=step: s(transfer)) is TransferRefusal.STEP_CHANGED  # type: ignore[misc]
+    ward.approve(transfer, ward.free)
+    assert refusal(lambda: ward.complete(transfer)) is TransferRefusal.STEP_CHANGED
+
+    ward.start(transfer)
+    assert refusal(lambda: ward.start(transfer)) is TransferRefusal.STEP_CHANGED
+
+    ward.complete(transfer)
+    for step in (ward.start, ward.complete):
+        assert refusal(lambda s=step: s(transfer)) is TransferRefusal.TRANSFER_CLOSED  # type: ignore[misc]
+    with pytest.raises(TransferNotFoundError):
+        ward.complete(uuid4())
+
+
+def test_a_patient_who_is_in_another_bed_does_not_arrive() -> None:
+    ward = Ward()
+    transfer = ward.on_the_way()
+    ward.move(ward.ana, ward.other, NOW)
+
+    assert refusal(lambda: ward.complete(transfer)) is TransferRefusal.STEP_CHANGED
+    assert ward.hospital.tasks == {}
+
+
+def test_at_the_deadline_it_cannot_start() -> None:
+    ward = Ward()
+    transfer = ward.ask(ward.ana)
+    ward.approve(transfer, ward.free)
+    ward.hospital.now = NOW + TWO_HOURS
+
+    for step in (ward.start, ward.complete):
+        assert refusal(lambda s=step: s(transfer)) is TransferRefusal.RESERVATION_EXPIRED  # type: ignore[misc]
+
+    assert ward.state(transfer) is TransferState.PENDING
+    # One moment before, it can.
+    ward.approve(transfer, ward.other, minutes=1)
+    ward.hospital.now += timedelta(seconds=59)
+    ward.start(transfer)
+    assert ward.state(transfer) is TransferState.IN_PROGRESS
+
+
+def test_starting_asks_to_justify_only_a_new_warning() -> None:
+    ward = Ward()
+    ward.around[ward.free] = {"department_specialty": Specialty.INTENSIVE_CARE}
+    transfer = ward.ask(ward.ana, specialty=Specialty.SURGERY)
+    ward.approve(transfer, ward.free, why="Único leito livre")
+    # After the approval, a man was admitted to the same room.
+    ward.around[ward.free]["room_bed_ids"] = (ward.free, ward.davi_bed)
+
+    with pytest.raises(TransferRefusedError) as error:
+        ward.start(transfer)
+    assert error.value.refusal is TransferRefusal.JUSTIFICATION_REQUIRED
+    assert error.value.warnings == (CompatibilityWarning.ROOM_GENDER,)
+    assert ward.state(transfer) is TransferState.APPROVED
+
+    ward.start(transfer, "Combinado com a equipe")
+
+    event = ward.hospital.events[-1]
+    assert event.details["warnings"] == (CompatibilityWarning.ROOM_GENDER,)
+    assert event.details["justification"] == "Combinado com a equipe"
+    assert set(ward.hospital.transfers[transfer].accepted_warnings) == set(CompatibilityWarning)
+
+
+def test_what_was_justified_in_the_approval_is_not_asked_again() -> None:
+    ward = Ward()
+    ward.around[ward.free] = {"room_bed_ids": (ward.free, ward.davi_bed)}
+    transfer = ward.ask(ward.ana)
+    ward.approve(transfer, ward.free, why="Único leito livre")
+
+    ward.start(transfer)
+
+    assert ward.state(transfer) is TransferState.IN_PROGRESS
+    assert "warnings" not in ward.hospital.events[-1].details
+
+
+def test_another_choice_of_bed_forgets_what_was_justified() -> None:
+    ward = Ward()
+    ward.around[ward.free] = {"room_bed_ids": (ward.free, ward.davi_bed)}
+    transfer = ward.ask(ward.ana)
+    ward.approve(transfer, ward.free, why="Único leito livre")
+    ward.hospital.now = NOW + TWO_HOURS
+
+    ward.approve(transfer, ward.other)
+    ward.around[ward.other] = {"room_bed_ids": (ward.other, ward.davi_bed)}
+
+    assert refusal(lambda: ward.start(transfer)) is TransferRefusal.JUSTIFICATION_REQUIRED
+
+
+def test_a_warning_never_prevents_the_arrival() -> None:
+    ward = Ward()
+    transfer = ward.on_the_way()
+    ward.around[ward.free] = {"room_bed_ids": (ward.free, ward.davi_bed)}
+
+    ward.complete(transfer)
+
+    assert ward.state(transfer) is TransferState.COMPLETED
+    assert ward.hospital.events[-1].details["warnings"] == (CompatibilityWarning.ROOM_GENDER,)
+
+
+@pytest.mark.parametrize("reason", DepartureReason)
+def test_a_departure_on_the_way_is_never_refused(reason: DepartureReason) -> None:
+    ward = Ward()
+    order_discharge(Request(ward.ana, DEMO_NURSE, NOW), ward.beds, ward, ward.hospital)
+    transfer = ward.on_the_way()
+    ward.hospital.now = NOW + TWO_HOURS * 2
+
+    ward.depart(ward.ana, reason)
+
+    assert ward.state(transfer) is TransferState.CANCELLED
+    assert (ward.bed(ward.ana_bed), ward.bed(ward.free)) == (
+        BedState.AWAITING_CLEANING,
+        BedState.AVAILABLE,
+    )
+    [task] = ward.hospital.tasks.values()
+    assert (task.bed_id, task.waiting_since) == (ward.ana_bed, NOW)
+
+
+def test_after_the_arrival_the_departure_cleans_the_new_bed() -> None:
+    ward = Ward()
+    ward.complete(ward.on_the_way())
+
+    ward.depart(ward.ana)
+
+    assert ward.bed(ward.free) is BedState.AWAITING_CLEANING
+    assert {task.bed_id for task in ward.hospital.tasks.values()} == {ward.ana_bed, ward.free}
+
+
+def test_the_steps_are_read_again_after_the_locks() -> None:
+    ward = Ward()
+    transfer = ward.ask(ward.ana)
+    ward.approve(transfer, ward.free)
+    after_the_lock(ward, lambda: ward.start(transfer))
+    assert refusal(lambda: ward.start(transfer)) is TransferRefusal.STEP_CHANGED
+
+    after_the_lock(ward, lambda: ward.end(cancel_transfer, transfer))
+    assert refusal(lambda: ward.complete(transfer)) is TransferRefusal.TRANSFER_CLOSED
+    assert ward.hospital.tasks == {}
+
+
+def test_another_bed_was_chosen_while_the_start_waited() -> None:
+    ward = Ward()
+    transfer = ward.ask(ward.ana)
+    ward.approve(transfer, ward.free)
+
+    def choose_another() -> None:
+        ward.hospital.now = NOW + TWO_HOURS
+        ward.approve(transfer, ward.other)
+
+    after_the_lock(ward, choose_another)
+
+    assert refusal(lambda: ward.start(transfer)) is TransferRefusal.STEP_CHANGED
+    assert ward.state(transfer) is TransferState.APPROVED
+
+
 class Shown:
     """What the database would answer for the list."""
 
@@ -544,6 +794,25 @@ def test_the_list_says_why_a_transfer_is_pending_again(noticed: bool) -> None:
     assert (again.state, again.destination, again.reserved_until) == ("pending", None, None)
     assert again.lost_bed
     assert (again.lost_bed.place.bed_id, again.lost_bed.expired_at) == (held.bed_id, NOW)
+
+
+def test_the_list_shows_who_is_on_the_way_and_who_arrived() -> None:
+    transfer, held = a_transfer()
+    # The deadline passed during the way.
+    held = replace(held, expires_at=NOW, transit_started_at=NOW - timedelta(minutes=5))
+
+    going = Shown(transfer, held).read()
+    arrived = Shown(
+        transfer.end(TransferOutcome.COMPLETED, NOW, None),
+        held.end(ReservationOutcome.FULFILLED, NOW),
+    ).read()
+
+    assert (going.state, arrived.state) == ("in_progress", "completed")
+    for listed in (going, arrived):
+        assert listed.destination
+        assert listed.destination.bed_id == held.bed_id
+        assert (listed.reserved_until, listed.lost_bed) == (None, None)
+        assert listed.transit_started_at == held.transit_started_at
 
 
 @pytest.mark.parametrize("outcome", [ReservationOutcome.CANCELLED, ReservationOutcome.EXPIRED])

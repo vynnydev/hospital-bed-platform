@@ -91,6 +91,10 @@ class ActiveReservation(BaseModel):
         UUID | None,
         Field(description="Null when the patient waits for a bed, and not for a transfer"),
     ]
+    transit_started_at: Annotated[
+        datetime | None,
+        Field(description="The patient is on the way: `expires_at` does not count anymore"),
+    ]
 
 
 class ReservationReason(StrEnum):
@@ -117,6 +121,7 @@ RESERVATION = ActiveReservation(
     reserved_at=datetime(2027, 1, 4, 14, 0, tzinfo=UTC),
     expires_at=datetime(2027, 1, 4, 15, 30, tzinfo=UTC),
     transfer_id=None,
+    transit_started_at=None,
 )
 
 
@@ -143,6 +148,7 @@ def get_reservation(bed_id: BedId, database: Database) -> ActiveReservation:
                 reserved_at=reservation.reserved_at,
                 expires_at=reservation.expires_at,
                 transfer_id=reservation.transfer_id,
+                transit_started_at=reservation.transit_started_at,
             )
     # It ended between the two reads.
     raise _not_found()

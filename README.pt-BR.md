@@ -56,7 +56,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre, e a página da limpeza inicia e conclui a limpeza dos leitos. Os serviços também já reservam e bloqueiam leitos, conferem a limpeza, registram a alta e a saída e reservam o novo leito de quem troca de leito no mesmo hospital. As telas para isso são o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre, e a página da limpeza inicia e conclui a limpeza dos leitos. Os serviços também já reservam e bloqueiam leitos, conferem a limpeza, registram a alta e a saída e fazem a troca de leito no mesmo hospital. As telas para isso são o próximo passo.
 
 ## Telas
 
@@ -130,9 +130,9 @@ O que mudou, quando, por quê e quem fez, com filtros por leito, tipo de mudanç
 
 ### Painel
 
-A etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
+Seis números mostram como está o hospital, como a ocupação e os leitos livres. Abaixo deles, a etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
 
-![Protótipo do painel: tempo em cada etapa e leitos acima da meta](docs/images/dashboard.png)
+![Protótipo do painel: seis números por área e o tempo em cada etapa](docs/images/dashboard.png)
 
 ### Entrada e instruções
 

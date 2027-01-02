@@ -40,9 +40,16 @@ class SqlReservationStore:
             select(bed_reservations).where(
                 bed_reservations.c.bed_request_id.in_(request_ids),
                 bed_reservations.c.ended_at.is_(None),
-                bed_reservations.c.expires_at > DATABASE_TIME,
+                # The same rule of Reservation.is_active.
+                or_(
+                    bed_reservations.c.transit_started_at.is_not(None),
+                    bed_reservations.c.expires_at > DATABASE_TIME,
+                ),
             )
         )
+
+    def find_last(self, transfer_id: UUID) -> Reservation | None:
+        return next(iter(self.list_last([transfer_id])), None)
 
     def list_last(self, transfer_ids: Collection[UUID]) -> list[Reservation]:
         return self._read(
@@ -71,6 +78,13 @@ class SqlReservationStore:
             if error.orig.diag.constraint_name == ONE_OPEN_RESERVATION_PER_BED.name:
                 raise BedNotAvailableError from error
             raise ReservationRefusedError(ReservationRefusal.PATIENT_ALREADY_RESERVED) from error
+
+    def save_transit(self, reservation: Reservation) -> None:
+        self._connection.execute(
+            update(bed_reservations)
+            .where(bed_reservations.c.id == reservation.id)
+            .values(transit_started_at=reservation.transit_started_at)
+        )
 
     def save_end(self, reservation: Reservation) -> None:
         self._connection.execute(

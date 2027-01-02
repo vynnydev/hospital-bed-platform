@@ -32,6 +32,8 @@ class AuditAction(StrEnum):
     TRANSFER_REJECTED = "transfer_rejected"
     TRANSFER_WITHDRAWN = "transfer_withdrawn"
     TRANSFER_CANCELLED = "transfer_cancelled"
+    TRANSFER_STARTED = "transfer_started"
+    TRANSFER_COMPLETED = "transfer_completed"
 
 
 @dataclass(frozen=True, slots=True)

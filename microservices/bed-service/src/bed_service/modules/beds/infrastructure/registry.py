@@ -53,7 +53,12 @@ def find_floor(connection: Connection, floor_id: UUID) -> Floor | None:
     in_floor = departments.c.floor_id == floor_id
     beds_of = _group(
         connection.execute(
-            select(beds, bed_reservations.c.expires_at, DATABASE_TIME.label("checked_at"))
+            select(
+                beds,
+                bed_reservations.c.expires_at,
+                bed_reservations.c.transit_started_at,
+                DATABASE_TIME.label("checked_at"),
+            )
             .select_from(
                 beds_with_reservation.join(rooms, rooms.c.id == beds.c.room_id).join(
                     departments, departments.c.id == rooms.c.department_id
@@ -94,7 +99,12 @@ def find_floor(connection: Connection, floor_id: UUID) -> Floor | None:
                                 bed.name,
                                 bed.kind,
                                 bed.position,
-                                current_state(bed.state, bed.expires_at, bed.checked_at),
+                                current_state(
+                                    bed.state,
+                                    bed.expires_at,
+                                    bed.transit_started_at,
+                                    bed.checked_at,
+                                ),
                             )
                             for bed in beds_of[room.id]
                         ),
