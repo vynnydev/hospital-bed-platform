@@ -18,6 +18,9 @@ const PATIENTS = (() => {
   return all;
 })();
 const arrivals = {}; // who arrived in this visit, by bed
+const changed = {}; // the beds whose state changed in this visit
+const waited = {}; // minutes a bed already waited for the cleaning before the refusal
+{ const bed = returnedIn(currentUnit("hospital")); if (bed) waited[bed.id] = RETURNED.before; }
 const occupant = (bed) => arrivals[bed.id] ?? { name: PATIENTS[bed.id], gender: genderIn(bed) };
 
 /* An area without a specialty, like Observação, gives no alert. */

@@ -64,7 +64,7 @@ São protótipos com dados simulados, feitos para aprovar cada tela antes de esc
 
 ### Mapa de leitos
 
-Quartos dos dois lados do corredor, como no andar de verdade. Os leitos ocupados ficam discretos, e os que pedem ação se destacam.
+Quartos dos dois lados do corredor, como no andar de verdade. Os leitos ocupados ficam discretos, e os que pedem ação se destacam. Ao escolher um leito, um cartão mostra as ações do estado dele: internar, bloquear, registrar a alta e a saída ou liberar depois da limpeza. Cada ação pede confirmação.
 
 ![Protótipo do mapa: quartos ao longo de um corredor, cada leito com o seu estado](docs/images/bed-map.png)
 
