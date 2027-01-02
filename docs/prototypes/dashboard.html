@@ -140,6 +140,7 @@
 </style>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="dashboard-summary.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -177,6 +178,11 @@
   </div>
 </header>
 <main class="wrap">
+  <section class="first-card summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">Como está o hospital</h2>
+    <ul id="numbers"></ul>
+    <div class="foot6"><div class="fresh" id="fresh"></div><p class="rule6">A ocupação não conta os bloqueados. Observação conta depois de 24 horas.</p><button type="button" id="by-area"></button></div>
+  </section>
   <section class="card flow" aria-labelledby="headline">
     <div class="head">
       <div role="status"><h2 id="headline"></h2><p class="sub" id="summary"></p></div>
@@ -204,9 +210,15 @@
     <div id="occupancy"></div>
     <div class="legend" id="states"></div>
   </section>
+  <label class="trial6">Só no protótipo. Testar: <select id="summary-trial"><option value="ok">tudo certo</option><option value="stale">a próxima atualização falha</option></select></label>
 </main>
 <script src="network.js"></script>
 <script src="people.js"></script>
+<script src="bed-rules.js"></script>
+<script src="compact-map.js"></script>
+<script src="bed-forms.js"></script>
+<script src="refresh.js"></script>
+<script src="dashboard-summary.js"></script>
 <script>
 const FLOORS = unitById("modelo").floors;
 /* Stages between the discharge order and the free bed. Goals are examples, in minutes. */
@@ -325,11 +337,12 @@ function renderAreas() {
   $("states").innerHTML = order.map((s) => `<span><i class="key" style="--c:var(--${s})"></i>${STATES[s].label}: ${beds.filter((b) => b.state === s).length}</span>`).join("");
 }
 
+const summary = hospitalSummary(unitById("modelo"), DEPARTURES);
 $("clear").onclick = () => { const id = view.stage; view.stage = null; render(); $("stages").querySelector(`[data-stage="${id}"]`).focus(); };
 function render() {
   choices("areas", [[null, "Todas"], ...AREAS.map((a) => [a.name, a.name])], view.area, (v) => { view.area = v; });
   choices("periods", [[7, "7 dias"], [30, "30 dias"]], view.days, (v) => { view.days = v; });
-  renderFlow(); renderStopped(); renderVacate(); renderAreas();
+  summary.render(view); renderFlow(); renderStopped(); renderVacate(); renderAreas();
 }
 render();
 </script>
