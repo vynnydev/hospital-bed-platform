@@ -9,7 +9,7 @@ Cada diagrama tem dois arquivos com o mesmo nome: `.drawio` (editável) e `.png`
 | Diagrama | O que mostra | Situação | Explicação |
 |---|---|---|---|
 | [Serviços de hoje](architecture/current-services.png) | Web, gateway, serviço de leitos e banco | Hoje | [ADR 0001](../adr/0001-gateway-and-services.md) |
-| [Microfrontends](architecture/microfrontends.png) | A casca da web e os aplicativos | Hoje | [ADR 0012](../adr/0012-microfrontends.md) |
+| [Microfrontends](architecture/microfrontends.png) | A casca da web, os aplicativos de hoje e os planejados, por fase | Hoje e planejado | [ADR 0012](../adr/0012-microfrontends.md) |
 | [Teste do produto inteiro](architecture/ci-whole-product.png) | O que o GitHub liga e confere em cada PR | Hoje | [Esteira de entrega](../plans/delivery-pipeline.md) |
 | [Todos os serviços](architecture/services.png) | Serviços por fase, da 1 à 5. A 4 é a nuvem | Hoje e planejado | [ADR 0001](../adr/0001-gateway-and-services.md) |
 | [Alvo na AWS](architecture/aws-target.png) | O que cada serviço da AWS faria | Planejado | [ADR 0010](../adr/0010-aws-services-by-need.md) |

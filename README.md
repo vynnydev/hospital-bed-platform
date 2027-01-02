@@ -286,8 +286,16 @@ Decisions and evidence: [product plan](docs/plans/product-plan.md). What each pe
 
 - [x] Domain rules, diagrams and prototypes
 - [x] Foundation: gateway, bed service, web app and CI
-- [ ] **Phase 1, beds:** registry, map, admission, discharge, cleaning, transfer and history
-- [ ] **Phase 2, operation:** login, alerts, live updates and indicators
+- [ ] **Phase 1, beds.** Checked: already works on screen
+  - [x] Bed map, built from the registry
+  - [x] Admission
+  - [x] Cleaning: start and finish
+  - [x] Release or reject the cleaning, block and unblock the bed
+  - [x] Discharge and departure
+  - [ ] Reservation: works in the services, no screen yet
+  - [ ] Transfer within the hospital: works in the services, no screen yet
+  - [ ] History: already recorded, still needs a query and a screen
+- [ ] **Phase 2, operation:** login, screen to register floors and beds, alerts, live updates and indicators
 - [ ] **Phase 2b, network of units:** hospital registry from open data and bed requests between units
 - [ ] **Phase 3, management AI:** read-only assistant and occupancy forecast, kept only if it beats a simple average
 - [ ] **Phase 4, cloud:** AWS with Terraform, tested locally first. The images and the spend control are ready
