@@ -1,4 +1,5 @@
-import type { AdmissionSource } from "../admission/admission";
+import type { Answer } from "../../use-answer";
+import type { Occupant } from "../admission/admission";
 import { ActionDialog } from "../bed-actions/ActionDialog";
 import type { BedActionsSource, Kind, Target } from "../bed-actions/bed-actions";
 import { BedActions } from "../bed-actions/BedActions";
@@ -13,7 +14,7 @@ interface Props {
   placed: PlacedBed;
   floorId: string;
   map: MapRead;
-  admission: AdmissionSource;
+  occupant: Answer<Occupant | null> | null;
   actions: BedActionsSource;
   bedActions: ReturnType<typeof useBedActions>;
   onAdmit: () => void;
@@ -25,7 +26,7 @@ export function ChosenBed({
   placed,
   floorId,
   map: { tasks, readAt },
-  admission,
+  occupant,
   actions,
   bedActions,
   onAdmit,
@@ -35,10 +36,14 @@ export function ChosenBed({
   const progress = bedActions.progressOf(bed.id);
   // The map and the cleanings are read together, but a change may come between them.
   const task = tasks?.find(({ bedId, state }) => bedId === bed.id && state === bed.state) ?? null;
-  const target: Target = { bedId: bed.id, floorId, name: bedInText(room.name, bed.name), state: bed.state };
+  const stay = occupant?.status === "ready" ? occupant.data : null;
+  const target: Target = { bedId: bed.id, floorId, name: bedInText(room.name, bed.name), state: bed.state, stay };
 
   function choose(kind: Kind) {
-    if (kind === "unblock") bedActions.ask(target, { kind, bedId: bed.id });
+    if (stay && kind === "order") bedActions.ask(target, { kind, admissionId: stay.admissionId });
+    else if (stay && (kind === "plan" || kind === "cancel" || kind === "depart")) {
+      bedActions.write(target, { kind, stay });
+    } else if (kind === "unblock") bedActions.ask(target, { kind, bedId: bed.id });
     else if (kind === "block") bedActions.write(target, { kind, bedId: bed.id });
     else if (task && kind === "release") bedActions.ask(target, { kind, taskId: task.id });
     else if (task && kind === "reject") bedActions.write(target, { kind, taskId: task.id });
@@ -46,11 +51,11 @@ export function ChosenBed({
 
   return (
     <>
-      <BedDetail placed={placed} task={task} now={readAt} admission={admission} actions={actions} onClose={onClose} />
+      <BedDetail placed={placed} task={task} now={readAt} occupant={occupant} actions={actions} onClose={onClose} />
       <BedActions
         key={bed.id}
-        name={target.name}
         state={bed.state}
+        stay={stay}
         hasTask={task !== null}
         progress={progress}
         onAdmit={onAdmit}
@@ -68,11 +73,11 @@ export function ActionWindow({ placed, actions, bedActions }: Readonly<Pick<Prop
   const { bed, room, department } = placed;
   const progress = bedActions.progressOf(bed.id);
   if (progress?.phase !== "writing") return null;
-  const { form, draft, target } = progress;
+  const { form, lost, target } = progress;
   return (
     <ActionDialog
       form={form}
-      draft={draft}
+      lost={lost}
       title={bedLabel(room.name, bed.name)}
       state={target.state}
       departmentName={department.name}

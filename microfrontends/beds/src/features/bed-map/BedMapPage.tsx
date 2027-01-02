@@ -25,6 +25,7 @@ import { Freshness } from "./Freshness";
 import { STATES } from "./labels";
 import { StateFilter } from "./StateFilter";
 import { useMap, useReadAgain } from "./use-map";
+import { useOccupant } from "./use-occupant";
 
 interface Props {
   source: BedMapSource;
@@ -97,15 +98,24 @@ function HospitalMap({ hospital, source, admission, actions, hospitalChoices }: 
   const floorId = (hospital.floors.find(({ id }) => id === chosenFloor) ?? hospital.floors[0])?.id;
   const { findFloor } = source;
   const map = useMap(source, hospital.id, floorId);
-  const readAgain = () => map.status === "ready" && map.refresh();
-  const bedActions = useBedActions(actions, findFloor, readAgain);
-
   const all = (map.status === "ready" && map.data.floor?.departments) || [];
   const department = all.find(({ id }) => id === chosenDepartment);
   const departments = department ? [department] : all;
   const beds = bedsOf(departments);
   const count = countBeds(beds);
   const placed = placedBedsOf(departments).find(({ bed }) => bed.id === chosenBed) ?? null;
+
+  const occupant = useOccupant(admission, placed);
+  function readAgain() {
+    if (map.status === "ready") map.refresh();
+    if (occupant?.status === "ready") occupant.refresh();
+    if (occupant?.status === "failed") occupant.retry();
+  }
+  const bedActions = useBedActions(
+    actions,
+    { findFloor, findOccupant: admission.findOccupant },
+    readAgain,
+  );
   const progress = placed ? bedActions.progressOf(placed.bed.id) : undefined;
 
   useReadAgain(readAgain, admitting !== null || WAITS_FOR_SOMEONE.has(progress?.phase));
@@ -204,7 +214,7 @@ function HospitalMap({ hospital, source, admission, actions, hospitalChoices }: 
           onRead={() => {
             // A question is about the bed that was on the screen.
             if (chosenBed) bedActions.dismiss(chosenBed);
-            map.refresh();
+            readAgain();
           }}
         />
       </div>
@@ -215,13 +225,13 @@ function HospitalMap({ hospital, source, admission, actions, hospitalChoices }: 
           chosenBed={chosenBed}
           onChoose={(id) => choose(id === chosenBed ? null : id)}
         />
-        <BedCard state={placed?.bed.state ?? null}>
+        <BedCard state={placed?.bed.state ?? null} version={versionOf(occupant)}>
           {placed ? (
             <ChosenBed
               placed={placed}
               floorId={floorId}
               map={map.data}
-              admission={admission}
+              occupant={occupant}
               actions={actions}
               bedActions={bedActions}
               onAdmit={() => {
@@ -250,6 +260,12 @@ function HospitalMap({ hospital, source, admission, actions, hospitalChoices }: 
       )}
     </Page>
   );
+}
+
+/** Another one when the card has other buttons for the same state of the bed. */
+function versionOf(occupant: ReturnType<typeof useOccupant>) {
+  if (occupant?.status !== "ready") return occupant?.status;
+  return `${occupant.data?.admissionId} ${Boolean(occupant.data?.dischargeOrderedAt)}`;
 }
 
 function describe({ byState }: BedCount, filter: BedState | null): string {

@@ -102,6 +102,24 @@ export type CleaningTrouble =
 /** What happens to the next block or unblock. Each one happens once too. */
 export type BlockTrouble = Exclude<CleaningTrouble, "the bed is blocked"> | "someone else admits a patient";
 
+/** What happens to the next change of an admission. Each one happens once too. */
+export type StayTrouble = Exclude<CleaningTrouble, "the bed is blocked"> | "the patient changed beds";
+
+/** An admission, as the service answers it. */
+interface Stay {
+  admission_id: string;
+  admitted_at: string;
+  patient: unknown;
+  expected_discharge_date: string | null;
+  discharge_ordered_at: string | null;
+}
+
+/** What comes with each change of an admission. */
+interface StayChange {
+  date?: string | null;
+  reason?: string;
+}
+
 /** From which state each step takes the bed, and to which one. */
 const STEPS: Record<string, [string, string]> = {
   start: ["awaiting_cleaning", "cleaning"],
@@ -115,7 +133,7 @@ const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).
 export async function startBedService() {
   const floors = createFloors();
   const requests = createRequests();
-  const occupants = new Map<string, unknown>();
+  const occupants = new Map<string, Stay>();
   const beds = floors.flatMap((floor) =>
     floor.departments.flatMap(({ rooms }) => rooms.flatMap((room) => room.beds)),
   );
@@ -130,6 +148,7 @@ export async function startBedService() {
             room,
             department,
             floor,
+            waiting_since: minutesAgo(95),
             step_started_at: minutesAgo(20),
             note: "Piso ainda molhado perto da janela",
           })),
@@ -141,6 +160,9 @@ export async function startBedService() {
       .filter(({ state }) => state === "blocked")
       .map((bed) => [bed.id, { reason: "maintenance", note: "Grade lateral solta", started_at: "2026-12-25T15:20:00Z" }]),
   );
+  for (const { id: bedId, state } of beds) {
+    if (state === "occupied") occupants.set(bedId, newStay({ ...PATIENT, id: id(71), name: "Otto Modelo" }));
+  }
   /** An admission that is saved only when the next one arrives. */
   let late: (() => void) | null = null;
 
@@ -153,6 +175,11 @@ export async function startBedService() {
     blockTrouble: null as BlockTrouble | null,
     /** Every block and unblock that arrived. */
     blockings: [] as { what: string; reason?: string; note?: string }[],
+    stayTrouble: null as StayTrouble | null,
+    /** Every change of an admission that arrived. */
+    stayChanges: [] as ({ what: string } & StayChange)[],
+    /** The same as a click of someone else. */
+    changeStay,
     /** Every step of a cleaning that arrived. */
     steps: [] as string[],
     /** The same as a click of someone else. */
@@ -165,7 +192,7 @@ export async function startBedService() {
   function admit(bedId: string, patient: unknown, requestId?: string) {
     const bed = beds.find((one) => one.id === bedId);
     if (bed) bed.state = "occupied";
-    occupants.set(bedId, { admission_id: id(900), admitted_at: "2026-12-26T14:20:00Z", patient });
+    occupants.set(bedId, newStay(patient));
     const index = requests.findIndex(({ body }) => body.id === requestId);
     if (index >= 0) requests.splice(index, 1);
   }
@@ -224,16 +251,51 @@ export async function startBedService() {
     if (task) tasks.splice(tasks.indexOf(task), 1);
   }
 
+  /** The same change for every patient: these tests have one occupied bed. */
+  function changeStay(what: string, { date = null }: StayChange = {}) {
+    for (const [bedId, stay] of occupants) {
+      if (what === "expected-discharge") stay.expected_discharge_date = date;
+      if (what === "discharge") stay.discharge_ordered_at = minutesAgo(0);
+      if (what === "discharge/cancel") stay.discharge_ordered_at = null;
+      if (what === "departure") {
+        occupants.delete(bedId);
+        sendToCleaning(bedId);
+      }
+    }
+  }
+
+  function receiveStayChange(admissionId: string, what: string, sent: StayChange): [number, unknown] | null {
+    service.stayChanges.push({ what, ...sent });
+    const { stayTrouble: trouble } = service;
+    service.stayTrouble = null;
+    if (trouble === "someone else does it first") changeStay(what, sent);
+    if (trouble === "the patient changed beds") {
+      changeStay("departure");
+      return [409, { detail: "bed_changed" }];
+    }
+    const stay = [...occupants.values()].find((one) => one.admission_id === admissionId);
+    const refusal = refusalOf(stay, what, sent);
+    if (refusal) return [409, { detail: refusal }];
+    if (trouble === "not saved, and the answer is lost") return null;
+    changeStay(what, sent);
+    return trouble === "saved, but the answer is lost" ? null : [200, { id: admissionId }];
+  }
+
   function unblock(bedId: string) {
     blocks.delete(bedId);
+    sendToCleaning(bedId);
+  }
+
+  function sendToCleaning(bedId: string) {
     for (const floor of floors) {
       for (const department of floor.departments) {
         for (const room of department.rooms) {
           const bed = room.beds.find((one) => one.id === bedId);
           if (!bed) continue;
           bed.state = "awaiting_cleaning";
-          const task = { id: id(next++), bed, room, department, floor, step_started_at: minutesAgo(0), note: "" };
-          tasks.push(task);
+          const now = minutesAgo(0);
+          const place = { bed, room, department, floor };
+          tasks.push({ id: id(next++), ...place, waiting_since: now, step_started_at: now, note: "" });
         }
       }
     }
@@ -280,7 +342,7 @@ export async function startBedService() {
   }
 
   const listTasks = () =>
-    tasks.map(({ id, bed, room, department, floor, step_started_at, note }) => ({
+    tasks.map(({ id, bed, room, department, floor, waiting_since, step_started_at, note }) => ({
       id,
       bed_id: bed.id,
       bed_name: bed.name,
@@ -289,7 +351,7 @@ export async function startBedService() {
       floor_id: floor.id,
       floor_name: floor.name,
       state: bed.state,
-      waiting_since: minutesAgo(95),
+      waiting_since,
       step_started_at,
       started_by: bed.state === "awaiting_cleaning" ? null : "demo-cleaner",
       rejection_note: bed.state === "awaiting_cleaning" && note ? note : null,
@@ -299,8 +361,9 @@ export async function startBedService() {
 
   /** The answer of each change, by its address. */
   function receive(path: string, sent: Record<string, string>): [number, unknown] | null {
-    const [, kind, one = "", what = ""] = path.split("/");
+    const [, kind, one = "", what = "", more] = path.split("/");
     if (kind === "cleaning-tasks") return receiveStep(one, what, sent.note);
+    if (kind === "admissions") return receiveStayChange(one, more ? `${what}/${more}` : what, sent);
     if (what === "block" || what === "unblock") return receiveBlocking(one, what, sent);
     return receiveAdmission(one, sent as { bed_request_id: string; justification: string });
   }
@@ -366,5 +429,25 @@ export async function startBedService() {
 }
 
 export type BedService = Awaited<ReturnType<typeof startBedService>>;
+
+const newStay = (patient: unknown): Stay => ({
+  admission_id: id(next++),
+  admitted_at: "2026-12-26T14:20:00Z",
+  patient,
+  expected_discharge_date: null,
+  discharge_ordered_at: null,
+});
+
+/** The rules of the service, in the same order. */
+function refusalOf(stay: Stay | undefined, what: string, { date, reason }: StayChange): string | null {
+  if (!stay) return "admission_closed";
+  const isOrdered = stay.discharge_ordered_at !== null;
+  const needsNoOrder = what === "expected-discharge" || what === "discharge";
+  const needsOrder = what === "discharge/cancel" || reason === "discharge";
+  if (needsNoOrder && isOrdered) return "discharge_already_ordered";
+  if (needsOrder && !isOrdered) return "discharge_not_ordered";
+  if (date && date < stay.admitted_at.slice(0, 10)) return "invalid_date";
+  return what === "discharge/cancel" && !reason ? "reason_required" : null;
+}
 
 const PATIENT = { birth_date: "1971-09-04", gender: "male" };

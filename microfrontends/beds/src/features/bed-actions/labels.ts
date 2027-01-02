@@ -1,7 +1,15 @@
 import type { BedState } from "../bed-map/bed-map";
 import { STATES } from "../bed-map/labels";
 
-import { type BlockReason, type Kind, type Refusal, RESULT, type Target } from "./bed-actions";
+import {
+  type BlockReason,
+  type Kind,
+  type QuickCommand,
+  type Refusal,
+  RESULT,
+  type StayCommand,
+  type Target,
+} from "./bed-actions";
 
 export interface Notice {
   title: string;
@@ -12,6 +20,8 @@ export interface Notice {
 /** Without login, the screen says the role, and never invents a name. */
 export const MANAGER = "Você registra como gestão de leitos, usuário de demonstração.";
 export const NURSING = "Você registra como enfermagem, usuário de demonstração.";
+
+const SAVING = "Gravando…";
 
 export const ACTIONS: Record<Kind, { verb: string; busy: string; who: string; done: string }> = {
   release: {
@@ -38,18 +48,46 @@ export const ACTIONS: Record<Kind, { verb: string; busy: string; who: string; do
     who: MANAGER,
     done: "Ele ainda não está livre: foi para a fila de limpeza.",
   },
+  plan: { verb: "Salvar data", busy: SAVING, who: NURSING, done: "É uma previsão. A alta ainda não foi registrada." },
+  unplan: { verb: "Tirar a data", busy: SAVING, who: NURSING, done: "A internação está sem previsão de alta." },
+  order: {
+    verb: "Registrar alta",
+    busy: "Registrando…",
+    who: NURSING,
+    done: "O leito continua ocupado até você confirmar a saída.",
+  },
+  cancel: {
+    verb: "Cancelar alta",
+    busy: "Cancelando…",
+    who: NURSING,
+    done: "O paciente continua no leito, com a internação ativa.",
+  },
+  depart: {
+    verb: "Confirmar saída",
+    busy: "Confirmando…",
+    who: NURSING,
+    done: "O leito está na fila de limpeza.",
+  },
 };
 
-export const QUESTIONS: Record<"release" | "unblock", { yes: string; text: string; ask: (bed: string) => string }> = {
+export const QUESTIONS: Record<
+  QuickCommand["kind"],
+  { yes: string; text: string; ask: (target: Target) => string }
+> = {
   release: {
     yes: "Sim, liberar",
     text: "Ele fica livre para receber um paciente.",
-    ask: (bed) => `Você conferiu o ${bed}?`,
+    ask: ({ name }) => `Você conferiu o ${name}?`,
   },
   unblock: {
     yes: "Sim, desbloquear",
     text: "Ele ainda não fica livre: vai para a fila de limpeza.",
-    ask: (bed) => `Desbloquear o ${bed}?`,
+    ask: ({ name }) => `Desbloquear o ${name}?`,
+  },
+  order: {
+    yes: "Sim, registrar",
+    text: ACTIONS.order.done,
+    ask: ({ stay, name }) => `Registrar a alta de ${stay?.patient.name ?? `quem está no ${name}`}?`,
   },
 };
 
@@ -79,12 +117,21 @@ export const REFUSALS: Record<Refusal, string> = {
   already_blocked: "O leito já está bloqueado.",
   not_blocked: "O leito já está desbloqueado.",
   note_required: "Escreva o motivo.",
-  not_found: "O leito ou a limpeza não existe mais.",
+  not_found: "O leito, a limpeza ou a internação não existe mais.",
+  admission_closed: "A saída já foi registrada.",
+  bed_changed: "O paciente trocou de leito.",
+  discharge_not_ordered: "A alta não está registrada. Registre a alta antes de confirmar a saída por alta.",
+  discharge_already_ordered: "A alta já foi registrada. Para mudar a previsão, cancele a alta antes.",
+  reason_required: "Escreva o motivo.",
+  invalid_date: "A data não pode ser antes da internação.",
 };
+
+/** The actions about the bed. The ones about the admission are in discharge-labels.ts. */
+export type BedKind = Exclude<Kind, StayCommand["kind"]>;
 
 const stateInText = (state: BedState) => STATES[state].label.toLowerCase();
 
-export const succeeded = (kind: Kind, { name }: Target): Notice => ({
+export const succeeded = (kind: BedKind, { name }: Target): Notice => ({
   title: {
     release: `O ${name} foi liberado.`,
     reject: `A limpeza do ${name} foi reprovada.`,
@@ -99,7 +146,7 @@ export const succeeded = (kind: Kind, { name }: Target): Notice => ({
  * What to tell after a refusal, or after an answer that was lost (`reason` is null).
  * It says how the bed is, and never who changed it: the first try may have been saved late.
  */
-export function explain(kind: Kind, { name, state }: Target, now: BedState, reason: Refusal | null): Notice {
+export function explain(kind: BedKind, { name, state }: Target, now: BedState, reason: Refusal | null): Notice {
   const verb = ACTIONS[kind].verb.toLowerCase();
   if (now === state) {
     return {

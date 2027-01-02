@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the bed service and the gateway, then asks two questions through both.
-# In the CI, it also admits a patient and cleans a bed in a real browser, with everything on.
+# In the CI, it also takes beds through the whole cycle in a real browser, with everything on.
 # Needs a running PostgreSQL, DATABASE_URL and BED_SERVICE_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."

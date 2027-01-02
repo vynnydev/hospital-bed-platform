@@ -217,7 +217,13 @@ test("the card of an occupied bed says who is there, and a failure can be tried 
   const findOccupant = vi
     .fn<AdmissionSource["findOccupant"]>()
     .mockRejectedValueOnce(new Error("down"))
-    .mockResolvedValue({ patient: { id: "p1", name: "Íris Modelo" }, admittedAt: "2026-12-26T14:20:00Z" });
+    .mockResolvedValue({
+      admissionId: "a1",
+      patient: { id: "p1", name: "Íris Modelo" },
+      admittedAt: "2026-12-26T14:20:00Z",
+      expectedDischargeDate: null,
+      dischargeOrderedAt: null,
+    });
   render(<BedMapPage source={source()} admission={{ ...admission, findOccupant }} actions={actions} />);
   await screen.findByRole("heading", { name: "UTI" });
 

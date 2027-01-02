@@ -1,9 +1,10 @@
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 
 import { type Answer, useAnswer } from "../../use-answer";
-import type { AdmissionSource } from "../admission/admission";
+import type { Occupant } from "../admission/admission";
 import { waitUntil } from "../admission/labels";
 import type { BedActionsSource } from "../bed-actions/bed-actions";
+import { dayText, momentText } from "../bed-actions/discharge-labels";
 import { REASONS } from "../bed-actions/labels";
 
 import type { BedState, CleaningTask, PlacedBed } from "./bed-map";
@@ -13,6 +14,8 @@ import { StateIcon } from "./StateIcon";
 interface CardProps {
   /** Null when no bed is chosen. */
   state: BedState | null;
+  /** Changes when the buttons of the same state are others. */
+  version?: string;
   children: ReactNode;
 }
 
@@ -20,14 +23,14 @@ interface CardProps {
  * The card next to the map. On small screens it stays at the bottom, so it is visible with the map.
  * It is always the same element: a screen reader only reads the changes of an area that it already knows.
  */
-export function BedCard({ state, children }: Readonly<CardProps>) {
+export function BedCard({ state, version, children }: Readonly<CardProps>) {
   const card = useRef<HTMLElement>(null);
   const hasFocus = useRef(false);
   // The map reads itself again, and may take away the button that had the focus.
   useEffect(() => {
     if (!hasFocus.current || document.activeElement !== document.body) return;
     card.current?.querySelector("h2")?.focus({ preventScroll: true });
-  }, [state]);
+  }, [state, version]);
   return (
     <aside
       ref={card}
@@ -61,13 +64,14 @@ interface Props {
   task: CleaningTask | null;
   /** When the map was read. */
   now: Date;
-  admission: Pick<AdmissionSource, "findOccupant">;
+  /** Null when the bed is not occupied. */
+  occupant: Answer<Occupant | null> | null;
   actions: Pick<BedActionsSource, "findBlock">;
   onClose: () => void;
 }
 
 /** What is known about the chosen bed. */
-export function BedDetail({ placed: { bed, room, department }, task, now, admission, actions, onClose }: Readonly<Props>) {
+export function BedDetail({ placed: { bed, room, department }, task, now, occupant, actions, onClose }: Readonly<Props>) {
   return (
     <>
       <div className="flex items-start justify-between gap-2">
@@ -94,7 +98,7 @@ export function BedDetail({ placed: { bed, room, department }, task, now, admiss
         <Fact term="Área">{department.name}</Fact>
         <Fact term="Tipo">{KINDS[bed.kind]}</Fact>
       </dl>
-      {bed.state === "occupied" && <Occupant bedId={bed.id} admission={admission} />}
+      {occupant && <Stay occupant={occupant} now={now} />}
       {bed.state === "blocked" && <Block bedId={bed.id} actions={actions} />}
       {task && <Cleaning task={task} now={now} />}
     </>
@@ -147,21 +151,24 @@ function Block({ bedId, actions }: Readonly<{ bedId: string; actions: Props["act
   );
 }
 
-/** The name appears only here, never on the map. */
-function Occupant({ bedId, admission }: Readonly<{ bedId: string; admission: Props["admission"] }>) {
-  const { findOccupant } = admission;
-  const answer = useAnswer(useCallback(() => findOccupant(bedId), [findOccupant, bedId]));
+function Stay({ occupant, now }: Readonly<{ occupant: Answer<Occupant | null>; now: Date }>) {
   return (
-    <Found answer={answer} what="o paciente" nothing="Sem paciente registrado neste leito.">
-      {({ patient, admittedAt }) => (
+    <Found answer={occupant} what="o paciente" nothing="Sem paciente registrado neste leito.">
+      {({ patient, admittedAt, expectedDischargeDate, dischargeOrderedAt }) => (
         <dl className={FACTS}>
           <Fact term="Paciente fictício">{patient.name}</Fact>
           <Fact term="Internação">{dateAndTime(admittedAt)}</Fact>
+          <Fact term="Alta prevista">
+            {expectedDischargeDate ? capital(dayText(expectedDischargeDate, now)) : "Sem data"}
+          </Fact>
+          {dischargeOrderedAt && <Fact term="Alta dada">{capital(momentText(dischargeOrderedAt, now))}</Fact>}
         </dl>
       )}
     </Found>
   );
 }
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 interface FoundProps<Data> {
   answer: Answer<Data | null>;
