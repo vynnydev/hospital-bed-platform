@@ -242,6 +242,8 @@ test.describe("the map reads itself again", () => {
     await expect(note).toHaveValue("Grade solta");
     await expect(note).toBeFocused();
     await page.keyboard.press("Escape");
+    // The map only reads again after the window has left the page.
+    await expect(page.locator("dialog")).toHaveCount(0);
     await expect(page.locator("[data-bed][data-state=awaiting_release]")).toHaveCount(1);
     await page.clock.runFor(PAUSE);
     await expect(page.locator("[data-bed][data-state=awaiting_release]")).toHaveCount(0);
