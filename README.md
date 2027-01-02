@@ -130,9 +130,9 @@ What changed, when, why and who did it, with filters by bed, type of change and 
 
 ### Dashboard
 
-The stage furthest over its goal comes first, from discharge to a free bed.
+Six numbers show how the hospital is, such as occupancy and free beds. Below them, the stage furthest over its goal comes first, from discharge to a free bed.
 
-![Dashboard prototype: time spent in each stage and beds over the goal](docs/images/dashboard.png)
+![Dashboard prototype: six numbers by area and the time spent in each stage](docs/images/dashboard.png)
 
 ### Sign-in and guide
 

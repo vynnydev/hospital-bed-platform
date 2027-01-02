@@ -130,9 +130,9 @@ O que mudou, quando, por quê e quem fez, com filtros por leito, tipo de mudanç
 
 ### Painel
 
-A etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
+Seis números mostram como está o hospital, como a ocupação e os leitos livres. Abaixo deles, a etapa que mais passa da meta aparece primeiro, da alta ao leito livre.
 
-![Protótipo do painel: tempo em cada etapa e leitos acima da meta](docs/images/dashboard.png)
+![Protótipo do painel: seis números por área e o tempo em cada etapa](docs/images/dashboard.png)
 
 ### Entrada e instruções
 

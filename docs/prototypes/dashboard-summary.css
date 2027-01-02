@@ -1,0 +1,15 @@
+/* The six cards at the top of the dashboard. They stay low, so the card of the delays is still in sight. */
+.first-card.summary { padding: 8px 8px 10px; margin-bottom: 20px; } .summary > h2, .hear6 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#numbers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+#numbers li { padding: 14px 14px 12px; border-radius: 18px; background: color-mix(in srgb, var(--raised) 55%, var(--surface)); }
+#numbers :is(p, h3) { margin: 0; } #numbers .when, .detail6 { color: var(--muted); font-size: .8571rem; line-height: 1.35; }
+#numbers h3 { font-size: .9286rem; font-weight: var(--medium); line-height: 1.3; }
+.value6 { margin-top: 4px !important; line-height: 1.2; } .value6 b { font-size: 1.875rem; font-weight: var(--light); font-variant-numeric: tabular-nums; } .value6 span { font-size: .8571rem; color: var(--muted); } .value6.none6 b { font-size: 1.3571rem; line-height: 1.66; }
+.detail6 { min-height: 2.7em; margin-top: 2px !important; }
+#numbers dl { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); } #numbers dl div { display: flex; justify-content: space-between; gap: 8px; font-size: .8571rem; line-height: 1.6; } #numbers dt { color: var(--muted); } #numbers dd { margin: 0; font-variant-numeric: tabular-nums; }
+.foot6 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 6px 6px 0 14px; } .foot6 .fresh { margin: 0; } .foot6 .rule6 { margin: 0; color: var(--muted); font-size: .8571rem; }
+#by-area { min-height: 36px; padding: 6px 16px; border: 0; border-radius: 18px; background: var(--raised); color: var(--text); font: inherit; } #by-area:hover { background: var(--hover); }
+main > .flow { margin-top: 0; }
+.trial6 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 20px; padding: 12px 20px; border-radius: 18px; background: color-mix(in srgb, var(--raised) 50%, transparent); color: var(--text); font-size: .9286rem; } .trial6 select { flex: 1 1 220px; min-height: 36px; padding: 5px 10px; border: 1px dashed var(--edge); border-radius: 12px; background: var(--field); color: var(--text); font: inherit; }
+@media (max-width: 1199px) { .foot6 .rule6 { order: 1; flex: 1 1 100%; padding-bottom: 4px; } #numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } .detail6 { min-height: 0; } }
+@media (max-width: 620px) { #numbers li { display: flex; flex-direction: column; } .first-card.summary { margin-bottom: var(--stack); } #numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } #numbers li { padding: 11px 12px 10px; } .value6 { margin-top: 0 !important; } #by-area { min-height: 44px; border-radius: 22px; } .foot6 { padding: 8px 8px 0; gap: 4px 12px; } }

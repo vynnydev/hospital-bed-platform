@@ -153,6 +153,20 @@ Os extras em uso entram também nos ocupados. Se não houver leito na conta, a t
 
 Os termos seguem a [Portaria 312/2002](https://www.cff.org.br/userfiles/file/portarias/312.pdf), que padroniza o censo hospitalar.
 
+### Números de um período
+
+`tempo médio de internação = pacientes-dia ÷ saídas`
+
+`giro de leitos = saídas ÷ leitos operacionais`
+
+- **Paciente-dia**: um paciente internado durante um dia. O dia da saída só conta se for o mesmo da internação.
+- **Saídas**: alta, desistência do tratamento, evasão, transferência para outro hospital e óbito. Transferência interna não é saída.
+- **Leitos operacionais**: os de internação sem os bloqueados, mais os extras em uso. No período, é a média por dia.
+- **Observação**: fica fora das duas contas. Sem saída ou sem leito na conta, a tela mostra "sem dados".
+- Em período curto, o tempo médio oscila mais. A Portaria recomenda períodos maiores.
+
+Fontes: tempo médio, paciente-dia e saída na Portaria 312/2002, itens 3.2, 2.3.3 e 2.1.5. Ela não define o giro: a fórmula vem das [diretrizes da Secretaria da Saúde do Espírito Santo](https://saude.es.gov.br/Media/sesa/Convenios/Diretrizes%20para%20Padronização%20de%20Nomenclatura%20e%20Indicadores%20do%20Monitoramento%20Assistencial.pdf), item 8.1.4. Nenhum dos números tem meta aprovada.
+
 ## 9. Decisões do projeto
 
 Estas regras variam de um hospital para outro. Os valores são escolhas nossas, não de uma norma.
