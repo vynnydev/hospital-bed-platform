@@ -286,8 +286,16 @@ Decisões e evidências: [planejamento](docs/plans/product-plan.md). Tudo o que 
 
 - [x] Regras do leito, diagramas e protótipos
 - [x] Base: gateway, serviço de leitos, web e CI
-- [ ] **Fase 1, leitos:** cadastro, mapa, internação, alta, limpeza, transferência e histórico
-- [ ] **Fase 2, operação:** login, alertas, atualização ao vivo e indicadores
+- [ ] **Fase 1, leitos.** Marcado: já funciona pela tela
+  - [x] Mapa de leitos, montado a partir do cadastro
+  - [x] Internação
+  - [x] Limpeza: iniciar e concluir
+  - [x] Liberar e reprovar a limpeza, bloquear e desbloquear o leito
+  - [x] Alta e saída
+  - [ ] Reserva: funciona nos serviços, falta a tela
+  - [ ] Transferência no mesmo hospital: funciona nos serviços, falta a tela
+  - [ ] Histórico: já é gravado, faltam a consulta e a tela
+- [ ] **Fase 2, operação:** login, tela de cadastro de andares e leitos, alertas, atualização ao vivo e indicadores
 - [ ] **Fase 2b, rede de unidades:** cadastro de hospitais pelos dados abertos e pedido de vaga entre unidades
 - [ ] **Fase 3, IA de gestão:** assistente só de leitura e previsão de ocupação, mantida apenas se errar menos que uma média simples
 - [ ] **Fase 4, nuvem:** AWS com Terraform, testado antes na máquina local. As imagens e o controle de gasto já estão prontos

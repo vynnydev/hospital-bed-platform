@@ -25,6 +25,25 @@
 
 ![A casca carrega cada aplicativo da web, e todos falam só com o gateway](../diagrams/architecture/microfrontends.png)
 
+### Aplicativos planejados
+
+Lista de 02/01/2027, tirada do [plano de telas](../plans/screens.md). Ela mostra para onde a web vai e não muda a decisão: cada pasta só nasce com a primeira função, e **nome e divisão são confirmados na fase de cada um**.
+
+| Aplicativo | Assunto | Público | Fase |
+|---|---|---|---|
+| `management` | Painel e movimentos do dia. A previsão entra na fase 3 | Gestão | 2 |
+| `admin` | Usuários, permissões, cadastro e configuração das unidades | Administração | 2 |
+| `network` | Cidade e pedidos de vaga entre hospitais | Gestão de leitos e regulação | 2b |
+| `finance` | Contas, glosas e custos | Financeiro | 5 |
+| `queues` | Filas do SUS, lado da equipe | Equipe de regulação | 5 |
+| `clinic` | Consultório, exames, farmácia e recepção | Equipe da clínica | 5 |
+| `patient` | Exames liberados, telemedicina e lugar na fila | Paciente e cidadão | 5 |
+
+- **`beds` continua crescendo:** reserva, transferência e histórico, ainda na fase 1.
+- **Na casca, e não em um aplicativo:** login e perfil, na fase 2, e a AIDA, na fase 3. Aparecem em todas as páginas.
+- **Paciente e cidadão ficam separados da equipe:** são os únicos de fora do hospital.
+- **Fora da lista:** os estudos de IA e a [central da plataforma](../plans/platform-operations.md), de quem desenvolve. O lugar deles ainda não foi decidido.
+
 ## O que medimos
 
 | | Primeiro carregamento | Aumento |
