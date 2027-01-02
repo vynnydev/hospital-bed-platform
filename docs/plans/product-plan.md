@@ -40,7 +40,8 @@ Mostrar, a qualquer momento, a situação de cada leito, há quanto tempo ele es
 | Internação | Funciona no mapa, com alertas de compatibilidade e a prova dos 50 pedidos |
 | Fila de limpeza | Iniciar e concluir na página da limpeza. Liberar e reprovar no mapa |
 | Bloqueio de leito | Bloquear e desbloquear no mapa, com motivo |
-| Reserva, alta, saída e transferência no mesmo hospital | Funcionam nos serviços, ainda sem tela |
+| Alta prevista, alta e saída | Funcionam no mapa. A saída manda o leito para a limpeza |
+| Reserva e transferência no mesmo hospital | Funcionam nos serviços, ainda sem tela |
 | Consulta do histórico | A fazer, na fase 1. Ele já é gravado a cada ação |
 
 ## 3. Problemas e evidências

@@ -1,25 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 
 import { lowContrast } from "./contrast.ts";
+import { bed, button, card, dialog, notice, NURSING, open, overflow, UNKNOWN } from "./map-page.ts";
 import { test } from "./simulated-gateway.ts";
 
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const bed = (page: Page, name: string) => page.getByRole("button", { name: `Leito ${name},` });
-const card = (page: Page) => page.getByRole("complementary", { name: "Leito escolhido" });
-const notice = (page: Page, title: string) => card(page).getByRole("group", { name: title });
-const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
-
 const MANAGER = "Você registra como gestão de leitos, usuário de demonstração.";
-const NURSING = "Você registra como enfermagem, usuário de demonstração.";
-const UNKNOWN = "Não sabemos se foi gravado.";
 const PAUSE = 30_000;
-
-async function open(page: Page, name: string) {
-  await page.goto("/");
-  await page.getByRole("group", { name: "Andar" }).getByRole("button", { name: "2º andar" }).click();
-  await bed(page, name).click();
-  await expect(card(page).getByRole("heading", { name: `Leito ${name}` })).toBeVisible();
-}
 
 async function block(page: Page, reason: string, note = "") {
   await button(page, "Bloquear leito").click();
@@ -334,14 +320,12 @@ test.describe("on a phone", () => {
 
   test("the card and the window fit the width", async ({ page }) => {
     await open(page, "212-A");
-    const overflow = () =>
-      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
     await expect(button(page, "Liberar leito")).toBeInViewport({ ratio: 1 });
-    expect(await overflow()).toBe(0);
+    expect(await overflow(page)).toBe(0);
     await button(page, "Reprovar limpeza").tap();
     const size = await dialog(page, "Reprovar limpeza").boundingBox();
     expect(size).toMatchObject({ x: 0, y: 0, width: 360 });
-    expect(await overflow()).toBe(0);
+    expect(await overflow(page)).toBe(0);
   });
 });

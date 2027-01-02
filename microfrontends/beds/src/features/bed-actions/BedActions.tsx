@@ -1,9 +1,11 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { AlertIcon } from "../../AlertIcon";
+import type { Occupant } from "../admission/admission";
 import type { BedState } from "../bed-map/bed-map";
 
-import type { Kind } from "./bed-actions";
+import type { Kind, QuickCommand, Target } from "./bed-actions";
+import { planLabel } from "./discharge-labels";
 import { ACTIONS, MANAGER, type Notice, NURSING, QUESTIONS } from "./labels";
 import type { Progress } from "./use-bed-actions";
 
@@ -12,9 +14,9 @@ const CONFIRM = "bed-confirm";
 const buttonOf = (kind: Kind) => `bed-${kind}`;
 
 interface Props {
-  /** For the middle of a sentence. */
-  name: string;
   state: BedState;
+  /** Who is in the bed. Null while it is not known: nobody is discharged without it. */
+  stay: Occupant | null;
   /** False when the cleaning could not be read: without its id, nobody releases or rejects it. */
   hasTask: boolean;
   progress: Progress | undefined;
@@ -27,8 +29,8 @@ interface Props {
 
 /** What can be done with the chosen bed, and what happened with the last action. */
 export function BedActions({
-  name,
   state,
+  stay,
   hasTask,
   progress,
   onAdmit,
@@ -68,7 +70,7 @@ export function BedActions({
     const asked = progress.phase === "asking" ? progress : null;
     return (
       <Question
-        name={name}
+        target={progress.target}
         kind={progress.phase === "busy" ? progress.kind : progress.command.kind}
         isBusy={!asked}
         onCancel={onCancel}
@@ -77,16 +79,35 @@ export function BedActions({
     );
   }
 
-  const told = progress?.phase === "told" && [progress.before, progress.now].includes(state) ? progress : null;
+  const told = progress?.phase === "told" && isAbout(progress, state, stay) ? progress : null;
   // The map still shows the bed as it was: its actions are not for the bed of now.
   const isBehind = told !== null && told.now !== null && told.now !== state;
   return (
     <>
       {told && <NoticeCard notice={told.notice} />}
       {/* New buttons for each state: a focused "Liberar leito" never turns into "Internar paciente". */}
-      {!isBehind && <Choices key={state} state={state} hasTask={hasTask} onAdmit={onAdmit} onChoose={onChoose} />}
+      {!isBehind && (
+        <Choices
+          key={`${state} ${Boolean(stay?.dischargeOrderedAt)}`}
+          state={state}
+          stay={stay}
+          hasTask={hasTask}
+          onAdmit={onAdmit}
+          onChoose={onChoose}
+        />
+      )}
     </>
   );
+}
+
+/** A message about one patient is never shown with another one in the same bed. */
+function isAbout(
+  { before, now, command }: Extract<Progress, { phase: "told" }>,
+  state: BedState,
+  stay: Occupant | null,
+) {
+  if ("admissionId" in command && stay && stay.admissionId !== command.admissionId) return false;
+  return state === before || state === now;
 }
 
 /** Each change takes the place of the button that was clicked, so the focus follows it. */
@@ -104,22 +125,24 @@ function useFocusOn(progress: Progress | undefined) {
   }, [progress]);
 }
 
+const isQuick = (kind: Kind): kind is QuickCommand["kind"] => kind in QUESTIONS;
+
 interface QuestionProps {
-  name: string;
+  target: Target;
   kind: Kind;
   isBusy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-function Question({ name, kind, isBusy, onCancel, onConfirm }: Readonly<QuestionProps>) {
+function Question({ target, kind, isBusy, onCancel, onConfirm }: Readonly<QuestionProps>) {
   // The others were already confirmed in their window.
-  if (kind === "block" || kind === "reject") return <p className="mt-4">{ACTIONS[kind].busy}</p>;
+  if (!isQuick(kind)) return <p className="mt-4">{ACTIONS[kind].busy}</p>;
   const { ask, text, yes } = QUESTIONS[kind];
   return (
     <div className="mt-4">
       <div id="bed-question">
-        <p className="font-medium">{ask(name)}</p>
+        <p className="font-medium">{ask(target)}</p>
         <p>{text}</p>
         <Who>{ACTIONS[kind].who}</Who>
       </div>
@@ -145,13 +168,13 @@ function Question({ name, kind, isBusy, onCancel, onConfirm }: Readonly<Question
   );
 }
 
-type ChoicesProps = Pick<Props, "state" | "hasTask" | "onAdmit" | "onChoose">;
+type ChoicesProps = Pick<Props, "state" | "stay" | "hasTask" | "onAdmit" | "onChoose">;
 
 /** The actions of each state, each group with who registers it. */
-function Choices({ state, hasTask, onAdmit, onChoose }: Readonly<ChoicesProps>) {
-  const button = (kind: Kind, look = "bg-raised") => (
+function Choices({ state, stay, hasTask, onAdmit, onChoose }: Readonly<ChoicesProps>) {
+  const button = (kind: Kind, look = "bg-raised", label = ACTIONS[kind].verb) => (
     <button id={buttonOf(kind)} type="button" onClick={() => onChoose(kind)} className={`${BUTTON} ${look}`}>
-      {ACTIONS[kind].verb}
+      {label}
     </button>
   );
   switch (state) {
@@ -197,7 +220,19 @@ function Choices({ state, hasTask, onAdmit, onChoose }: Readonly<ChoicesProps>) 
     case "reserved":
       return <p className="mt-3 text-muted">Separado para um paciente. Ainda não há ações nesta tela.</p>;
     case "occupied":
-      return null;
+      if (!stay) return null;
+      return stay.dischargeOrderedAt ? (
+        <Group who={NURSING}>
+          {button("depart", MAIN)}
+          {button("cancel")}
+        </Group>
+      ) : (
+        <Group who={NURSING}>
+          {button("order", MAIN)}
+          {button("depart")}
+          {button("plan", "bg-raised", planLabel(stay))}
+        </Group>
+      );
   }
 }
 

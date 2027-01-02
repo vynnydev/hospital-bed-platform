@@ -5,7 +5,7 @@ import { BED_STATES, type BedState } from "../bed-map/bed-map";
 import { type Refusal, RESULT, type Target } from "./bed-actions";
 import { explain, REFUSALS } from "./labels";
 
-const target: Target = { bedId: "b1", floorId: "f1", name: "leito 212-A", state: "awaiting_release" };
+const target: Target = { bedId: "b1", floorId: "f1", name: "leito 212-A", state: "awaiting_release", stay: null };
 
 test.each<{ name: string; now: BedState; reason: Refusal | null; title: string; text: string }>([
   {

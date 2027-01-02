@@ -10,7 +10,9 @@ const REQUESTS = `query ($hospitalId: ID!) {
   }
 }`;
 const OCCUPANT = `query ($bedId: ID!) {
-  bedOccupant(bedId: $bedId) { admittedAt patient { id name } }
+  bedOccupant(bedId: $bedId) {
+    admissionId admittedAt expectedDischargeDate dischargeOrderedAt patient { id name }
+  }
 }`;
 const ADMIT = `mutation ($bedId: ID!, $bedRequestId: ID!, $justification: String!) {
   admitPatient(input: { bedId: $bedId, bedRequestId: $bedRequestId, justification: $justification }) {

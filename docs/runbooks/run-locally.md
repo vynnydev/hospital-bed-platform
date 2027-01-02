@@ -350,7 +350,9 @@ Pelo editor do gateway, pegue o `id` da tarefa em `cleaningTasks` e siga a ordem
 
 ### Dar alta e confirmar a saída
 
-Pegue o `admissionId` em `bedOccupant`. As operações recebem a internação, e não o leito: assim, uma tela antiga não tira o paciente errado.
+Pela tela: escolha um leito ocupado no mapa. O cartão mostra **Registrar alta**, **Confirmar saída** e **Informar alta prevista**. Depois da alta, mostra **Confirmar saída** e **Cancelar alta**.
+
+Pelo editor do gateway, pegue o `admissionId` em `bedOccupant`. As operações recebem a internação, e não o leito: assim, uma tela antiga não tira o paciente errado.
 
 ```graphql
 mutation {
@@ -404,7 +406,7 @@ npm --prefix e2e exec -- playwright install --only-shell chromium
 
 ### Com o banco de verdade, só na CI
 
-O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado. O `e2e/cleaning.smoke.ts` inicia e conclui a limpeza de um leito do mesmo jeito.
+O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado. O `e2e/cleaning.smoke.ts` inicia e conclui a limpeza de um leito do mesmo jeito. O `e2e/cycle.smoke.ts` leva um leito de livre a livre: interna, dá alta, confirma a saída, limpa, reprova, limpa de novo e libera. Ele também bloqueia e desbloqueia outro leito. Os mesmos passos rodam com o serviço simulado em `e2e/cycle.e2e.ts`.
 
 - **Grava no banco**, e a auditoria não pode ser apagada. Por isso, só roda no GitHub Actions e em um banco que começa vazio. O `npm --prefix e2e test` não o inclui.
 - Fora da CI, `scripts/smoke.sh` só aplica as migrações e faz as duas consultas de sempre.

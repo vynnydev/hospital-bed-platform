@@ -29,6 +29,23 @@ test.each<{ command: Command; mutation: string; variables: object }>([
     variables: { bedId: "b1", reason: "other", note: "Pintura" },
   },
   { command: { kind: "unblock", bedId: "b1" }, mutation: "unblockBed", variables: { bedId: "b1" } },
+  {
+    command: { kind: "plan", admissionId: "a1", date: "2027-01-05" },
+    mutation: "planDischarge",
+    variables: { admissionId: "a1", date: "2027-01-05" },
+  },
+  { command: { kind: "unplan", admissionId: "a1" }, mutation: "date: null", variables: { admissionId: "a1" } },
+  { command: { kind: "order", admissionId: "a1" }, mutation: "orderDischarge", variables: { admissionId: "a1" } },
+  {
+    command: { kind: "cancel", admissionId: "a1", reason: "Transporte" },
+    mutation: "cancelDischarge",
+    variables: { admissionId: "a1", reason: "Transporte" },
+  },
+  {
+    command: { kind: "depart", admissionId: "a1", reason: "death" },
+    mutation: "confirmDeparture",
+    variables: { admissionId: "a1", reason: "death" },
+  },
 ])("$command.kind sends $mutation once, with only its own data", async ({ command, mutation, variables }) => {
   const fetch = answer({ data: { result: { __typename: "Done" } } });
 

@@ -60,7 +60,13 @@ function placeOf(bedId: string): BedPlace {
 const place = placeOf("lost");
 const option = { request, place, check: { refusal: null, warnings: [] } };
 
-const occupant = (id: string): Occupant => ({ patient: { id, name: id }, admittedAt: "2026-12-26T14:20:00Z" });
+const occupant = (id: string): Occupant => ({
+  admissionId: "a1",
+  patient: { id, name: id },
+  admittedAt: "2026-12-26T14:20:00Z",
+  expectedDischargeDate: null,
+  dischargeOrderedAt: null,
+});
 const source = (changes: Partial<AdmissionSource>): AdmissionSource => ({
   listRequests: () => Promise.resolve([request]),
   check: (pairs) => Promise.resolve(pairs.map(() => ({ refusal: null, warnings: [] }))),

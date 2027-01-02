@@ -45,7 +45,7 @@ Em 01/01/2027, contra a mesma base de 117,2 KB:
 | **Mapa, em `/`, com o segundo aplicativo** | **129,2 KB** | **+10%** |
 | **Limpeza, em `/limpeza`** | **124,9 KB** | **+7%** |
 
-Em 02/01/2027, com liberar, reprovar, bloquear e desbloquear no cartão do leito, o mapa passou a 134,4 KB, ou +15%. A limpeza não mudou.
+Em 02/01/2027, com liberar, reprovar, bloquear e desbloquear no cartão do leito, o mapa passou a 134,4 KB, ou +15%. Com a alta e a saída, passou a 137,0 KB, ou +17%. A limpeza não mudou.
 
 Cada endereço baixa só o seu aplicativo. O segundo entrou sem remendo no plugin. O tempo até a tela aparecer não foi medido de novo.
 

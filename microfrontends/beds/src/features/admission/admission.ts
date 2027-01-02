@@ -34,8 +34,13 @@ export interface Check {
 }
 
 export interface Occupant {
+  admissionId: string;
   patient: { id: string; name: string };
   admittedAt: string;
+  /** YYYY-MM-DD. An estimate of the team. */
+  expectedDischargeDate: string | null;
+  /** The doctor ended the admission, and the patient is still in the bed. */
+  dischargeOrderedAt: string | null;
 }
 
 /** What is known after sending an admission. It is never a rejected promise: each case needs an answer. */

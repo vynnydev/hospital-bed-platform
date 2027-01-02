@@ -17,7 +17,7 @@ function valuesOf(name: string) {
 /** The apps know the gateway only by its contract, so a new refusal there does not break their build. */
 for (const { screen, texts, enums } of [
   { screen: "admission", texts: ADMISSION, enums: ["RefusalReason"] },
-  { screen: "bed actions", texts: BED_ACTIONS, enums: ["CleaningRefusal", "BedChangeRefusal"] },
+  { screen: "bed actions", texts: BED_ACTIONS, enums: ["CleaningRefusal", "BedChangeRefusal", "DischargeRefusal"] },
   { screen: "cleaning", texts: CLEANING, enums: ["CleaningRefusal"] },
 ]) {
   test(`every refusal of the gateway has a text: ${screen}`, () => {
