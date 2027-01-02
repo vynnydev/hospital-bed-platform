@@ -8,6 +8,7 @@ from uuid import UUID, uuid5
 
 from bed_service.modules.admissions.domain.admission import BedRequest, Gender, Patient
 from bed_service.modules.beds.domain.layout import Hospital, Specialty
+from bed_service.modules.housekeeping.domain.cleaning import CleaningStep
 
 _NAMESPACE = UUID("0f5b7a0e-3d0b-4a53-8a3e-5f0c1c9a7d21")
 
@@ -54,10 +55,48 @@ _WAITING = (
 
 
 @dataclass(frozen=True, slots=True)
+class ExampleStep:
+    step: CleaningStep
+    at: datetime
+    note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExampleDeparture:
+    """Why there are beds to clean."""
+
+    admitted_at: datetime
+    left_at: datetime
+    steps: tuple[ExampleStep, ...]
+
+
+# Room, minutes since the patient left, and the steps of the cleaning, also in minutes ago.
+# Only rooms that nobody else uses, and a gender that still has names.
+_LEFT: tuple[tuple[str, int, tuple[tuple[CleaningStep, int, str | None], ...]], ...] = (
+    (
+        "104",
+        95,
+        (
+            (CleaningStep.START, 60, None),
+            (CleaningStep.FINISH, 35, None),
+            (CleaningStep.REJECT, 10, "Piso ainda molhado perto da janela"),
+        ),
+    ),
+    ("206", 70, ()),
+    ("304", 25, ()),
+    ("214", 50, ((CleaningStep.START, 20, None),)),
+    ("308", 40, ((CleaningStep.START, 5, None),)),
+    ("314", 80, ((CleaningStep.START, 55, None), (CleaningStep.FINISH, 15, None))),
+)
+
+
+@dataclass(frozen=True, slots=True)
 class ExamplePatient:
     request: BedRequest
     # None: still waiting for a bed.
     bed_id: UUID | None = None
+    # None: still in the bed.
+    departure: ExampleDeparture | None = None
 
 
 def build_example_patients(hospital: Hospital, now: datetime) -> tuple[ExamplePatient, ...]:
@@ -94,7 +133,24 @@ def build_example_patients(hospital: Hospital, now: datetime) -> tuple[ExamplePa
         ExamplePatient(ask(gender, specialty, hours_ago=len(_WAITING) - index))
         for index, (gender, specialty) in enumerate(_WAITING)
     ]
-    return (*admitted, *waiting)
+    by_name = {room.name: (room, specialty) for room, specialty in rooms}
+    # Last, so the patients above keep the name and the id they always had.
+    left = [
+        ExamplePatient(
+            ask(Gender.MALE, by_name[name][1], hours_ago=60),
+            by_name[name][0].beds[0].id,
+            ExampleDeparture(
+                admitted_at=now - timedelta(hours=50),
+                left_at=now - timedelta(minutes=left_ago),
+                steps=tuple(
+                    ExampleStep(step, now - timedelta(minutes=ago), note)
+                    for step, ago, note in steps
+                ),
+            ),
+        )
+        for name, left_ago, steps in _LEFT
+    ]
+    return (*admitted, *waiting, *left)
 
 
 def _patients_in_room(index: int) -> int:
