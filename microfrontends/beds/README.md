@@ -1,6 +1,6 @@
 # Mapa de leitos
 
-O mapa, a ficha do leito e a internação. A casca da web carrega este aplicativo, e ele também abre sozinho.
+O mapa, a ficha do leito, a internação e as ações do leito vazio: liberar, reprovar a limpeza, bloquear e desbloquear. A casca da web carrega este aplicativo, e ele também abre sozinho.
 
 ## Rodar sozinho
 

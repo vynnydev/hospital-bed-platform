@@ -1,4 +1,5 @@
-import { GatewayError, queryGateway } from "../../gateway-client";
+import { queryGateway } from "../../gateway-client";
+import { afterFailure } from "../../sent";
 
 import type { AdmissionSource, BedRequest, Check, Occupant, Refusal, Sent } from "./admission";
 
@@ -17,9 +18,6 @@ const ADMIT = `mutation ($bedId: ID!, $bedRequestId: ID!, $justification: String
     ... on AdmissionRefused { reason }
   }
 }`;
-
-/** With these, the gateway is sure that nothing was saved. */
-const NEVER_SAVED = new Set(["SERVICE_UNAVAILABLE", "BAD_USER_INPUT"]);
 
 export const gatewayAdmission: AdmissionSource = {
   async listRequests(hospitalId) {
@@ -59,8 +57,7 @@ export const gatewayAdmission: AdmissionSource = {
         ? { status: "admitted" }
         : { status: "refused", reason: admitPatient.reason };
     } catch (error) {
-      const code = error instanceof GatewayError ? error.code : undefined;
-      return { status: code && NEVER_SAVED.has(code) ? "not_sent" : "unknown" };
+      return afterFailure(error);
     }
   },
 

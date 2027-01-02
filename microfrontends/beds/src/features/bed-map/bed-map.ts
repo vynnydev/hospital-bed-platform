@@ -45,10 +45,22 @@ export interface Hospital {
   floors: { id: string; name: string }[];
 }
 
+/** The cleaning of a bed that is not ready yet. */
+export interface CleaningTask {
+  id: string;
+  bedId: string;
+  state: BedState;
+  /** Since the patient left. A rejected cleaning does not change it. */
+  waitingSince: string;
+  stepStartedAt: string;
+  rejectionNote: string | null;
+}
+
 /** Where the map comes from. A failure is a rejected promise. */
 export interface BedMapSource {
   listHospitals: () => Promise<Hospital[]>;
   findFloor: (id: string) => Promise<Floor>;
+  listTasks: (hospitalId: string) => Promise<CleaningTask[]>;
 }
 
 export interface PlacedBed {

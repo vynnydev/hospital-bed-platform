@@ -1,5 +1,6 @@
+import { AlertIcon } from "../../AlertIcon";
+
 import type { Option } from "./admission";
-import { AlertIcon } from "./AlertIcon";
 import { explain, REFUSALS, WARNINGS } from "./labels";
 
 /** Only the chosen option has the field. */

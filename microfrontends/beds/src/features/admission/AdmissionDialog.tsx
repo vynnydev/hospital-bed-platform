@@ -1,6 +1,8 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
+import { AlertIcon } from "../../AlertIcon";
 import { type Answer, useAnswer } from "../../use-answer";
+import { WindowFooter } from "../../WindowFooter";
 import type { BedMapSource, Hospital } from "../bed-map/bed-map";
 
 import {
@@ -14,7 +16,6 @@ import {
   readBed,
   tryToAdmit,
 } from "./admission";
-import { AlertIcon } from "./AlertIcon";
 import { describePatient, describePlace, placeInText, placeLabel, REFUSALS, waitUntil } from "./labels";
 import { OptionCard, REASON_ID } from "./OptionCard";
 
@@ -230,33 +231,12 @@ export function AdmissionDialog({ place, hospital, source, findFloor, onClose }:
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-wall px-6 py-4 max-sm:px-4">
-          <p role="alert" className="flex flex-1 basis-48 items-start gap-2 empty:hidden max-sm:basis-full">
-            {problem && (
-              <>
-                <AlertIcon />
-                {problem}
-              </>
-            )}
-          </p>
-          <button
-            type="button"
-            aria-disabled={isBusy}
-            onClick={() => !isBusy && dialog.current?.close()}
-            className="focus-ring min-h-11 cursor-pointer rounded-full bg-raised px-5 aria-disabled:opacity-60 max-sm:grow max-sm:px-4"
-          >
-            Voltar ao mapa
-          </button>
-          {canConfirm && (
-            <button
-              type="submit"
-              aria-disabled={isBusy}
-              className="focus-ring min-h-11 cursor-pointer rounded-full bg-content px-5 text-page aria-disabled:opacity-60 max-sm:grow max-sm:px-4"
-            >
-              {actionOf(unanswered !== null, isBusy)}
-            </button>
-          )}
-        </footer>
+        <WindowFooter
+          problem={problem}
+          isBusy={isBusy}
+          action={canConfirm ? actionOf(unanswered !== null, isBusy) : null}
+          onBack={() => dialog.current?.close()}
+        />
       </form>
     </dialog>
   );
