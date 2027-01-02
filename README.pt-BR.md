@@ -56,7 +56,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre, e a página da limpeza inicia e conclui a limpeza dos leitos. Os serviços também já reservam e bloqueiam leitos, conferem a limpeza, registram a alta e a saída e fazem a troca de leito no mesmo hospital. As telas para isso são o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre, conferir e liberar um leito limpo e bloquear um leito vazio. A página da limpeza inicia e conclui a limpeza dos leitos. Os serviços também já reservam leitos, registram a alta e a saída e fazem a troca de leito no mesmo hospital. As telas para isso são o próximo passo.
 
 ## Telas
 
@@ -223,9 +223,11 @@ O script cria o `.env` a partir do exemplo, instala o que falta e liga tudo. `Ct
 
 Para ler as APIs sem ligar nada: [`openapi.json`](microservices/bed-service/openapi.json) (REST) e [`schema.graphql`](gateway/schema.graphql) (GraphQL). Os dois saem do código, e os testes falham se ficarem desatualizados: [como atualizar](docs/runbooks/run-locally.md#contratos).
 
-A web abre no mapa de leitos, montado a partir do cadastro. Para internar um paciente fictício, escolha um leito livre e depois **Internar paciente**. Quem já está nos leitos foi internado pelas mesmas regras do serviço:
+A web abre no mapa de leitos, montado a partir do cadastro. Para internar um paciente fictício, escolha um leito livre e depois **Internar paciente**. Quem já está nos leitos foi internado pelas mesmas regras do serviço.
 
-![A web real de hoje: o mapa do 2º andar do hospital fictício, com leitos livres e ocupados](docs/images/bed-map-app.png)
+O cartão do leito também libera ou reprova a limpeza, bloqueia e desbloqueia, sempre com confirmação. O mapa lê os dados de novo a cada 30 segundos. A imagem usa os dados dos testes:
+
+![A web real de hoje: o mapa do 2º andar do hospital fictício e o cartão de um leito à espera da liberação](docs/images/bed-map-app.png)
 
 A internação de verdade, com os alertas e a justificativa:
 

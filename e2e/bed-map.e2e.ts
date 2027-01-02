@@ -74,6 +74,8 @@ test("the keyboard reaches a bed and opens it", async ({ page }) => {
   await choice(page, "Filtrar por estado", "1 Bloqueado").focus();
 
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Atualizar", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(bed(page, "201-A")).toBeFocused();
   await expect(bed(page, "201-A")).toHaveCSS("outline-style", "solid");
   // The arrows follow what is on the screen: the next room, then across the corridor.
