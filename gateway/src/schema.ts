@@ -64,6 +64,11 @@ interface ApproveTransferInput {
   justification?: string | null;
 }
 
+interface StartTransferInput {
+  transferId: string;
+  justification?: string | null;
+}
+
 interface EndTransferInput {
   transferId: string;
   reason: string;
@@ -138,15 +143,16 @@ function transferResult({ status, body }: PostAnswer) {
   return { __typename: "TransferSaved", transferId: id, reservedUntil: expires_at };
 }
 
-/** The transfer ends, and the patient stays in the same bed. */
-async function endTransfer(
+/** One more step of a transfer that somebody asked for before. */
+async function changeTransfer(
   { requestId, services }: GatewayContext,
-  { transferId, reason }: EndTransferInput,
-  action: "reject" | "withdraw" | "cancel",
+  transferId: string,
+  action: "reject" | "withdraw" | "cancel" | "start" | "complete",
+  body: object,
 ) {
   if (!areIds(transferId)) return TRANSFER_NOT_FOUND;
   const path = `/transfers/${encodeURIComponent(transferId)}/${action}`;
-  return transferResult(await services.bedService.post(path, { reason }, requestId));
+  return transferResult(await services.bedService.post(path, body, requestId));
 }
 
 const RESERVATION_NOT_FOUND = { __typename: "ReservationRefused", reason: "not_found" };
@@ -321,7 +327,18 @@ export const schema = createSchema<GatewayContext>({
       """
       withdrawTransfer(input: EndTransferInput!): TransferResult!
       """
-      The bed manager cancels an approved transfer, and the chosen bed is available again.
+      The patient left the first bed. From now on, the chosen bed is held without a deadline.
+      Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      startTransfer(input: StartTransferInput!): TransferResult!
+      """
+      The patient is in the new bed, and the first one goes to cleaning. Both change, or none does.
+      Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      completeTransfer(input: CompleteTransferInput!): TransferResult!
+      """
+      The bed manager cancels an approved or started transfer. The chosen bed is available again,
+      and the patient stays in the first one, or goes back to it.
       Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
       """
       cancelTransfer(input: EndTransferInput!): TransferResult!
@@ -347,6 +364,23 @@ export const schema = createSchema<GatewayContext>({
       minutes: Int
       "Required when there are warnings. Goes to the audit. At most 500 characters."
       justification: String
+    }
+
+    "Which patient left the first bed."
+    input StartTransferInput {
+      "From transfers."
+      transferId: ID!
+      """
+      Required only when there are warnings that nobody justified in the approval.
+      Goes to the audit. At most 500 characters.
+      """
+      justification: String
+    }
+
+    "Which patient arrived at the new bed."
+    input CompleteTransferInput {
+      "From transfers."
+      transferId: ID!
     }
 
     "Which transfer ends, and why."
@@ -389,10 +423,12 @@ export const schema = createSchema<GatewayContext>({
       admission_closed
       "The patient has an open transfer."
       already_requested
-      "It was rejected or cancelled, or the patient left."
+      "It was completed, rejected or cancelled, or the patient left."
       transfer_closed
       "Somebody changed it before, or the deadline of the bed passed. Read it again."
       step_changed
+      "The deadline of the chosen bed passed before the start. Choose a bed again."
+      reservation_expired
       "The reason is empty."
       reason_required
       "The chosen bed is in use, held, blocked or in cleaning."
@@ -419,8 +455,10 @@ export const schema = createSchema<GatewayContext>({
       origin: BedPlace!
       "The chosen bed. Null while nobody chose one, or after its deadline."
       destination: BedPlace
-      "ISO 8601. Null when it is not approved."
+      "ISO 8601. Null when it is not approved, or when the patient is already on the way."
       reservedUntil: String
+      "ISO 8601. When the patient left the first bed. Null while it did not start."
+      transitStartedAt: String
       "Why an approved transfer is pending again. Null for the others."
       expiredChoice: ExpiredChoice
       "Null when nobody informed it."
@@ -435,7 +473,7 @@ export const schema = createSchema<GatewayContext>({
       dischargeOrderedAt: String
       "ISO 8601. Null while it is open."
       endedAt: String
-      "Null while it is open, or when it ended because the patient left the hospital."
+      "Null while it is open, when completed, or when the patient left the hospital."
       endReason: String
     }
 
@@ -445,6 +483,10 @@ export const schema = createSchema<GatewayContext>({
       pending
       "The new bed is held, and the patient is still in the first one."
       approved
+      "The patient left the first bed. The new one is held without a deadline."
+      in_progress
+      "The patient is in the new bed."
+      completed
       "The bed manager said no."
       rejected
       "Somebody gave up, or the patient left the hospital."
@@ -549,8 +591,10 @@ export const schema = createSchema<GatewayContext>({
       reason: String!
       "ISO 8601."
       reservedAt: String!
-      "ISO 8601. From this moment on, the bed is available."
+      "ISO 8601. From this moment on, the bed is available, unless transitStartedAt is filled."
       expiresAt: String!
+      "ISO 8601. The patient is on the way, and expiresAt does not count anymore."
+      transitStartedAt: String
       "Null when the patient waits for a bed, and not for a transfer."
       transferId: ID
     }
@@ -1164,16 +1208,24 @@ export const schema = createSchema<GatewayContext>({
         );
         return transferResult(answer);
       },
+      startTransfer: (_parent, { input }: { input: StartTransferInput }, context) =>
+        changeTransfer(context, input.transferId, "start", {
+          justification: input.justification ?? "",
+        }),
+      completeTransfer: (_parent, { input }: { input: { transferId: string } }, context) =>
+        changeTransfer(context, input.transferId, "complete", {}),
       rejectTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
-        endTransfer(context, input, "reject"),
+        changeTransfer(context, input.transferId, "reject", { reason: input.reason }),
       withdrawTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
-        endTransfer(context, input, "withdraw"),
+        changeTransfer(context, input.transferId, "withdraw", { reason: input.reason }),
       cancelTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
-        endTransfer(context, input, "cancel"),
+        changeTransfer(context, input.transferId, "cancel", { reason: input.reason }),
     },
     BedTransfer: {
       admissionId: (transfer: { admission_id: string }) => transfer.admission_id,
       reservedUntil: (transfer: { reserved_until: string | null }) => transfer.reserved_until,
+      transitStartedAt: (transfer: { transit_started_at?: string | null }) =>
+        transfer.transit_started_at,
       expiredChoice: (transfer: { expired_choice: object | null }) => transfer.expired_choice,
       neededSpecialty: (transfer: { needed_specialty: string | null }) => transfer.needed_specialty,
       requestedBy: (transfer: { requested_by: string }) => transfer.requested_by,
@@ -1211,6 +1263,8 @@ export const schema = createSchema<GatewayContext>({
       reservedAt: (reservation: { reserved_at: string }) => reservation.reserved_at,
       expiresAt: (reservation: { expires_at: string }) => reservation.expires_at,
       transferId: (reservation: { transfer_id?: string | null }) => reservation.transfer_id,
+      transitStartedAt: (reservation: { transit_started_at?: string | null }) =>
+        reservation.transit_started_at,
     },
     HeldBed: {
       reservationId: (held: { reservation_id: string }) => held.reservation_id,

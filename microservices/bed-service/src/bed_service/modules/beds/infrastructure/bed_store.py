@@ -29,6 +29,7 @@ class SqlBedStore:
                 departments.c.specialty,
                 floors.c.hospital_id,
                 bed_reservations.c.expires_at,
+                bed_reservations.c.transit_started_at,
                 bed_reservations.c.bed_request_id,
                 DATABASE_TIME.label("checked_at"),
             )
@@ -42,7 +43,7 @@ class SqlBedStore:
         if row is None:
             return None
         in_room = select(beds.c.id).where(beds.c.room_id == row.room_id)
-        state = current_state(row.state, row.expires_at, row.checked_at)
+        state = current_state(row.state, row.expires_at, row.transit_started_at, row.checked_at)
         return PlacedBed(
             id=bed_id,
             state=state,

@@ -1,5 +1,6 @@
-from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, Table, Text
+from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, Table, Text, text
 from sqlalchemy import Uuid as UuidType
+from sqlalchemy.dialects.postgresql import JSONB
 
 from bed_service.modules.admissions.domain.admission import Gender
 from bed_service.modules.admissions.domain.discharge import DepartureReason
@@ -67,6 +68,7 @@ bed_transfers = Table(
     Column("ended_at", DateTime(timezone=True), index=True),
     Column("outcome", enum_column(TransferOutcome, "outcome")),
     Column("end_reason", Text),
+    Column("accepted_warnings", JSONB, nullable=False, server_default=text("'[]'")),
     CheckConstraint("(ended_at IS NULL) = (outcome IS NULL)", name="ended_with_outcome"),
 )
 

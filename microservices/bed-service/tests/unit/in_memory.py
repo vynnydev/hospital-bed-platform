@@ -30,7 +30,12 @@ class Hospital:
 
     def find_bed(self, bed_id: UUID) -> PlacedBed:
         held = next(iter(Reservations(self).list_open(bed_id, None)), None)
-        state = current_state(self.beds[bed_id], held.expires_at if held else None, self.now)
+        state = current_state(
+            self.beds[bed_id],
+            held.expires_at if held else None,
+            held.transit_started_at if held else None,
+            self.now,
+        )
         return PlacedBed(
             bed_id,
             state,
@@ -74,8 +79,8 @@ class Tasks:
     def __init__(self, hospital: Hospital) -> None:
         self._tasks = hospital.tasks
 
-    def open_task(self, bed_id: UUID, at: datetime) -> UUID:
-        task = CleaningTask(uuid4(), bed_id, at, at)
+    def open_task(self, bed_id: UUID, at: datetime, waiting_since: datetime | None = None) -> UUID:
+        task = CleaningTask(uuid4(), bed_id, waiting_since or at, at)
         self._tasks[task.id] = task
         return task.id
 
@@ -114,10 +119,14 @@ class Reservations:
     def list_active(self, request_ids: Collection[UUID]) -> list[Reservation]:
         raise NotImplementedError
 
+    def find_last(self, transfer_id: UUID) -> Reservation | None:
+        found = [r for r in self._all.values() if r.transfer_id == transfer_id]
+        return max(found, key=lambda r: r.reserved_at, default=None)
+
     def add(self, reservation: Reservation) -> None:
         self._all[reservation.id] = reservation
 
-    save_end = add
+    save_end = save_transit = add
 
 
 class Transfers:
@@ -134,7 +143,7 @@ class Transfers:
     def add(self, transfer: Transfer) -> None:
         self._all[transfer.id] = transfer
 
-    save_end = add
+    save = add
 
 
 class Beds:

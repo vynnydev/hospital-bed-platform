@@ -1,4 +1,6 @@
+from collections.abc import Mapping
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from psycopg.errors import UniqueViolation
@@ -6,7 +8,7 @@ from sqlalchemy import ColumnElement, Connection, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from bed_service.modules.admissions.application.list_transfers import PatientTransfer
-from bed_service.modules.admissions.domain.admission import Patient
+from bed_service.modules.admissions.domain.admission import CompatibilityWarning, Patient
 from bed_service.modules.admissions.domain.transfer import (
     Transfer,
     TransferRefusal,
@@ -54,7 +56,7 @@ class SqlTransferStore:
                 raise
             raise TransferRefusedError(TransferRefusal.ALREADY_REQUESTED) from error
 
-    def save_end(self, transfer: Transfer) -> None:
+    def save(self, transfer: Transfer) -> None:
         self._connection.execute(
             update(bed_transfers)
             .where(bed_transfers.c.id == transfer.id)
@@ -62,6 +64,7 @@ class SqlTransferStore:
                 ended_at=transfer.ended_at,
                 outcome=transfer.outcome,
                 end_reason=transfer.end_reason,
+                accepted_warnings=list(transfer.accepted_warnings),
             )
         )
 
@@ -92,7 +95,7 @@ class SqlTransferStore:
         )
         return [
             PatientTransfer(
-                Transfer(**{column.name: row._mapping[column] for column in bed_transfers.c}),
+                _to_transfer({c.name: row._mapping[c] for c in bed_transfers.c}),
                 Patient(row.patient_id, row.name, row.birth_date, row.gender),
                 row.discharge_ordered_at,
             )
@@ -101,4 +104,9 @@ class SqlTransferStore:
 
     def _find_one(self, condition: ColumnElement[bool]) -> Transfer | None:
         row = self._connection.execute(select(bed_transfers).where(condition)).one_or_none()
-        return Transfer(**row._mapping) if row else None
+        return _to_transfer(row._asdict()) if row else None
+
+
+def _to_transfer(columns: Mapping[str, Any]) -> Transfer:
+    accepted = tuple(CompatibilityWarning(value) for value in columns["accepted_warnings"])
+    return Transfer(**{**columns, "accepted_warnings": accepted})

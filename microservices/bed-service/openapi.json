@@ -1769,7 +1769,7 @@
               "application/json": {
                 "examples": {
                   "transfer_closed": {
-                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
                     "value": {
                       "detail": "transfer_closed",
                       "warnings": []
@@ -1897,7 +1897,7 @@
               "application/json": {
                 "examples": {
                   "transfer_closed": {
-                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
                     "value": {
                       "detail": "transfer_closed",
                       "warnings": []
@@ -2002,7 +2002,7 @@
               "application/json": {
                 "examples": {
                   "transfer_closed": {
-                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
                     "value": {
                       "detail": "transfer_closed",
                       "warnings": []
@@ -2042,13 +2042,222 @@
         }
       }
     },
+    "/transfers/{transfer_id}/start": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Start the way to the new bed",
+        "description": "The patient left the first bed. The new one is held until the end, without a deadline.\n\nThe warnings are checked again, and only a new one needs a justification.",
+        "operationId": "start_transfers__transfer_id__start_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: nobody approved it yet, or it already started",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reservation_expired": {
+                    "summary": "reservation_expired: the deadline of the chosen bed passed. Choose a bed again",
+                    "value": {
+                      "detail": "reservation_expired",
+                      "warnings": []
+                    }
+                  },
+                  "justification_required": {
+                    "summary": "justification_required: there are warnings, and the justification is empty",
+                    "value": {
+                      "detail": "justification_required",
+                      "warnings": [
+                        "room_gender"
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/complete": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Complete the change of beds",
+        "description": "The patient is in the new bed, and the other one goes to cleaning. Both change, or none.\n\nA warning never prevents it: it goes to the audit.",
+        "operationId": "complete_transfers__transfer_id__complete_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: the patient did not leave the first bed yet",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reservation_expired": {
+                    "summary": "reservation_expired: the deadline of the chosen bed passed. Choose a bed again",
+                    "value": {
+                      "detail": "reservation_expired",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/transfers/{transfer_id}/cancel": {
       "post": {
         "tags": [
           "transfers"
         ],
-        "summary": "Cancel an approved transfer",
-        "description": "The chosen bed is available again, without cleaning. The patient stays in the same bed.",
+        "summary": "Cancel an approved or started transfer",
+        "description": "The chosen bed is available again, without cleaning.\n\nThe patient stays in the first bed, or goes back to it.",
         "operationId": "cancel_transfers__transfer_id__cancel_post",
         "parameters": [
           {
@@ -2107,7 +2316,7 @@
               "application/json": {
                 "examples": {
                   "transfer_closed": {
-                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "summary": "transfer_closed: it was completed, rejected or cancelled, or the patient left",
                     "value": {
                       "detail": "transfer_closed",
                       "warnings": []
@@ -3030,6 +3239,19 @@
             ],
             "title": "Transfer Id",
             "description": "Null when the patient waits for a bed, and not for a transfer"
+          },
+          "transit_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Started At",
+            "description": "The patient is on the way: `expires_at` does not count anymore"
           }
         },
         "type": "object",
@@ -3040,7 +3262,8 @@
           "reason",
           "reserved_at",
           "expires_at",
-          "transfer_id"
+          "transfer_id",
+          "transit_started_at"
         ],
         "title": "ActiveReservation"
       },
@@ -4447,6 +4670,19 @@
             "title": "Reserved Until",
             "description": "Only while approved. Then it is pending again"
           },
+          "transit_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Started At",
+            "description": "When the patient left the first bed"
+          },
           "expired_choice": {
             "anyOf": [
               {
@@ -4516,7 +4752,7 @@
               }
             ],
             "title": "End Reason",
-            "description": "Null while open, or when the patient left the hospital"
+            "description": "Null while open, when completed, or when the patient left the hospital"
           }
         },
         "type": "object",
@@ -4528,6 +4764,7 @@
           "origin",
           "destination",
           "reserved_until",
+          "transit_started_at",
           "expired_choice",
           "needed_specialty",
           "reason",
@@ -4550,7 +4787,8 @@
           "bed_not_available",
           "different_hospital",
           "justification_required",
-          "invalid_duration"
+          "invalid_duration",
+          "reservation_expired"
         ],
         "title": "TransferRefusal"
       },
@@ -4574,11 +4812,33 @@
         ],
         "title": "TransferRefused"
       },
+      "TransferStart": {
+        "properties": {
+          "justification": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Justification",
+            "description": "Required when there are warnings that nobody justified in the approval. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TransferStart",
+        "examples": [
+          {
+            "justification": ""
+          }
+        ]
+      },
       "TransferState": {
         "type": "string",
         "enum": [
           "pending",
           "approved",
+          "in_progress",
+          "completed",
           "rejected",
           "cancelled"
         ],

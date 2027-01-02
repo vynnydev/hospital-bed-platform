@@ -51,8 +51,10 @@ O quarto entra na trava por causa do alerta de gênero, que depende de quem est�
 - O leito nunca guarda "reservado": o estado é calculado pela reserva aberta e pelo relógio do banco, lido depois da trava. Uma restrição recusa esse valor no leito. Em troca, toda consulta nova do estado precisa usar o mesmo cálculo.
 - As reservas são a última trava, sempre na ordem do id. Quem reserva para um paciente pode precisar encerrar uma reserva vencida de outro leito, e essa ordem evita que duas operações se prendam.
 - Nenhum índice impede internar outra pessoa em um leito reservado. Essa regra depende da trava.
-- Aprovar uma transferência de leito envolve dois leitos. A operação trava os dois quartos por ordem de id e, depois, os dois leitos por ordem de id. Assim, duas transferências cruzadas não se prendem.
-- Toda mudança em uma transferência trava o leito onde o paciente está. Por isso, aprovar, cancelar e registrar a saída nunca correm juntos para o mesmo paciente.
+- Aprovar, iniciar e concluir uma transferência de leito envolvem dois leitos. A operação trava os dois quartos por ordem de id e, depois, os dois leitos por ordem de id. Assim, duas transferências cruzadas não se prendem.
+- Toda mudança em uma transferência trava o leito onde o paciente está. Por isso, aprovar, concluir, cancelar e registrar a saída nunca correm juntos para o mesmo paciente.
+- Nenhum índice garante que os dois leitos mudem juntos ao concluir uma transferência de leito. Isso depende da transação, e um teste força uma falha em cada passo.
+- Com o paciente a caminho, a reserva do destino vale mesmo depois do prazo. A regra fica em `Reservation.is_active` e `current_state`, mas `list_active` a repete em SQL: quem mudar uma precisa mudar a outra.
 - A reserva do destino usa o pedido que deu origem à internação. O índice de uma reserva por pedido continua valendo para quem está internado.
 
 ## Como foi provado
@@ -92,6 +94,14 @@ Em `tests/integration/test_transfers.py`:
 - Aprovar contra rejeitar, desistir e internar outra pessoa no destino: só um consegue.
 - Dois pacientes, cada um indo para o quarto do outro: os dois conseguem.
 - Sair contra aprovar e cancelar: a saída vale, e nenhum leito fica reservado.
+
+Em `tests/integration/test_bed_change.py`:
+
+- 20 conclusões da mesma transferência: uma troca, uma tarefa de limpeza e um evento.
+- Concluir contra cancelar: só um consegue. Concluir contra sair: o leito que vai para a limpeza é onde o paciente estava.
+- Dois pacientes trocando de quarto ao mesmo tempo: os dois chegam.
+- Uma falha em cada passo da conclusão: os dois leitos ficam como estavam.
+- Um trajeto mais longo que o prazo: o destino continua reservado no mapa, no leito e nas listas.
 
 ## Quando rever
 

@@ -43,10 +43,15 @@ class Reservation:
     outcome: ReservationOutcome | None = None
     # Null when the patient waits for a bed.
     transfer_id: UUID | None = None
+    # When a patient of a transfer left the other bed. From then on, there is no deadline.
+    transit_started_at: datetime | None = None
 
     def is_active(self, at: datetime) -> bool:
         """At the exact time of the deadline, it is already over."""
-        return self.ended_at is None and at < self.expires_at
+        return self.ended_at is None and _holds(self.expires_at, self.transit_started_at, at)
+
+    def start_transit(self, at: datetime) -> Reservation:
+        return replace(self, transit_started_at=at)
 
     def end(self, outcome: ReservationOutcome, at: datetime) -> Reservation:
         return replace(self, ended_at=at, outcome=outcome)
@@ -66,11 +71,21 @@ def ensure_explained(reason: str | None) -> str:
     return reason
 
 
-def current_state(saved: BedState, reserved_until: datetime | None, at: datetime) -> BedState:
+def _holds(expires_at: datetime, transit_started_at: datetime | None, at: datetime) -> bool:
+    return transit_started_at is not None or at < expires_at
+
+
+def current_state(
+    saved: BedState,
+    expires_at: datetime | None,
+    transit_started_at: datetime | None,
+    at: datetime,
+) -> BedState:
     """The only place that decides if a bed is reserved: that state is never saved.
 
-    So the bed is free at the deadline, even if nothing ran since then.
+    So the bed is free at the deadline, even if nothing ran since then. Receives the dates of the
+    open reservation of the bed, or null.
     """
-    if saved is BedState.AVAILABLE and reserved_until and at < reserved_until:
+    if saved is BedState.AVAILABLE and expires_at and _holds(expires_at, transit_started_at, at):
         return BedState.RESERVED
     return saved

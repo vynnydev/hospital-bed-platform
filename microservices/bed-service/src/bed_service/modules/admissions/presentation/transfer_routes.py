@@ -12,6 +12,12 @@ from bed_service.modules.admissions.application.list_transfers import (
     ListedTransfer,
     list_transfers,
 )
+from bed_service.modules.admissions.application.move_patient import (
+    CompleteTransfer,
+    StartTransfer,
+    complete_transfer,
+    start_transfer,
+)
 from bed_service.modules.admissions.application.transfer_patient import (
     ApproveTransfer,
     EndTransfer,
@@ -48,6 +54,7 @@ from bed_service.modules.beds.domain.reservation import (
 )
 from bed_service.modules.beds.infrastructure.bed_store import SqlBedStore
 from bed_service.modules.beds.infrastructure.reservation_store import SqlReservationStore
+from bed_service.modules.housekeeping.infrastructure.cleaning_store import SqlCleaningStore
 from bed_service.shared.api_docs import answers, example_id, not_found, refuses
 from bed_service.shared.database import get_engine
 from bed_service.shared.input import FreeText, HospitalId
@@ -106,6 +113,20 @@ class Approval(BaseModel):
     ] = None
     justification: Annotated[
         FreeText, Field(description="Required when there are warnings. No personal data")
+    ] = ""
+
+
+class TransferStart(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", json_schema_extra={"examples": [{"justification": ""}]}
+    )
+
+    justification: Annotated[
+        FreeText,
+        Field(
+            description="Required when there are warnings that nobody justified in the approval. "
+            "No personal data"
+        ),
     ] = ""
 
 
@@ -171,6 +192,9 @@ class TransferOfToday(BaseModel):
     reserved_until: Annotated[
         datetime | None, Field(description="Only while approved. Then it is pending again")
     ]
+    transit_started_at: Annotated[
+        datetime | None, Field(description="When the patient left the first bed")
+    ]
     expired_choice: Annotated[
         ExpiredChoice | None,
         Field(description="Why an approved transfer is pending again"),
@@ -184,7 +208,8 @@ class TransferOfToday(BaseModel):
     ]
     ended_at: datetime | None
     end_reason: Annotated[
-        str | None, Field(description="Null while open, or when the patient left the hospital")
+        str | None,
+        Field(description="Null while open, when completed, or when the patient left the hospital"),
     ]
 
 
@@ -204,6 +229,7 @@ TRANSFER = TransferOfToday(
     origin=ORIGIN,
     destination=None,
     reserved_until=None,
+    transit_started_at=None,
     expired_choice=None,
     needed_specialty=Specialty.INTERNAL_MEDICINE,
     reason="Ar-condicionado do quarto com defeito",
@@ -218,11 +244,22 @@ CHANGED = answers(TransferChanged(id=TRANSFER.id))
 REASON_REQUIRED = (TransferRefused(detail=TransferRefusal.REASON_REQUIRED), "say why")
 CLOSED = (
     TransferRefused(detail=TransferRefusal.TRANSFER_CLOSED),
-    "it was rejected or cancelled, or the patient left",
+    "it was completed, rejected or cancelled, or the patient left",
 )
 NOT_PENDING = (
     TransferRefused(detail=TransferRefusal.STEP_CHANGED),
     "somebody approved it before. Read it again",
+)
+NOT_JUSTIFIED = (
+    TransferRefused(
+        detail=TransferRefusal.JUSTIFICATION_REQUIRED,
+        warnings=[CompatibilityWarning.ROOM_GENDER],
+    ),
+    "there are warnings, and the justification is empty",
+)
+EXPIRED = (
+    TransferRefused(detail=TransferRefusal.RESERVATION_EXPIRED),
+    "the deadline of the chosen bed passed. Choose a bed again",
 )
 
 
@@ -323,13 +360,7 @@ def check_transfer(
             TransferRefused(detail=TransferRefusal.DIFFERENT_HOSPITAL),
             "going to another hospital is a departure",
         ),
-        (
-            TransferRefused(
-                detail=TransferRefusal.JUSTIFICATION_REQUIRED,
-                warnings=[CompatibilityWarning.ROOM_GENDER],
-            ),
-            "there are warnings, and the justification is empty",
-        ),
+        NOT_JUSTIFIED,
         (
             TransferRefused(detail=TransferRefusal.INVALID_DURATION),
             "less than 1 minute or more than 24 hours",
@@ -382,8 +413,69 @@ def withdraw(
 
 
 @router.post(
+    "/transfers/{transfer_id}/start",
+    summary="Start the way to the new bed",
+    response_model=TransferChanged,
+    responses=CHANGED
+    | NO_TRANSFER
+    | refuses(
+        CLOSED,
+        (
+            TransferRefused(detail=TransferRefusal.STEP_CHANGED),
+            "nobody approved it yet, or it already started",
+        ),
+        EXPIRED,
+        NOT_JUSTIFIED,
+    ),
+)
+def start(
+    transfer_id: TransferId, begin: TransferStart, database: Database
+) -> TransferChanged | JSONResponse:
+    """The patient left the first bed. The new one is held until the end, without a deadline.
+
+    The warnings are checked again, and only a new one needs a justification.
+    """
+    command = StartTransfer(transfer_id, DEMO_BED_MANAGER, begin.justification or None)
+
+    def change(stores: Stores) -> TransferChanged:
+        start_transfer(command, stores)
+        return TransferChanged(id=transfer_id)
+
+    return _change(database, change)
+
+
+@router.post(
+    "/transfers/{transfer_id}/complete",
+    summary="Complete the change of beds",
+    response_model=TransferChanged,
+    responses=CHANGED
+    | NO_TRANSFER
+    | refuses(
+        CLOSED,
+        (
+            TransferRefused(detail=TransferRefusal.STEP_CHANGED),
+            "the patient did not leave the first bed yet",
+        ),
+        EXPIRED,
+    ),
+)
+def complete(transfer_id: TransferId, database: Database) -> TransferChanged | JSONResponse:
+    """The patient is in the new bed, and the other one goes to cleaning. Both change, or none.
+
+    A warning never prevents it: it goes to the audit.
+    """
+    command = CompleteTransfer(transfer_id, DEMO_BED_MANAGER)
+
+    def change(stores: Stores) -> TransferChanged:
+        complete_transfer(command, stores)
+        return TransferChanged(id=transfer_id)
+
+    return _change(database, change)
+
+
+@router.post(
     "/transfers/{transfer_id}/cancel",
-    summary="Cancel an approved transfer",
+    summary="Cancel an approved or started transfer",
     response_model=TransferChanged,
     responses=CHANGED
     | NO_TRANSFER
@@ -399,7 +491,10 @@ def withdraw(
 def cancel(
     transfer_id: TransferId, end: TransferEnd, database: Database
 ) -> TransferChanged | JSONResponse:
-    """The chosen bed is available again, without cleaning. The patient stays in the same bed."""
+    """The chosen bed is available again, without cleaning.
+
+    The patient stays in the first bed, or goes back to it.
+    """
     return _end(database, transfer_id, end, DEMO_BED_MANAGER, cancel_transfer)
 
 
@@ -448,6 +543,7 @@ def _stores(connection: Connection) -> Stores:
         SqlAdmissionStore(connection),
         SqlReservationStore(connection),
         SqlTransferStore(connection),
+        SqlCleaningStore(connection),
         SqlAuditLog(connection),
     )
 
@@ -463,6 +559,7 @@ def _to_answer(listed: ListedTransfer) -> TransferOfToday:
         origin=_to_bed(listed.origin),
         destination=_to_bed(chosen) if chosen else None,
         reserved_until=listed.reserved_until,
+        transit_started_at=listed.transit_started_at,
         expired_choice=(
             ExpiredChoice(bed=_to_bed(lost.place), expired_at=lost.expired_at) if lost else None
         ),

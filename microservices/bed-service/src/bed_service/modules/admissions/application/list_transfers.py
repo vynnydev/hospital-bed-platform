@@ -31,9 +31,10 @@ class ListedTransfer:
     found: PatientTransfer
     state: TransferState
     origin: BedPlace
-    # The chosen bed: held now, or freed when the transfer was cancelled.
+    # The chosen bed: held now, used, or freed when the transfer was cancelled.
     destination: BedPlace | None
     reserved_until: datetime | None
+    transit_started_at: datetime | None
     # Why an approved transfer is pending again.
     lost_bed: LostBed | None
 
@@ -69,10 +70,12 @@ def list_transfers(
 def _describe(
     found: PatientTransfer, last: Reservation | None, places: dict[UUID, BedPlace], now: datetime
 ) -> ListedTransfer:
-    is_held = last is not None and last.is_active(now)
-    state = found.transfer.state(is_bed_held=is_held)
+    held = last if last and last.is_active(now) else None
+    state = found.transfer.state(held)
     destination = lost_bed = None
-    if last and (is_held or last.outcome is ReservationOutcome.CANCELLED):
+    if last and (
+        held or last.outcome in (ReservationOutcome.CANCELLED, ReservationOutcome.FULFILLED)
+    ):
         destination = places[last.bed_id]
     elif last and state is TransferState.PENDING:
         lost_bed = LostBed(places[last.bed_id], last.expires_at)
@@ -82,5 +85,6 @@ def _describe(
         places[found.transfer.from_bed_id],
         destination,
         last.expires_at if last and state is TransferState.APPROVED else None,
+        last.transit_started_at if last else None,
         lost_bed,
     )

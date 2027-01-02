@@ -56,7 +56,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed, and the cleaning page starts and finishes the cleaning of beds. The services also reserve and block beds, check the cleaning, record discharges and departures, and hold a new bed for a patient who changes beds in the same hospital. The screens for that come next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed, and the cleaning page starts and finishes the cleaning of beds. The services also reserve and block beds, check the cleaning, record discharges and departures, and move a patient to another bed of the same hospital. The screens for that come next.
 
 ## Screens
 

@@ -171,6 +171,22 @@ class SqlAdmissionStore:
                 .values(ended_at=admission.closed_at)
             )
 
+    def move(self, admission_id: UUID, to_bed_id: UUID, at: datetime) -> None:
+        # In this order: the index accepts one open occupancy for each admission.
+        self._connection.execute(
+            update(bed_occupancies)
+            .where(
+                bed_occupancies.c.admission_id == admission_id,
+                bed_occupancies.c.ended_at.is_(None),
+            )
+            .values(ended_at=at)
+        )
+        self._connection.execute(
+            insert(bed_occupancies).values(
+                id=uuid7(), admission_id=admission_id, bed_id=to_bed_id, started_at=at
+            )
+        )
+
     def add_request(self, request: BedRequest) -> None:
         """Adds the patient and the request. Only the example data uses it for now."""
         patient = request.patient
