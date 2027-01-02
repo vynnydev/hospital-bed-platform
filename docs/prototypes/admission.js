@@ -21,7 +21,6 @@ const admission = (() => {
   const state = { step: "patient", bed: null, lost: null, patient: null, reason: "", notice: null, busy: false, trial: "ok" };
   let box = null;
 
-  const canAdmit = () => ["paulo", "vinicius", "renata"].includes(shell.user.id);
   const allBeds = () => bedsIn(UNIT);
   const bedOf = (id) => allBeds().find((b) => b.id === id);
   const floorOf = (bed) => UNIT.floors.find((f) => f.areas.some((a) => a.name === bed.area && (bed.room in a.left || bed.room in a.right)));
@@ -168,6 +167,6 @@ const admission = (() => {
   }
 
   shell.onUser(() => renderDetail());
-  return { open, canAdmit };
+  return { open };
 })();
 renderDetail();

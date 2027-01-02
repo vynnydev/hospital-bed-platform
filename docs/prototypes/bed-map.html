@@ -141,6 +141,7 @@
 <link rel="stylesheet" href="admission.css">
 <link rel="stylesheet" href="compact-map.css">
 <link rel="stylesheet" href="map-past.css">
+<link rel="stylesheet" href="bed-cycle.css">
 <script src="theme.js"></script>
 </head>
 <body>
@@ -187,7 +188,7 @@
   <section class="first-card numbers" aria-label="Estados e forma de ver">
     <div class="states" id="states" role="group" aria-label="Filtrar por estado"></div>
     <div class="bar">
-      <p class="result" id="result" role="status"></p>
+      <div class="help"><p class="result" id="result" role="status"></p><div class="fresh" id="fresh"></div></div>
       <button type="button" class="past-enter" id="past-enter" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.6 4M12 8v4l3 2"/></svg>Voltar no tempo</button>
       <div class="switch" id="switch" role="group" aria-label="Forma de ver os leitos">
         <button type="button" data-mode="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M9 4v8M15 12v8"/></svg>Planta</button>
@@ -285,10 +286,15 @@ function bindBeds() {
   (buttons.find((b) => b.dataset.bed === view.bed) ?? buttons[0]).tabIndex = 0;
   buttons.forEach((b) => b.onclick = () => { view.bed = view.bed === b.dataset.bed ? null : b.dataset.bed; view.floor = floorOfBed(b.dataset.bed).id; markBed(); renderDetail(); focusBed(b.dataset.bed); keepInSight(b); });
 }
-/* In the compact map the card opens at the bottom of the screen: the chosen bed goes above it. */
+/* When the card opens at the bottom of the screen, the chosen bed goes above it. */
 function keepInSight(tile) {
-  const card = $("detail").getBoundingClientRect(), hidden = tile.getBoundingClientRect().bottom + 12 - card.top;
-  if (view.mode === "compact" && view.bed && hidden > 0) scrollBy({ top: hidden });
+  if (!view.bed || !(view.mode === "compact" || matchMedia("(max-width: 1200px)").matches)) return;
+  /* Near the top of the page the card also moves while the page rolls, so it measures again. */
+  for (let i = 0; i < 4; i++) {
+    const hidden = tile.getBoundingClientRect().bottom + 12 - $("detail").getBoundingClientRect().top;
+    if (hidden <= 0) return;
+    scrollBy({ top: hidden, behavior: "instant" });
+  }
 }
 /* Choosing a bed changes only its marks; the drawing stays. */
 function markBed() {
@@ -379,6 +385,7 @@ function renderRoomDetail() {
 function showPlaces() {
   const whole = view.mode === "compact";
   if (typeof timeTravel !== "undefined") timeTravel.draw();
+  if (typeof bedCycle !== "undefined") bedCycle.shown();
   $("floors").hidden = $("areas").hidden = whole;
   document.querySelector(".layout").classList.toggle("whole", whole);
 }
@@ -386,6 +393,7 @@ function changeMode(mode) {
   Object.assign(view, { mode, room: null, item: null, area: mode === "compact" ? null : view.area });
   remembered.set(mode);
   render();
+  const tile = view.bed && document.querySelector(`#map [data-bed="${view.bed}"]`); if (tile) keepInSight(tile);
 }
 $("switch").querySelectorAll("button").forEach((b) => b.onclick = () => changeMode(b.dataset.mode));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && view.room && !e.target.closest("#menu")) leaveRoom(); });
@@ -399,25 +407,7 @@ function renderDetail() {
   if (view.past && bed) { $("detail").classList.remove("empty"); $("detail").innerHTML = timeTravel.card(bed); return; }
   $("detail").classList.toggle("empty", !bed);
   if (!bed) { $("detail").innerHTML = "<h2>Nenhum leito escolhido</h2><p>Selecione um leito no mapa para ver a situação e o próximo passo.</p>"; return; }
-  const rows = [["Área", bed.area]];
-  if (["occupied", "reserved"].includes(bed.state)) rows.push(["Paciente fictício", escapeText(occupant(bed).name)]);
-  const arrival = arrivals[bed.id];
-  if (arrival) rows.push(["Internação", `Hoje, por ${escapeText(arrival.by)}`], ...(arrival.reason ? [["Justificativa do alerta", escapeText(arrival.reason)]] : []), ["Alta", "Sem previsão registrada"]);
-  else if (bed.state === "occupied") rows.push(["Neste leito", timeText(sinceOf(bed, UNIT), true)], ["Alta", { H: "Prevista para hoje", D: "Dada, aguardando a saída" }[bed.code] ?? "Sem previsão registrada"]);
-  else if (bed.state === "blocked") rows.push(["Motivo", bed.code === "I" ? "Isolamento do quarto" : "Manutenção"]);
-  else if (bed.state === "reserved") rows.push(["Reserva", "Vence em 1 h 20 min"]);
-  else rows.push(["Neste estado", timeText(sinceOf(bed, UNIT), true)]);
-  const [who, what] = bed.state === "occupied" && bed.code !== "D" ? ["Enfermagem", "Registrar a alta, quando ela for dada"] : STATES[bed.state].next;
-  /* admission.js loads last; the first drawing comes before it. */
-  const admits = bed.state === "available" && typeof admission !== "undefined" && admission.canAdmit();
-  const asks = bed.state === "occupied" && typeof shell !== "undefined" && ["nursing", "vinicius", "renata"].includes(shell.user.id);
-  $("detail").innerHTML = `<h2>Leito ${bed.id}</h2><p class="now" style="--c:var(--${bed.state})">${icon(bed.state)}${STATES[bed.state].label}</p>
-    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="next"><strong>Próximo passo</strong>${what}. Responsável: ${who.toLowerCase()}.</p>
-    ${admits ? '<button type="button" class="go" id="admit">Internar paciente</button>' : ""}${asks ? `<p><a href="transfers.html?unidade=${UNIT.id}#pedir-${bed.id}">Pedir transferência</a></p>` : ""}
-    <p><a href="bed-details.html">${UNIT.id === "modelo" && bed.id === "211-B" ? "Abrir a ficha do leito" : "Ver a ficha de exemplo, do leito 211-B"}</a></p>
-    <button type="button" class="look" id="look">Ver o quarto ${bed.room} em 3D</button>`;
-  $("look").onclick = () => enterRoom(bed.room);
-  if (admits) $("admit").onclick = () => admission.open(bed.id);
+  if (typeof bedCycle !== "undefined") $("detail").innerHTML = bedCycle.card(bed); // bed-cycle.js loads last; the first drawing comes before it
 }
 /* After an admission: the numbers, the filter and the drawing change, and the bed stays chosen. */
 function showBed(id) {
@@ -425,7 +415,7 @@ function showBed(id) {
   if (home.id !== view.floor || (view.area && !home.areas.some((a) => a.name === view.area && bedsOf(a).some((b) => b.id === id)))) Object.assign(view, { floor: home.id, area: null });
   Object.assign(view, { bed: id, room: null, item: null });
   render();
-  $("detail").querySelector("h2").insertAdjacentHTML("beforebegin", '<p class="saved"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Internação registrada</p>');
+  $("detail").insertAdjacentHTML("afterbegin", '<p class="saved"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Internação registrada</p>');
   focusBed(id);
 }
 
@@ -468,7 +458,7 @@ function openFromAddress() {
   const found = floorOfBed(id);
   if (found) Object.assign(view, { floor: found.id, area: null, state: null, bed: id, room: null });
   render();
-  if (found) focusBed(id);
+  if (found) { focusBed(id); keepInSight(document.querySelector(`#map [data-bed="${id}"]`)); }
 }
 addEventListener("hashchange", openFromAddress);
 openFromAddress();
@@ -478,5 +468,8 @@ openFromAddress();
 <script src="guide.js"></script>
 <script src="admission.js"></script>
 <script src="map-past.js"></script>
+<script src="refresh.js"></script>
+<script src="bed-forms.js"></script>
+<script src="bed-cycle.js"></script>
 </body>
 </html>

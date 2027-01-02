@@ -163,6 +163,14 @@ const shell = (() => {
   /* ---------- Start ---------- */
   const menu = document.getElementById("menu"), toggle = document.getElementById("toggle");
   const openMenu = (value) => { menu.classList.toggle("open", value); toggle.setAttribute("aria-expanded", value); toggle.setAttribute("aria-label", value ? "Menos páginas" : "Mais páginas"); };
+  /* The first version of the product has two pages. The choice is of the prototype and stays while the tab is open: ?menu=curto */
+  const tab = { get() { try { return sessionStorage.getItem("short-menu") === "1"; } catch { return false; } }, set(value) { try { sessionStorage.setItem("short-menu", value ? "1" : ""); } catch { /* not saved */ } } };
+  if (new URLSearchParams(location.search).get("menu") === "curto") tab.set(true);
+  if (["bed-map", "cleaning"].includes(page)) {
+    document.querySelector("main").append(make(`<label class="trial menu-lab">Só no protótipo. Menu: <select><option value="">todas as telas</option><option value="1" ${tab.get() ? "selected" : ""}>primeira versão: Mapa e Limpeza</option></select></label>`));
+    document.querySelector(".menu-lab select").onchange = (e) => { tab.set(e.target.value); location.assign(location.pathname); };
+    if (tab.get()) { menu.classList.add("short"); menu.querySelector(".pages").innerHTML = [["bed-map", "Mapa"], ["cleaning", "Limpeza"]].map(([id, name]) => `<a class="page" href="${id}.html" ${id === page ? 'aria-current="page"' : ""}>${name}</a>`).join(""); }
+  }
   /* The page in use is always visible, also when it lives in the closed part of the menu. */
   const here = menu.querySelector(".more [aria-current]"); if (here) here.closest(".more").before(here);
   /* A page outside the menu, such as the platform page: on a narrow screen its name fills the closed menu. */

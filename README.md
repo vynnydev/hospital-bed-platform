@@ -64,7 +64,7 @@ These are prototypes with simulated data, made to approve each screen before wri
 
 ### Bed map
 
-Rooms on both sides of a corridor, as on the real floor. Occupied beds stay quiet, and the ones that need action stand out.
+Rooms on both sides of a corridor, as on the real floor. Occupied beds stay quiet, and the ones that need action stand out. Choosing a bed opens a card with the actions of its state: admit, block, record the discharge and the departure, or release it after cleaning. Each action asks for confirmation.
 
 ![Bed map prototype: rooms along a corridor, each bed with its state](docs/images/bed-map.png)
 
