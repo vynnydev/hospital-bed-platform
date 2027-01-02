@@ -18,7 +18,7 @@ cp .env.example .env
 node --env-file=.env --watch src/main.ts
 ```
 
-Abra <http://127.0.0.1:8000/api/graphql>, com editor de consultas. Sem o serviço de leitos, as consultas respondem `SERVICE_UNAVAILABLE`.
+Abra <http://127.0.0.1:8000/api/graphql>, com o GraphiQL, o editor de consultas. A documentação do esquema fica no ícone de livro, e a página precisa de internet. Sem o serviço de leitos, as consultas respondem `SERVICE_UNAVAILABLE`.
 
 No repositório do produto, `npm run dev` lê o `.env` da raiz.
 
@@ -38,5 +38,11 @@ Ainda não há login: não abra a porta para fora da máquina.
 
 ## Contratos
 
-- **Web:** o esquema GraphQL.
+- **Web:** o esquema GraphQL, no arquivo [`schema.graphql`](schema.graphql), gerado a partir do código.
 - **Serviço de leitos:** a API REST dele.
+
+Mudou o esquema ou uma descrição? Atualize o arquivo. Os testes falham se ele ficar para trás:
+
+```bash
+npm run contract
+```
