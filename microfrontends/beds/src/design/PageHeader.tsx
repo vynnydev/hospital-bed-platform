@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Brand } from "./Brand";
+import { Menu } from "./Menu";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** The coloured band on top of a page. The first card of the page overlaps it. */
@@ -10,6 +11,7 @@ export function PageHeader({ title, children }: Readonly<{ title: string; childr
       <div className="page-width">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Brand />
+          <Menu />
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-band-control px-3 py-1 text-sm">Dados fictícios</span>
             <ThemeToggle />

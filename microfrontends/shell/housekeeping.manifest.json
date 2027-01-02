@@ -1,0 +1,4 @@
+{
+  "metaData": { "publicPath": "/housekeeping/" },
+  "exposes": [{ "path": "./CleaningQueue", "assets": { "js": { "sync": ["CleaningQueue.js"] } } }]
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the bed service and the gateway, then asks two questions through both.
-# In the CI, it also admits a patient in a real browser, with everything on.
+# In the CI, it also admits a patient and cleans a bed in a real browser, with everything on.
 # Needs a running PostgreSQL, DATABASE_URL and BED_SERVICE_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,7 +33,7 @@ ask() {
     -H 'content-type: application/json' -d "{\"query\":\"$query\"}" 2>/dev/null || true
 }
 
-admit_in_the_browser() {
+test_in_the_browser() {
   # It writes data, and the audit cannot be deleted: never in the database of a person.
   if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
     echo "O teste no navegador grava dados e só roda na CI."
@@ -57,7 +57,7 @@ for _ in $(seq 30); do
       exit 1
     fi
     echo "Gateway, serviço de leitos e banco responderam."
-    admit_in_the_browser "$answer"
+    test_in_the_browser "$answer"
     exit 0
   fi
   sleep 1

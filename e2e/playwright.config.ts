@@ -18,6 +18,11 @@ export default defineConfig({
   // The final build of each app and of the shell, one after the other.
   webServer: [
     { ...built, cwd: "../microfrontends/beds", url: "http://127.0.0.1:4174/beds/BedMap.js" },
+    {
+      ...built,
+      cwd: "../microfrontends/housekeeping",
+      url: "http://127.0.0.1:4175/housekeeping/CleaningQueue.js",
+    },
     { ...built, cwd: "../microfrontends/shell", url: address },
   ],
 });

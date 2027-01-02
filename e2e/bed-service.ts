@@ -92,6 +92,21 @@ export type Trouble =
   | "the patient was admitted elsewhere"
   | "the room changed";
 
+/** What happens to the next step of a cleaning. Each one happens once too. */
+export type CleaningTrouble =
+  | "saved, but the answer is lost"
+  | "not saved, and the answer is lost"
+  | "someone else does it first"
+  | "the bed is blocked";
+
+/** From which state each step takes the bed, and to which one. */
+const STEPS: Record<string, [string, string]> = {
+  start: ["awaiting_cleaning", "cleaning"],
+  finish: ["cleaning", "awaiting_release"],
+};
+
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
 export async function startBedService() {
   const floors = createFloors();
   const requests = createRequests();
@@ -99,6 +114,16 @@ export async function startBedService() {
   const beds = floors.flatMap((floor) =>
     floor.departments.flatMap(({ rooms }) => rooms.flatMap((room) => room.beds)),
   );
+  const tasks = floors.flatMap((floor) =>
+    floor.departments.flatMap((department) =>
+      department.rooms.flatMap((room) =>
+        room.beds
+          .filter(({ state }) => ["awaiting_cleaning", "cleaning", "awaiting_release"].includes(state))
+          .map((bed) => ({ id: id(next++), bed, room, department, floor, step_started_at: minutesAgo(20) })),
+      ),
+    ),
+  );
+  const blocked = new Set<string>();
   /** An admission that is saved only when the next one arrives. */
   let late: (() => void) | null = null;
 
@@ -107,6 +132,11 @@ export async function startBedService() {
     trouble: null as Trouble | null,
     /** Every admission that arrived, with its justification. */
     admissions: [] as { bedId: string; bed_request_id: string; justification: string }[],
+    cleaningTrouble: null as CleaningTrouble | null,
+    /** Every step of a cleaning that arrived. */
+    steps: [] as string[],
+    /** The same as a click of someone else. */
+    takeStep,
     url: "",
     stop,
     start,
@@ -155,14 +185,65 @@ export async function startBedService() {
     return trouble === "saved, but the answer is lost" ? null : [201, { id: id(900) }];
   }
 
+  function takeStep(roomName: string, bedName: string, step: string) {
+    const task = tasks.find(({ room, bed }) => room.name === roomName && bed.name === bedName);
+    const to = STEPS[step]?.[1];
+    if (!task || !to) throw new Error(`No ${step} for ${roomName}-${bedName}`);
+    task.bed.state = to;
+    task.step_started_at = minutesAgo(0);
+  }
+
+  function receiveStep(taskId: string, step: string): [number, unknown] | null {
+    service.steps.push(step);
+    const { cleaningTrouble: trouble } = service;
+    service.cleaningTrouble = null;
+    const task = tasks.find((one) => one.id === taskId);
+    const [from, to] = STEPS[step] ?? [];
+    if (!task || !to) return [404, { detail: "not_found" }];
+
+    if (trouble === "the bed is blocked") {
+      tasks.splice(tasks.indexOf(task), 1);
+      task.bed.state = "blocked";
+      blocked.add(task.bed.id);
+      return [409, { detail: "task_closed" }];
+    }
+    if (trouble === "someone else does it first") takeStep(task.room.name, task.bed.name, step);
+    if (task.bed.state !== from) return [409, { detail: "step_changed" }];
+    if (trouble === "not saved, and the answer is lost") return null;
+    takeStep(task.room.name, task.bed.name, step);
+    return trouble === "saved, but the answer is lost" ? null : [200, { id: task.id, state: to }];
+  }
+
+  const listTasks = () =>
+    tasks.map(({ id, bed, room, department, floor, step_started_at }) => ({
+      id,
+      bed_id: bed.id,
+      bed_name: bed.name,
+      room_name: room.name,
+      department_name: department.name,
+      floor_id: floor.id,
+      floor_name: floor.name,
+      state: bed.state,
+      waiting_since: minutesAgo(95),
+      step_started_at,
+      started_by: bed.state === "awaiting_cleaning" ? null : "demo-cleaner",
+      rejection_note: bed.state === "awaiting_cleaning" ? "Piso ainda molhado perto da janela" : null,
+    }));
+
   function read(path: string, query: URLSearchParams): unknown {
     if (path === "/hospitals") {
       return [{ id: id(3), name: "Hospital Modelo", floors: floors.map((floor) => ({ ...floor, departments: [] })) }];
     }
     if (path === `/hospitals/${id(3)}/bed-requests`) return requests.map(({ body }) => body);
+    if (path === `/hospitals/${id(3)}/cleaning-tasks`) return listTasks();
     const [, kind, one, what] = path.split("/");
     if (kind === "floors") return floors.find((floor) => floor.id === one);
     if (kind === "beds" && what === "occupant") return occupants.get(one ?? "");
+    if (kind === "beds" && what === "block") {
+      return blocked.has(one ?? "")
+        ? { id: id(950), reason: "maintenance", note: null, started_at: minutesAgo(0) }
+        : undefined;
+    }
     if (kind === "beds" && what === "admission-check") {
       const found = requests.find(({ body }) => body.id === query.get("bed_request_id"));
       const bed = beds.find((bed) => bed.id === one);
@@ -183,10 +264,11 @@ export async function startBedService() {
     if (message.method === "POST") {
       let text = "";
       for await (const part of message) text += String(part);
-      const result = receiveAdmission(
-        pathname.split("/")[2] ?? "",
-        JSON.parse(text) as { bed_request_id: string; justification: string },
-      );
+      const [, kind, one = "", what = ""] = pathname.split("/");
+      const result =
+        kind === "cleaning-tasks"
+          ? receiveStep(one, what)
+          : receiveAdmission(one, JSON.parse(text) as { bed_request_id: string; justification: string });
       return result ? send(...result) : message.socket.destroy();
     }
     const found = read(pathname, searchParams);

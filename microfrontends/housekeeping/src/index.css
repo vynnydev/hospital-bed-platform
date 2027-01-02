@@ -1,0 +1,41 @@
+/* No reset and no fonts: the page that opens the queue brings them. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./design/tokens.css";
+@source "./";
+
+/* These follow the state of the bed, set by data-state. */
+@theme inline {
+  --color-icon: color-mix(in srgb, var(--tone) var(--icon-tone), var(--content));
+  --color-tinted: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  /* A warning, with the colour of what waits for someone. */
+  --color-alert: color-mix(in srgb, var(--awaiting-cleaning) var(--icon-tone), var(--content));
+  --color-notice: color-mix(in srgb, var(--awaiting-cleaning) 14%, var(--surface));
+}
+
+@layer base {
+  :root {
+    --icon-tone: 100%;
+    --awaiting-cleaning: #fbbf24;
+    --cleaning: #22d3ee;
+    --awaiting-release: #bef264;
+  }
+
+  :root[data-theme="light"] {
+    /* Darker, so the icon stays visible over its own colour. */
+    --icon-tone: 55%;
+    --awaiting-cleaning: #d08300;
+    --cleaning: #0693b8;
+    --awaiting-release: #6fa30f;
+  }
+
+  [data-state="awaiting_cleaning"] {
+    --tone: var(--awaiting-cleaning);
+  }
+  [data-state="cleaning"] {
+    --tone: var(--cleaning);
+  }
+  [data-state="awaiting_release"] {
+    --tone: var(--awaiting-release);
+  }
+}
