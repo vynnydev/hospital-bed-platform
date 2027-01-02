@@ -11,6 +11,7 @@
     "start": "node src/main.ts",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",
+    "contract": "node tools/print-schema.ts > schema.graphql",
     "test": "node --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

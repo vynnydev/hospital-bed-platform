@@ -43,7 +43,7 @@ Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na
 | Web | <http://localhost:5173> | Você |
 | Mapa de leitos já construído | <http://127.0.0.1:4174/beds/BedMap.js> | A casca da web |
 | Gateway | <http://127.0.0.1:8000/api/graphql>, com editor de consultas | A web |
-| Serviço de leitos | <http://127.0.0.1:8001/docs> | O gateway |
+| Serviço de leitos | [Swagger](http://127.0.0.1:8001/docs) ou [ReDoc](http://127.0.0.1:8001/redoc) | O gateway |
 | Banco | `127.0.0.1:5433` | O serviço de leitos |
 
 ### Mudar o mapa de leitos
@@ -96,6 +96,37 @@ Um comando por vez, para não travar uma máquina com pouca memória. Os comando
 O GitHub Actions roda tudo isso em cada PR, com o build, a conversa entre os apps e as verificações de segurança. Lista completa: [esteira de entrega](../plans/delivery-pipeline.md).
 
 Os testes com banco criam um esquema temporário e o apagam no fim. Os seus dados locais não mudam.
+
+## Ver e atualizar a documentação das APIs
+
+Com o `dev.sh` ligado:
+
+| API | Onde ler | Para que serve |
+|---|---|---|
+| Serviço de leitos, REST | [Swagger](http://127.0.0.1:8001/docs) | Testar uma operação, em **Try it out** |
+| Serviço de leitos, REST | [ReDoc](http://127.0.0.1:8001/redoc) | Ler tudo em sequência |
+| Gateway, GraphQL | [GraphiQL](http://127.0.0.1:8000/api/graphql), no ícone de livro | Escrever consultas com a documentação ao lado. Só em desenvolvimento |
+
+- **Testar grava de verdade** no seu banco local. Use só dados fictícios.
+- **As três páginas precisam de internet:** o navegador baixa a parte visual de fora. Os dados da API ficam na máquina.
+
+### Contratos
+
+Sem ligar nada, leia os arquivos [`openapi.json`](../../microservices/bed-service/openapi.json) e [`schema.graphql`](../../gateway/schema.graphql). Eles são gerados a partir do código: não mude à mão.
+
+Mudou uma rota, um campo ou uma descrição do serviço? Rode na raiz:
+
+```bash
+uv run --directory microservices/bed-service python -m bed_service.openapi > microservices/bed-service/openapi.json
+```
+
+Mudou o esquema do gateway?
+
+```bash
+npm --prefix gateway run contract
+```
+
+Os testes de cada componente falham, na máquina e na CI, se o arquivo estiver desatualizado ou se faltar uma descrição. Uma versão nova do FastAPI ou do GraphQL também pode mudar o arquivo: rode o mesmo comando.
 
 ## Rodar as imagens
 
