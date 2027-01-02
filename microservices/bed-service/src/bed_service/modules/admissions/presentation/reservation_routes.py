@@ -87,6 +87,10 @@ class ActiveReservation(BaseModel):
     reason: str
     reserved_at: datetime
     expires_at: datetime
+    transfer_id: Annotated[
+        UUID | None,
+        Field(description="Null when the patient waits for a bed, and not for a transfer"),
+    ]
 
 
 class ReservationReason(StrEnum):
@@ -97,6 +101,7 @@ class ReservationReason(StrEnum):
     RESERVATION_ENDED = "reservation_ended"
     REASON_REQUIRED = "reason_required"
     INVALID_DURATION = "invalid_duration"
+    HELD_FOR_TRANSFER = "held_for_transfer"
 
 
 class ReservationRefused(BaseModel):
@@ -111,6 +116,7 @@ RESERVATION = ActiveReservation(
     reason="Paciente em transporte",
     reserved_at=datetime(2027, 1, 4, 14, 0, tzinfo=UTC),
     expires_at=datetime(2027, 1, 4, 15, 30, tzinfo=UTC),
+    transfer_id=None,
 )
 
 
@@ -136,6 +142,7 @@ def get_reservation(bed_id: BedId, database: Database) -> ActiveReservation:
                 reason=reservation.reason,
                 reserved_at=reservation.reserved_at,
                 expires_at=reservation.expires_at,
+                transfer_id=reservation.transfer_id,
             )
     # It ended between the two reads.
     raise _not_found()
@@ -210,6 +217,10 @@ def create_reservation(bed_id: BedId, new: NewReservation, database: Database) -
         (
             ReservationRefused(detail=ReservationReason.RESERVATION_ENDED),
             "it was used or cancelled, or its deadline passed",
+        ),
+        (
+            ReservationRefused(detail=ReservationReason.HELD_FOR_TRANSFER),
+            "cancel the transfer, which frees the bed",
         ),
         REASON_REQUIRED,
     ),

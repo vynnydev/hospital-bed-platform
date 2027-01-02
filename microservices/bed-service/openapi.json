@@ -1407,6 +1407,12 @@
                       "detail": "reservation_ended"
                     }
                   },
+                  "held_for_transfer": {
+                    "summary": "held_for_transfer: cancel the transfer, which frees the bed",
+                    "value": {
+                      "detail": "held_for_transfer"
+                    }
+                  },
                   "reason_required": {
                     "summary": "reason_required: say why",
                     "value": {
@@ -1416,6 +1422,714 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ReservationRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals/{hospital_id}/transfers": {
+      "get": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "List the transfers between beds",
+        "description": "The open ones, oldest first, and then those that ended today. The order is not a priority.\n\nEmpty when the hospital does not exist.",
+        "operationId": "get_transfers_hospitals__hospital_id__transfers_get",
+        "parameters": [
+          {
+            "name": "hospital_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals`.",
+              "title": "Hospital Id"
+            },
+            "description": "From `GET /hospitals`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransferOfToday"
+                  },
+                  "title": "Response Get Transfers Hospitals  Hospital Id  Transfers Get"
+                },
+                "example": [
+                  {
+                    "id": "01970000-0000-7000-8000-000000000050",
+                    "admission_id": "01970000-0000-7000-8000-000000000010",
+                    "patient": {
+                      "id": "01970000-0000-7000-8000-000000000006",
+                      "name": "Íris Modelo",
+                      "birth_date": "1958-03-12",
+                      "gender": "female"
+                    },
+                    "state": "pending",
+                    "origin": {
+                      "bed_id": "01970000-0000-7000-8000-000000000005",
+                      "bed_name": "A",
+                      "room_name": "201",
+                      "department_name": "UTI",
+                      "floor_id": "01970000-0000-7000-8000-000000000002",
+                      "floor_name": "2º andar"
+                    },
+                    "needed_specialty": "internal_medicine",
+                    "reason": "Ar-condicionado do quarto com defeito",
+                    "requested_by": "demo-nurse",
+                    "requested_at": "2027-01-04T16:00:00Z"
+                  }
+                ]
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admissions/{admission_id}/transfers": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Ask for another bed",
+        "description": "The nursing team asks. No bed is held until the bed manager chooses one.",
+        "operationId": "create_transfer_admissions__admission_id__transfers_post",
+        "parameters": [
+          {
+            "name": "admission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /beds/{bed_id}/occupant`. Never the bed.",
+              "title": "Admission Id"
+            },
+            "description": "From `GET /beds/{bed_id}/occupant`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTransfer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The admission does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "admission_closed": {
+                    "summary": "admission_closed: the patient already left",
+                    "value": {
+                      "detail": "admission_closed",
+                      "warnings": []
+                    }
+                  },
+                  "already_requested": {
+                    "summary": "already_requested: the patient has an open transfer",
+                    "value": {
+                      "detail": "already_requested",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: the patient went to another bed meanwhile. Read it again",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/check": {
+      "get": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Check a bed before approving",
+        "description": "What to show before approving. It saves nothing, and approving checks everything again.\n\n- `refusal`: why this bed is not possible, even with a justification.\n- `warnings`: what needs a justification.",
+        "operationId": "check_transfer_transfers__transfer_id__check_get",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          },
+          {
+            "name": "bed_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Where the patient would go.",
+              "title": "Bed Id"
+            },
+            "description": "Where the patient would go."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferCheck"
+                },
+                "example": {
+                  "warnings": [
+                    "room_gender"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer or the bed does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/approve": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Approve a transfer and hold the new bed",
+        "description": "The patient stays in the same bed. At the deadline, the transfer is pending again.",
+        "operationId": "approve_transfers__transfer_id__approve_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferApproved"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050",
+                  "reservation_id": "01970000-0000-7000-8000-000000000041",
+                  "expires_at": "2027-01-04T18:30:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer or the bed does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: somebody approved it before. Read it again",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "bed_not_available": {
+                    "summary": "bed_not_available: it is in use, held, blocked or in cleaning",
+                    "value": {
+                      "detail": "bed_not_available",
+                      "warnings": []
+                    }
+                  },
+                  "different_hospital": {
+                    "summary": "different_hospital: going to another hospital is a departure",
+                    "value": {
+                      "detail": "different_hospital",
+                      "warnings": []
+                    }
+                  },
+                  "justification_required": {
+                    "summary": "justification_required: there are warnings, and the justification is empty",
+                    "value": {
+                      "detail": "justification_required",
+                      "warnings": [
+                        "room_gender"
+                      ]
+                    }
+                  },
+                  "invalid_duration": {
+                    "summary": "invalid_duration: less than 1 minute or more than 24 hours",
+                    "value": {
+                      "detail": "invalid_duration",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/reject": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Reject a transfer",
+        "description": "The bed manager says no while it is pending. The patient stays in the same bed.",
+        "operationId": "reject_transfers__transfer_id__reject_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: somebody approved it before. Read it again",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/withdraw": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Give up a transfer",
+        "description": "The nursing team gives up while it is pending. Then only the bed manager cancels.",
+        "operationId": "withdraw_transfers__transfer_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: somebody approved it before. Read it again",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{transfer_id}/cancel": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Cancel an approved transfer",
+        "description": "The chosen bed is available again, without cleaning. The patient stays in the same bed.",
+        "operationId": "cancel_transfers__transfer_id__cancel_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed.",
+              "title": "Transfer Id"
+            },
+            "description": "From `GET /hospitals/{hospital_id}/transfers`. Never the bed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferChanged"
+                },
+                "example": {
+                  "id": "01970000-0000-7000-8000-000000000050"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transfer does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused by a rule. Nothing was saved",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "transfer_closed": {
+                    "summary": "transfer_closed: it was rejected or cancelled, or the patient left",
+                    "value": {
+                      "detail": "transfer_closed",
+                      "warnings": []
+                    }
+                  },
+                  "step_changed": {
+                    "summary": "step_changed: it is pending: nobody approved it, or the deadline of the bed passed",
+                    "value": {
+                      "detail": "step_changed",
+                      "warnings": []
+                    }
+                  },
+                  "reason_required": {
+                    "summary": "reason_required: say why",
+                    "value": {
+                      "detail": "reason_required",
+                      "warnings": []
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRefused"
                 }
               }
             }
@@ -1747,7 +2461,7 @@
           "discharge"
         ],
         "summary": "Confirm that the patient left",
-        "description": "Closes the admission. The bed goes to cleaning, never straight to available.",
+        "description": "Closes the admission. The bed goes to cleaning, never straight to available.\n\nAn open transfer is cancelled, and the bed chosen for it is available again.",
         "operationId": "create_departure_admissions__admission_id__departure_post",
         "parameters": [
           {
@@ -2303,6 +3017,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Expires At"
+          },
+          "transfer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Id",
+            "description": "Null when the patient waits for a bed, and not for a transfer"
           }
         },
         "type": "object",
@@ -2312,7 +3039,8 @@
           "patient",
           "reason",
           "reserved_at",
-          "expires_at"
+          "expires_at",
+          "transfer_id"
         ],
         "title": "ActiveReservation"
       },
@@ -2399,6 +3127,49 @@
           "id"
         ],
         "title": "Admitted"
+      },
+      "Approval": {
+        "properties": {
+          "bed_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Id",
+            "description": "Where the patient goes. An available bed of the same hospital"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "From 1 to 1440, which is 24 hours. Two hours when it is not informed"
+          },
+          "justification": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Justification",
+            "description": "Required when there are warnings. No personal data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bed_id"
+        ],
+        "title": "Approval",
+        "examples": [
+          {
+            "bed_id": "01970000-0000-7000-8000-000000000008",
+            "justification": "Único leito livre no andar",
+            "minutes": 120
+          }
+        ]
       },
       "Bed": {
         "properties": {
@@ -2711,6 +3482,24 @@
             "date": "2027-01-08"
           }
         ]
+      },
+      "ExpiredChoice": {
+        "properties": {
+          "bed": {
+            "$ref": "#/components/schemas/TransferBed"
+          },
+          "expired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expired At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bed",
+          "expired_at"
+        ],
+        "title": "ExpiredChoice"
       },
       "Floor": {
         "properties": {
@@ -3085,6 +3874,38 @@
           }
         ]
       },
+      "NewTransfer": {
+        "properties": {
+          "needed_specialty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialty"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the patient needs in the new bed. Null gives no warning"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "description": "Required. No personal or health data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewTransfer",
+        "examples": [
+          {
+            "needed_specialty": "internal_medicine",
+            "reason": "Ar-condicionado do quarto com defeito"
+          }
+        ]
+      },
       "Occupant": {
         "properties": {
           "admission_id": {
@@ -3353,7 +4174,8 @@
           "different_hospital",
           "reservation_ended",
           "reason_required",
-          "invalid_duration"
+          "invalid_duration",
+          "held_for_transfer"
         ],
         "title": "ReservationReason"
       },
@@ -3452,6 +4274,315 @@
           "state"
         ],
         "title": "StepTaken"
+      },
+      "TransferApproved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reservation Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reservation_id",
+          "expires_at"
+        ],
+        "title": "TransferApproved"
+      },
+      "TransferBed": {
+        "properties": {
+          "bed_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bed Id"
+          },
+          "bed_name": {
+            "type": "string",
+            "title": "Bed Name"
+          },
+          "room_name": {
+            "type": "string",
+            "title": "Room Name"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "floor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Floor Id"
+          },
+          "floor_name": {
+            "type": "string",
+            "title": "Floor Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bed_id",
+          "bed_name",
+          "room_name",
+          "department_name",
+          "floor_id",
+          "floor_name"
+        ],
+        "title": "TransferBed",
+        "description": "Where somebody finds the bed. Its state comes from `GET /floors/{floor_id}`."
+      },
+      "TransferChanged": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "TransferChanged"
+      },
+      "TransferCheck": {
+        "properties": {
+          "refusal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransferRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityWarning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "TransferCheck",
+        "description": "`refusal` is what no justification changes."
+      },
+      "TransferEnd": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "description": "Required. No personal or health data",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TransferEnd",
+        "examples": [
+          {
+            "reason": "O quarto foi consertado"
+          }
+        ]
+      },
+      "TransferOfToday": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "admission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Admission Id"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TransferState"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/TransferBed",
+            "description": "Where the patient was when somebody asked"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransferBed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chosen bed. Null while nobody chose one, or after its deadline"
+          },
+          "reserved_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Until",
+            "description": "Only while approved. Then it is pending again"
+          },
+          "expired_choice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpiredChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why an approved transfer is pending again"
+          },
+          "needed_specialty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "requested_by": {
+            "type": "string",
+            "title": "Requested By"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "discharge_ordered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discharge Ordered At",
+            "description": "The patient is about to leave the hospital"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason",
+            "description": "Null while open, or when the patient left the hospital"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "admission_id",
+          "patient",
+          "state",
+          "origin",
+          "destination",
+          "reserved_until",
+          "expired_choice",
+          "needed_specialty",
+          "reason",
+          "requested_by",
+          "requested_at",
+          "discharge_ordered_at",
+          "ended_at",
+          "end_reason"
+        ],
+        "title": "TransferOfToday"
+      },
+      "TransferRefusal": {
+        "type": "string",
+        "enum": [
+          "admission_closed",
+          "already_requested",
+          "transfer_closed",
+          "step_changed",
+          "reason_required",
+          "bed_not_available",
+          "different_hospital",
+          "justification_required",
+          "invalid_duration"
+        ],
+        "title": "TransferRefusal"
+      },
+      "TransferRefused": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/TransferRefusal"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityWarning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "TransferRefused"
+      },
+      "TransferState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected",
+          "cancelled"
+        ],
+        "title": "TransferState"
       },
       "ValidationError": {
         "properties": {
@@ -3563,6 +4694,10 @@
     {
       "name": "reservations",
       "description": "A bed held for one patient, for a limited time."
+    },
+    {
+      "name": "transfers",
+      "description": "Moving a patient to another bed of the same hospital."
     },
     {
       "name": "discharge",

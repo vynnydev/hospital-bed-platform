@@ -98,6 +98,8 @@ def cancel_reservation(
             break
     else:
         raise ReservationRefusedError(ReservationRefusal.RESERVATION_ENDED)
+    if reservation.transfer_id:
+        raise ReservationRefusedError(ReservationRefusal.HELD_FOR_TRANSFER)
     reason = ensure_explained(reason)
 
     # Straight to available: nobody used the bed.

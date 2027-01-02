@@ -42,7 +42,7 @@
 | Bloqueio | `BedBlock` | Leito fora de uso, com motivo: manutenção, isolamento, falta temporária de equipe ou outro |
 | Tarefa de limpeza | `CleaningTask` | Pedido para limpar um leito. É criada pelo sistema quando o leito precisa de limpeza |
 | Liberação | `release` | Conferência da enfermagem que devolve o leito limpo ao uso |
-| Transferência | `BedTransfer` | Mudança de um paciente internado para outro leito do mesmo hospital |
+| Transferência de leito | `BedTransfer` | Mudança de um paciente internado para outro leito do mesmo hospital. Ir para outro hospital é uma saída |
 | Alerta de compatibilidade | `CompatibilityWarning` | Aviso de que o leito pode não ser adequado. Permite seguir com justificativa |
 | Evento de auditoria | `AuditEvent` | Registro de quem fez o quê, quando e em qual leito. Não é alterado nem apagado |
 

@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import Connection, select, update
+from sqlalchemy import ColumnElement, Connection, select, update
 
 from bed_service.modules.beds.domain.layout import BedState
 from bed_service.modules.beds.domain.placed_bed import BedPlace, PlacedBed
@@ -54,19 +54,32 @@ class SqlBedStore:
         )
 
     def lock(self, bed_id: UUID) -> PlacedBed | None:
-        # The room comes first: the gender warning depends on who is in the other beds.
-        # Always in this order, so two transactions never wait for each other.
-        room_id = select(beds.c.room_id).where(beds.c.id == bed_id).scalar_subquery()
-        for row in (
-            select(rooms.c.id).where(rooms.c.id == room_id),
-            select(beds.c.id).where(beds.c.id == bed_id),
-        ):
-            # key_share: new rows may still point to the locked one.
-            self._connection.execute(row.with_for_update(key_share=True))
+        self._hold([bed_id])
         # Read after the lock, so it sees what the previous transaction saved.
         return self.find(bed_id)
 
+    def lock_both(self, one: UUID, another: UUID) -> tuple[PlacedBed | None, PlacedBed | None]:
+        self._hold([one, another])
+        return self.find(one), self.find(another)
+
+    def _hold(self, bed_ids: Collection[UUID]) -> None:
+        # The rooms come first: the gender warning depends on who is in the other beds.
+        # Always in this order, so two transactions never wait for each other.
+        room_ids = select(beds.c.room_id).where(beds.c.id.in_(bed_ids))
+        for rows in (
+            select(rooms.c.id).where(rooms.c.id.in_(room_ids)).order_by(rooms.c.id),
+            select(beds.c.id).where(beds.c.id.in_(bed_ids)).order_by(beds.c.id),
+        ):
+            # key_share: new rows may still point to the locked ones.
+            self._connection.execute(rows.with_for_update(key_share=True))
+
     def places_in(self, hospital_id: UUID, states: Collection[BedState]) -> list[BedPlace]:
+        return self._places(floors.c.hospital_id == hospital_id, beds.c.state.in_(states))
+
+    def places_of(self, bed_ids: Collection[UUID]) -> list[BedPlace]:
+        return self._places(beds.c.id.in_(bed_ids))
+
+    def _places(self, *conditions: ColumnElement[bool]) -> list[BedPlace]:
         rows = self._connection.execute(
             select(
                 beds.c.id.label("bed_id"),
@@ -78,7 +91,7 @@ class SqlBedStore:
                 floors.c.name.label("floor_name"),
             )
             .select_from(beds.join(rooms).join(departments).join(floors))
-            .where(floors.c.hospital_id == hospital_id, beds.c.state.in_(states))
+            .where(*conditions)
         )
         return [BedPlace(**row._mapping) for row in rows]
 

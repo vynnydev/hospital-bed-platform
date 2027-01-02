@@ -160,6 +160,8 @@ Teste no editor, em <http://127.0.0.1:8000/api/graphql>:
 | `admissionCheck(bedId: "...", bedRequestId: "...")` | O que impede a internação e os alertas, antes de confirmar |
 | `bedOccupant(bedId: "...")` | Quem está no leito, a internação, a alta prevista e a alta dada. Vazio se não houver ninguém |
 | `bedReservation(bedId: "...")` | Para quem o leito está reservado, o motivo e o prazo. Vazio se não estiver, ou se o prazo passou |
+| `transfers(hospitalId: "...")` | Transferências de leito do hospital: as abertas, por hora do pedido, e as encerradas hoje |
+| `transferCheck(transferId: "...", bedId: "...")` | O que impede a aprovação e os alertas do leito escolhido |
 | `bedBlock(bedId: "...")` | Por que o leito está bloqueado e desde quando. Vazio se não estiver |
 | `cleaningTasks(hospitalId: "...")` | Leitos em limpeza ou à espera dela ou da liberação. Quem espera há mais tempo vem antes |
 
@@ -221,10 +223,55 @@ mutation {
 | `patient_already_reserved` | O paciente já tem outro leito reservado |
 | `different_hospital` | O pedido é de outro hospital |
 | `reservation_ended` | A reserva já foi usada, cancelada ou venceu |
+| `held_for_transfer` | O leito espera uma transferência. Cancele a transferência |
 | `reason_required` | Falta o motivo |
 | `invalid_duration` | O prazo precisa ficar entre 1 minuto e 24 horas |
 | `not_found` | O leito, o pedido ou a reserva não existe |
 | Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `bedReservation` antes de tentar de novo |
+
+### Pedir e aprovar uma transferência de leito
+
+É a troca de leito de um paciente internado, no mesmo hospital. Pegue a internação em `bedOccupant`:
+
+```graphql
+mutation {
+  requestTransfer(input: { admissionId: "...", neededSpecialty: surgery, reason: "..." }) {
+    ... on TransferSaved { transferId }
+    ... on TransferRefused { reason }
+  }
+}
+```
+
+Depois, escolha um leito livre em `floor` e aprove:
+
+```graphql
+mutation {
+  approveTransfer(input: { transferId: "...", bedId: "...", minutes: 60, justification: "..." }) {
+    ... on TransferSaved { transferId reservedUntil }
+    ... on TransferRefused { reason warnings }
+  }
+}
+```
+
+- **Aprovar:** reserva o destino. O paciente continua no leito de origem. Iniciar e concluir a troca ainda não existem.
+- **Prazo:** `minutes` é opcional, como na reserva. Se ele acabar, o pedido volta a pendente, e `expiredChoice` mostra o leito perdido.
+- **Encerrar:** `rejectTransfer` e `withdrawTransfer` valem enquanto o pedido está pendente. `cancelTransfer` vale depois da aprovação e libera o destino. As três recebem `transferId` e `reason`.
+- **Saída do paciente:** `confirmDeparture` cancela a transferência aberta e libera o destino.
+- **Textos:** o motivo é obrigatório, e a justificativa só quando há alerta. Os dois vão para a auditoria. Não escreva neles dados pessoais nem de saúde.
+
+| Resposta | O que significa |
+|---|---|
+| `admission_closed` | O paciente já saiu |
+| `already_requested` | O paciente já tem um pedido aberto |
+| `step_changed` | Outra pessoa mudou o pedido antes, ou o prazo do destino acabou. Consulte `transfers` |
+| `transfer_closed` | O pedido já terminou |
+| `bed_not_available` | O leito escolhido não está livre |
+| `different_hospital` | O leito é de outro hospital. Ir para lá é uma saída |
+| `justification_required` | Há alerta, e falta a justificativa |
+| `reason_required` | Falta o motivo |
+| `invalid_duration` | O prazo precisa ficar entre 1 minuto e 24 horas |
+| `not_found` | A internação, o pedido ou o leito não existe |
+| Erro `RESULT_UNKNOWN` | **Pode ter funcionado:** consulte `transfers` antes de tentar de novo |
 
 ### Bloquear e desbloquear um leito
 

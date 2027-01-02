@@ -132,6 +132,7 @@ class SqlAdmissionStore:
             select(
                 admissions.c.id,
                 bed_occupancies.c.bed_id,
+                admissions.c.bed_request_id,
                 admissions.c.admitted_at,
                 admissions.c.expected_discharge_date,
                 admissions.c.discharge_ordered_at,

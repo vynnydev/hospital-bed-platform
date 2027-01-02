@@ -51,6 +51,24 @@ interface CancelReservationInput {
   reason: string;
 }
 
+interface RequestTransferInput {
+  admissionId: string;
+  neededSpecialty?: string | null;
+  reason: string;
+}
+
+interface ApproveTransferInput {
+  transferId: string;
+  bedId: string;
+  minutes?: number | null;
+  justification?: string | null;
+}
+
+interface EndTransferInput {
+  transferId: string;
+  reason: string;
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An id becomes part of an address, so nothing but an id may pass. */
@@ -107,6 +125,30 @@ function reservationResult({ status, body }: PostAnswer) {
   return { __typename: "ReservationRefused", reason };
 }
 
+const TRANSFER_NOT_FOUND = { __typename: "TransferRefused", reason: "not_found", warnings: [] };
+
+/** What the mutations that change a transfer answer, from the answer of the service. */
+function transferResult({ status, body }: PostAnswer) {
+  if (status === "not_found") return TRANSFER_NOT_FOUND;
+  if (status === "refused") {
+    const { detail, warnings } = body as { detail: string; warnings: string[] };
+    return { __typename: "TransferRefused", reason: detail, warnings };
+  }
+  const { id, expires_at } = body as { id: string; expires_at?: string };
+  return { __typename: "TransferSaved", transferId: id, reservedUntil: expires_at };
+}
+
+/** The transfer ends, and the patient stays in the same bed. */
+async function endTransfer(
+  { requestId, services }: GatewayContext,
+  { transferId, reason }: EndTransferInput,
+  action: "reject" | "withdraw" | "cancel",
+) {
+  if (!areIds(transferId)) return TRANSFER_NOT_FOUND;
+  const path = `/transfers/${encodeURIComponent(transferId)}/${action}`;
+  return transferResult(await services.bedService.post(path, { reason }, requestId));
+}
+
 const RESERVATION_NOT_FOUND = { __typename: "ReservationRefused", reason: "not_found" };
 
 const BED_NOT_FOUND = { __typename: "BedChangeRefused", reason: "not_found" };
@@ -159,6 +201,21 @@ export const schema = createSchema<GatewayContext>({
         "From hospitals."
         hospitalId: ID!
       ): [CleaningTask!]!
+      """
+      Transfers between beds of one hospital: the open ones, oldest first, and then those that ended
+      today. The order is not a priority.
+      """
+      transfers(
+        "From hospitals."
+        hospitalId: ID!
+      ): [BedTransfer!]!
+      "What to show before approving. Null when the transfer or the bed does not exist."
+      transferCheck(
+        "From transfers."
+        transferId: ID!
+        "Where the patient would go. From floor."
+        bedId: ID!
+      ): TransferCheck
     }
 
     "Each one is sent once, and a refusal saves nothing. Who did it goes to the audit, as a fictional user."
@@ -243,6 +300,177 @@ export const schema = createSchema<GatewayContext>({
       After RESULT_UNKNOWN, read bedReservation before trying again.
       """
       cancelReservation(input: CancelReservationInput!): CancelReservationResult!
+      """
+      The nursing team asks for another bed of the same hospital. No bed is held yet.
+      Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      requestTransfer(input: RequestTransferInput!): TransferResult!
+      """
+      The bed manager chooses the new bed, which is held until a deadline. The patient does not move.
+      Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      approveTransfer(input: ApproveTransferInput!): TransferResult!
+      """
+      The bed manager says no to a pending transfer. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      rejectTransfer(input: EndTransferInput!): TransferResult!
+      """
+      The nursing team gives up a pending transfer. Never repeated by the gateway.
+      After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      withdrawTransfer(input: EndTransferInput!): TransferResult!
+      """
+      The bed manager cancels an approved transfer, and the chosen bed is available again.
+      Never repeated by the gateway. After RESULT_UNKNOWN, read transfers before trying again.
+      """
+      cancelTransfer(input: EndTransferInput!): TransferResult!
+    }
+
+    "Who needs another bed, and why."
+    input RequestTransferInput {
+      "From bedOccupant."
+      admissionId: ID!
+      "What the patient needs in the new bed. Without it, the specialty gives no warning."
+      neededSpecialty: Specialty
+      "Goes to the audit. At most 500 characters. No personal or health data."
+      reason: String!
+    }
+
+    "Where the patient goes, and for how long the bed is held."
+    input ApproveTransferInput {
+      "From transfers."
+      transferId: ID!
+      "An available bed of the same hospital, from floor."
+      bedId: ID!
+      "From 1 minute to 24 hours. Two hours when it is not informed."
+      minutes: Int
+      "Required when there are warnings. Goes to the audit. At most 500 characters."
+      justification: String
+    }
+
+    "Which transfer ends, and why."
+    input EndTransferInput {
+      "From transfers."
+      transferId: ID!
+      "Goes to the audit. At most 500 characters. No personal or health data."
+      reason: String!
+    }
+
+    "Read __typename to know which one came."
+    union TransferResult = TransferSaved | TransferRefused
+
+    "The change was saved."
+    type TransferSaved {
+      transferId: ID!
+      "ISO 8601. Only after an approval: the deadline of the chosen bed."
+      reservedUntil: String
+    }
+
+    "Nothing was saved."
+    type TransferRefused {
+      "The rule that refused."
+      reason: TransferRefusal!
+      "What needs a justification. Empty for the other reasons."
+      warnings: [CompatibilityWarning!]!
+    }
+
+    "What the service would answer now. Approving checks everything again."
+    type TransferCheck {
+      "Why this bed is not possible, with or without a justification."
+      refusal: TransferRefusal
+      "What needs a justification. Empty when nothing does, or when there is a refusal."
+      warnings: [CompatibilityWarning!]!
+    }
+
+    "Why a transfer did not change."
+    enum TransferRefusal {
+      "The patient already left the hospital."
+      admission_closed
+      "The patient has an open transfer."
+      already_requested
+      "It was rejected or cancelled, or the patient left."
+      transfer_closed
+      "Somebody changed it before, or the deadline of the bed passed. Read it again."
+      step_changed
+      "The reason is empty."
+      reason_required
+      "The chosen bed is in use, held, blocked or in cleaning."
+      bed_not_available
+      "The chosen bed is in another hospital. Going there is a departure, not a transfer."
+      different_hospital
+      "There are warnings, and the justification is empty."
+      justification_required
+      "Less than 1 minute or more than 24 hours."
+      invalid_duration
+      "The admission, the transfer or the bed does not exist."
+      not_found
+    }
+
+    "A patient who changes beds in the same hospital."
+    type BedTransfer {
+      id: ID!
+      admissionId: ID!
+      "Who changes beds."
+      patient: Patient!
+      "The step now. At the deadline of the chosen bed, it is pending again."
+      state: TransferState!
+      "Where the patient was when somebody asked."
+      origin: BedPlace!
+      "The chosen bed. Null while nobody chose one, or after its deadline."
+      destination: BedPlace
+      "ISO 8601. Null when it is not approved."
+      reservedUntil: String
+      "Why an approved transfer is pending again. Null for the others."
+      expiredChoice: ExpiredChoice
+      "Null when nobody informed it."
+      neededSpecialty: Specialty
+      "What the nursing team wrote."
+      reason: String!
+      "Who asked. A fictional user."
+      requestedBy: String!
+      "ISO 8601."
+      requestedAt: String!
+      "ISO 8601. The patient is about to leave the hospital. Null while the discharge is not ordered."
+      dischargeOrderedAt: String
+      "ISO 8601. Null while it is open."
+      endedAt: String
+      "Null while it is open, or when it ended because the patient left the hospital."
+      endReason: String
+    }
+
+    "The step of a transfer."
+    enum TransferState {
+      "Waits for the bed manager to choose a bed."
+      pending
+      "The new bed is held, and the patient is still in the first one."
+      approved
+      "The bed manager said no."
+      rejected
+      "Somebody gave up, or the patient left the hospital."
+      cancelled
+    }
+
+    "A chosen bed that was lost, because nobody used it in time."
+    type ExpiredChoice {
+      "The bed that was held."
+      bed: BedPlace!
+      "ISO 8601."
+      expiredAt: String!
+    }
+
+    "Where somebody finds a bed."
+    type BedPlace {
+      bedId: ID!
+      "The name inside the room."
+      bedName: String!
+      "The room."
+      roomName: String!
+      "The department."
+      departmentName: String!
+      floorId: ID!
+      "The floor."
+      floorName: String!
     }
 
     "Which bed, for whom and for how long."
@@ -305,6 +533,8 @@ export const schema = createSchema<GatewayContext>({
       reason_required
       "Less than 1 minute or more than 24 hours."
       invalid_duration
+      "The bed waits for a transfer. Cancelling the transfer frees it."
+      held_for_transfer
       "The bed, the request or the reservation does not exist."
       not_found
     }
@@ -321,6 +551,8 @@ export const schema = createSchema<GatewayContext>({
       reservedAt: String!
       "ISO 8601. From this moment on, the bed is available."
       expiresAt: String!
+      "Null when the patient waits for a bed, and not for a transfer."
+      transferId: ID
     }
 
     "The bed held for a patient who waits."
@@ -809,6 +1041,24 @@ export const schema = createSchema<GatewayContext>({
           requestId,
         );
       },
+      transfers(_parent, { hospitalId }: { hospitalId: string }, { requestId, services }) {
+        if (!areIds(hospitalId)) return [];
+        return services.bedService.get(
+          `/hospitals/${encodeURIComponent(hospitalId)}/transfers`,
+          requestId,
+        );
+      },
+      transferCheck(
+        _parent,
+        { transferId, bedId }: { transferId: string; bedId: string },
+        { requestId, services },
+      ) {
+        if (!areIds(transferId, bedId)) return null;
+        return services.bedService.get(
+          `/transfers/${encodeURIComponent(transferId)}/check?bed_id=${encodeURIComponent(bedId)}`,
+          requestId,
+        );
+      },
     },
     Mutation: {
       async admitPatient(
@@ -884,6 +1134,65 @@ export const schema = createSchema<GatewayContext>({
           await services.bedService.post(path, { reason: input.reason }, requestId),
         );
       },
+      async requestTransfer(
+        _parent,
+        { input }: { input: RequestTransferInput },
+        { requestId, services },
+      ) {
+        if (!areIds(input.admissionId)) return TRANSFER_NOT_FOUND;
+        const answer = await services.bedService.post(
+          `/admissions/${encodeURIComponent(input.admissionId)}/transfers`,
+          { needed_specialty: input.neededSpecialty ?? null, reason: input.reason },
+          requestId,
+        );
+        return transferResult(answer);
+      },
+      async approveTransfer(
+        _parent,
+        { input }: { input: ApproveTransferInput },
+        { requestId, services },
+      ) {
+        if (!areIds(input.transferId, input.bedId)) return TRANSFER_NOT_FOUND;
+        const answer = await services.bedService.post(
+          `/transfers/${encodeURIComponent(input.transferId)}/approve`,
+          {
+            bed_id: input.bedId,
+            minutes: input.minutes ?? null,
+            justification: input.justification ?? "",
+          },
+          requestId,
+        );
+        return transferResult(answer);
+      },
+      rejectTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
+        endTransfer(context, input, "reject"),
+      withdrawTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
+        endTransfer(context, input, "withdraw"),
+      cancelTransfer: (_parent, { input }: { input: EndTransferInput }, context) =>
+        endTransfer(context, input, "cancel"),
+    },
+    BedTransfer: {
+      admissionId: (transfer: { admission_id: string }) => transfer.admission_id,
+      reservedUntil: (transfer: { reserved_until: string | null }) => transfer.reserved_until,
+      expiredChoice: (transfer: { expired_choice: object | null }) => transfer.expired_choice,
+      neededSpecialty: (transfer: { needed_specialty: string | null }) => transfer.needed_specialty,
+      requestedBy: (transfer: { requested_by: string }) => transfer.requested_by,
+      requestedAt: (transfer: { requested_at: string }) => transfer.requested_at,
+      dischargeOrderedAt: (transfer: { discharge_ordered_at: string | null }) =>
+        transfer.discharge_ordered_at,
+      endedAt: (transfer: { ended_at: string | null }) => transfer.ended_at,
+      endReason: (transfer: { end_reason: string | null }) => transfer.end_reason,
+    },
+    ExpiredChoice: {
+      expiredAt: (choice: { expired_at: string }) => choice.expired_at,
+    },
+    BedPlace: {
+      bedId: (place: { bed_id: string }) => place.bed_id,
+      bedName: (place: { bed_name: string }) => place.bed_name,
+      roomName: (place: { room_name: string }) => place.room_name,
+      departmentName: (place: { department_name: string }) => place.department_name,
+      floorId: (place: { floor_id: string }) => place.floor_id,
+      floorName: (place: { floor_name: string }) => place.floor_name,
     },
     BedRequest: {
       neededSpecialty: (request: { needed_specialty: string | null }) => request.needed_specialty,
@@ -901,6 +1210,7 @@ export const schema = createSchema<GatewayContext>({
       bedRequestId: (reservation: { bed_request_id: string }) => reservation.bed_request_id,
       reservedAt: (reservation: { reserved_at: string }) => reservation.reserved_at,
       expiresAt: (reservation: { expires_at: string }) => reservation.expires_at,
+      transferId: (reservation: { transfer_id?: string | null }) => reservation.transfer_id,
     },
     HeldBed: {
       reservationId: (held: { reservation_id: string }) => held.reservation_id,
