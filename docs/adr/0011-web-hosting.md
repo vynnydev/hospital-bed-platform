@@ -6,7 +6,7 @@
 
 ## Contexto
 
-- A web são arquivos estáticos. Ela chama `/api/graphql` **no mesmo endereço**, em `microfrontends/beds/src/gateway-client.ts`.
+- A web são arquivos estáticos. Ela chama `/api/graphql` **no mesmo endereço**, no `gateway-client.ts` de cada aplicativo.
 - Ainda não há login. A API não pode ficar aberta à internet.
 - Não há domínio próprio.
 - A web será dividida em aplicativos publicados em separado (microfrontends).
@@ -31,12 +31,13 @@ Uma pasta por aplicativo, no mesmo S3 e no mesmo CloudFront.
 
 | Arquivo | Cache |
 |---|---|
-| `index.html` da casca e entrada de cada aplicativo, com nome fixo | O navegador confere sempre |
+| Páginas da casca, `index.html` e `limpeza.html`, e entrada de cada aplicativo, com nome fixo | O navegador confere sempre |
 | Arquivos com hash no nome | Um ano, sem conferir |
 
 - Os arquivos com hash sobem primeiro, e a entrada por último.
 - Publicar não apaga a versão anterior: alguém pode estar com a página aberta. A limpeza não pode ser só pela idade.
-- Arquivo que falta devolve erro, nunca o `index.html`.
+- **Endereços conhecidos:** `/` entrega `index.html`, e `/limpeza` entrega `limpeza.html`. No S3, a função do CloudFront faz essa troca.
+- Arquivo que falta ou endereço desconhecido devolve erro, nunca o `index.html`.
 - O mapa de importação fica dentro do HTML. A política de segurança de conteúdo autoriza só ele, pelo hash, sem liberar outros scripts.
 
 ## Alternativas
@@ -79,7 +80,7 @@ Parar os serviços e o banco não zera a conta: balanceador, disco e segredo som
 
 Nada foi testado na AWS. Na primeira demonstração:
 
-1. A página e o mapa abrem do IP autorizado. De outra rede, a página e `/api/graphql` respondem 403.
+1. `/` e `/limpeza` abrem do IP autorizado, também ao recarregar, e outro endereço responde erro. De outra rede, a página e `/api/graphql` respondem 403.
 2. A conta aceita o *VPC origins*. Se não aceitar: balanceador público que só atende o CloudFront, com um segredo no cabeçalho.
 3. Publicar um aplicativo não quebra quem está com a página aberta.
 4. O navegador aceita o mapa de importação e recusa outro script no HTML.

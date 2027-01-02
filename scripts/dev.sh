@@ -33,15 +33,18 @@ trap 'exit 143' TERM
 uv run --directory microservices/bed-service alembic upgrade head
 (cd microservices/bed-service && .venv/bin/python -m bed_service.seed)
 
-# The shell opens the built map, and the program that serves it needs the files.
-npm --prefix microfrontends/beds run build
+# The shell opens the built apps, and the programs that serve them need the files.
+apps=(beds housekeeping)
+for app in "${apps[@]}"; do npm --prefix "microfrontends/$app" run build; done
 
 set -m
 # Without "uv run": it would repeat the stop signal, and uvicorn can hang when it gets two.
 (cd microservices/bed-service && exec .venv/bin/uvicorn bed_service.main:app --port 8001 --reload --reload-dir src) & pids+=($!)
 npm --prefix gateway run dev & pids+=($!)
-npm --prefix microfrontends/beds run build:watch & pids+=($!)
-npm --prefix microfrontends/beds run preview & pids+=($!)
+for app in "${apps[@]}"; do
+  npm --prefix "microfrontends/$app" run build:watch & pids+=($!)
+  npm --prefix "microfrontends/$app" run preview & pids+=($!)
+done
 npm --prefix microfrontends/shell run dev & pids+=($!)
 set +m
 

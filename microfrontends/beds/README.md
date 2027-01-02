@@ -37,4 +37,4 @@ Um por vez: `npm run typecheck`, `npm run lint`, `npm test` e `npm run build`.
 - **Casca:** ela espera `BedMap.js` em `/beds/`. Mudar o nome ou o endereço pede mudança no `beds.manifest.json` dela.
 - **React:** vem da casca. A versão desta pasta serve para os testes e para abrir sozinho, e precisa ser a mesma.
 - **Gateway:** o esquema GraphQL, em `/api/graphql`, no mesmo endereço da página.
-- **`src/design`:** cabeçalho, tema e cores. É uma cópia, igual em cada aplicativo.
+- **`src/design`:** cabeçalho, menu, tema e cores. É uma cópia, igual em cada aplicativo.

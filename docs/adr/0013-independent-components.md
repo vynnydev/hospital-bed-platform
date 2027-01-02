@@ -14,8 +14,9 @@
 **Cada componente instala, testa e constrói sozinho. Nenhum usa arquivo de outra pasta.**
 
 - **Cada um tem o seu:** dependências, versões, configurações, testes, `.env.example` e README.
-- **Cabeçalho, tema e cores são copiados** em `src/design` de cada aplicativo da web. Enquanto estiverem no mesmo repositório, `scripts/check-design.sh` avisa se uma cópia ficar diferente.
-- **A casca conhece o mapa por um contrato,** o arquivo `beds.manifest.json`: o endereço público e o que ele oferece. Na máquina, `BEDS_URL` diz onde o mapa está rodando.
+- **Cabeçalho, menu, tema e cores são copiados** em `src/design` de cada aplicativo da web. Enquanto estiverem no mesmo repositório, `scripts/check-design.sh` avisa se uma cópia ficar diferente.
+- **O acesso ao gateway também é copiado** (`gateway-client.ts` e `use-answer.ts`), e o mesmo script confere. Só essas cópias ficam fora da contagem de código repetido do SonarCloud. O custo: corrigir um erro nelas é corrigir em cada aplicativo.
+- **A casca conhece cada aplicativo por um contrato,** `beds.manifest.json` e `housekeeping.manifest.json`: o endereço público e o que ele oferece. Na máquina, `BEDS_URL` e `HOUSEKEEPING_URL` dizem onde cada um está rodando.
 - **`e2e/` é a exceção:** testa o produto inteiro, então conhece várias partes.
 
 ### O que continua ligado, por contrato
@@ -24,7 +25,7 @@
 |---|---|
 | Web e gateway | O esquema GraphQL |
 | Gateway e serviço de leitos | A API REST |
-| Casca e aplicativos da web | `beds.manifest.json` e o React, que a casca fornece |
+| Casca e aplicativos da web | Um `.manifest.json` por aplicativo, os endereços do menu e o React, que a casca fornece |
 
 ### O que não separar
 
@@ -38,7 +39,7 @@ Na CI, o job de cada componente copia a pasta dele para fora do repositório. In
 
 | Opção | Por que não |
 |---|---|
-| Pacote publicado, com versão | Conta, publicação e versões para manter, com só dois aplicativos |
+| Pacote publicado, com versão | Conta, publicação e versões para manter, com só três aplicativos |
 | A casca desenha o cabeçalho | O título e os filtros do mapa ficam nele: as partes ficariam mais presas |
 | Manter a pasta comum | Nenhum aplicativo sai sozinho |
 
@@ -46,7 +47,7 @@ Na CI, o job de cada componente copia a pasta dele para fora do repositório. In
 
 - **Ganho:** mover um componente para outro repositório é copiar a pasta, com o histórico se for preciso.
 - **Ganho:** a casca é construída sem o mapa, e em qualquer ordem.
-- **Custo:** mudar uma cor pede a mesma mudança em cada aplicativo.
+- **Custo:** mudar uma cor ou o menu pede a mesma mudança em cada aplicativo.
 - **Custo:** uma instalação por aplicativo, com mais disco e mais tempo.
 - **Risco:** versões diferentes do React em cada aplicativo. O Dependabot atualiza todos no mesmo PR, e os testes de `e2e/` abrem o produto inteiro.
 - **Risco:** o mapa mudar o nome do que oferece sem avisar a casca. Os mesmos testes falham.

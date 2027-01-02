@@ -12,8 +12,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       federation({
         name: "shell",
-        // The contract with the app: its public address and what it offers. Nothing of it is needed here.
-        remotes: { beds: "./beds.manifest.json" },
+        // The contract with each app: its public address and what it offers. Nothing of it is needed here.
+        remotes: { beds: "./beds.manifest.json", housekeeping: "./housekeeping.manifest.json" },
         shared,
         dts: false,
         // Experimental, so the version of the plugin is exact.
@@ -22,7 +22,9 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
     ],
-    build: { target: "esnext" },
+    // One page for each address. Another address is an error, never the first page.
+    appType: "mpa",
+    build: { target: "esnext", rolldownOptions: { input: ["index.html", "limpeza.html"] } },
     server: {
       port: 5173,
       strictPort: true,
@@ -30,6 +32,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": env.GATEWAY_URL ?? "http://127.0.0.1:8000",
         "/beds/": env.BEDS_URL ?? "http://127.0.0.1:4174",
+        "/housekeeping/": env.HOUSEKEEPING_URL ?? "http://127.0.0.1:4175",
       },
     },
     preview: { host: "127.0.0.1", port: 4173, strictPort: true },
