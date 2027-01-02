@@ -18,11 +18,14 @@ OPERATIONS: list[tuple[str, str, dict[str, Any]]] = [
     for path, methods in API["paths"].items()
     for method, operation in methods.items()
 ]
-each_operation = pytest.mark.parametrize(
-    ("path", "method", "operation"),
-    OPERATIONS,
-    ids=[f"{method} {path}" for path, method, _ in OPERATIONS],
-)
+
+
+def for_each(operations: list[tuple[str, str, dict[str, Any]]]) -> pytest.MarkDecorator:
+    return pytest.mark.parametrize(
+        ("path", "method", "operation"),
+        operations,
+        ids=[f"{method} {path}" for path, method, _ in operations],
+    )
 
 
 def json_of(answer: dict[str, Any]) -> dict[str, Any]:
@@ -43,7 +46,7 @@ def test_the_file_is_current() -> None:
     )
 
 
-@each_operation
+@for_each(OPERATIONS)
 def test_each_operation_explains_itself(path: str, method: str, operation: dict[str, Any]) -> None:
     default_summary = operation["operationId"].split(f"_{path.split('/')[1]}")[0]
 
@@ -57,12 +60,10 @@ def test_each_operation_explains_itself(path: str, method: str, operation: dict[
             assert {"example", "examples"} & json_of(answer).keys(), status
 
 
-@each_operation
+@for_each([item for item in OPERATIONS if "requestBody" in item[2]])
 def test_the_example_of_each_body_is_accepted(
     path: str, method: str, operation: dict[str, Any]
 ) -> None:
-    if "requestBody" not in operation:
-        return
     app = create_app()
     # Without a database, an accepted body ends in 500. A refused one ends in 422, before it.
     app.dependency_overrides[get_engine] = lambda: None
