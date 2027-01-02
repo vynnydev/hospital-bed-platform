@@ -286,6 +286,7 @@ Decisões e evidências: [planejamento](docs/plans/product-plan.md). Tudo o que 
 - [x] Base: gateway, serviço de leitos, web e CI
 - [ ] **Fase 1, leitos:** cadastro, mapa, internação, alta, limpeza, transferência e histórico
 - [ ] **Fase 2, operação:** login, alertas, atualização ao vivo e indicadores
+- [ ] **Fase 2b, rede de unidades:** cadastro de hospitais pelos dados abertos e pedido de vaga entre unidades
 - [ ] **Fase 3, IA de gestão:** assistente só de leitura e previsão de ocupação, mantida apenas se errar menos que uma média simples
 - [ ] **Fase 4, nuvem:** AWS com Terraform, testado antes na máquina local. As imagens e o controle de gasto já estão prontos
 - [ ] **Fase 5, depois:** financeiro primeiro, em seguida mapa 3D com dados reais, filas do SUS e módulos da clínica

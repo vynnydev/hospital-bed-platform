@@ -1,7 +1,7 @@
 # 0010. Serviços da AWS escolhidos pela necessidade
 
 - **Situação:** aceita em 28/12/2026. **Nenhum recurso foi criado.**
-- **Vale para:** as fases 2 a 4. A fase 1 roda só na máquina local
+- **Vale para:** as fases 2 a 5. A fase 1 roda só na máquina local
 - **Complementada por:** [0011](0011-web-hosting.md), que define a hospedagem da web, e [0012](0012-microfrontends.md), que divide a web em microfrontends
 
 ## Contexto

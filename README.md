@@ -286,6 +286,7 @@ Decisions and evidence: [product plan](docs/plans/product-plan.md). What each pe
 - [x] Foundation: gateway, bed service, web app and CI
 - [ ] **Phase 1, beds:** registry, map, admission, discharge, cleaning, transfer and history
 - [ ] **Phase 2, operation:** login, alerts, live updates and indicators
+- [ ] **Phase 2b, network of units:** hospital registry from open data and bed requests between units
 - [ ] **Phase 3, management AI:** read-only assistant and occupancy forecast, kept only if it beats a simple average
 - [ ] **Phase 4, cloud:** AWS with Terraform, tested locally first. The images and the spend control are ready
 - [ ] **Phase 5, later:** finance first, then the 3D map with real data, public health queues and clinic modules
