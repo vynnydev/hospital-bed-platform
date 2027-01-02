@@ -51,7 +51,7 @@ Regras e fontes em [telemedicine.md](telemedicine.md).
 | Ações no mapa | Cartão do leito escolhido: bloquear, desbloquear, registrar a alta e a saída, liberar ou reprovar a limpeza, sempre com confirmação | Protótipo, fase 1 |
 | Internar paciente | Abre no leito livre: pedidos em ordem de espera, alertas e justificativa | Pronta, com dados do banco |
 | Ficha do leito | Estado, ações e histórico | Estado, paciente e internação prontos. O resto em protótipo, fase 1 |
-| Painel | Tempo da alta ao leito livre | Protótipo, fase 2 |
+| Painel | Seis números do hospital, por área, e o tempo da alta ao leito livre | Protótipo, fase 2 |
 | Limpeza | Fila por espera, para usar no celular | Pronta, com dados do banco |
 | Transferências | Pedido, aprovação e troca | Protótipo, fase 1 |
 | Movimentos do dia | Entradas, saídas e transferências previstas para hoje, por área | Protótipo |
