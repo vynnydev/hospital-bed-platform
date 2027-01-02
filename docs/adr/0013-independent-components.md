@@ -15,6 +15,7 @@
 
 - **Cada um tem o seu:** dependências, versões, configurações, testes, `.env.example` e README.
 - **Cabeçalho, menu, tema e cores são copiados** em `src/design` de cada aplicativo da web. Enquanto estiverem no mesmo repositório, `scripts/check-design.sh` avisa se uma cópia ficar diferente.
+- **O acesso ao gateway também é copiado** (`gateway-client.ts` e `use-answer.ts`), e o mesmo script confere. Só essas cópias ficam fora da contagem de código repetido do SonarCloud. O custo: corrigir um erro nelas é corrigir em cada aplicativo.
 - **A casca conhece cada aplicativo por um contrato,** `beds.manifest.json` e `housekeeping.manifest.json`: o endereço público e o que ele oferece. Na máquina, `BEDS_URL` e `HOUSEKEEPING_URL` dizem onde cada um está rodando.
 - **`e2e/` é a exceção:** testa o produto inteiro, então conhece várias partes.
 

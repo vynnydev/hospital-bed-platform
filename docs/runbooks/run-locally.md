@@ -92,7 +92,7 @@ Um comando por vez, para não travar uma máquina com pouca memória. Os comando
 | Casca, estilo | `npm --prefix microfrontends/shell run lint` |
 | Casca, testes | `npm --prefix microfrontends/shell test` |
 | Casca, build | `npm --prefix microfrontends/shell run build` |
-| Visual igual em todos os aplicativos | `./scripts/check-design.sh` |
+| Visual e acesso ao gateway iguais em todos os aplicativos | `./scripts/check-design.sh` |
 | Web inteira, no navegador | `npm --prefix e2e test` |
 | Links da documentação | `python3 scripts/check_docs.py` |
 

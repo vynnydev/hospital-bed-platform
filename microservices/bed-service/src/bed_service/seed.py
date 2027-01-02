@@ -63,8 +63,9 @@ def _seed_hospital(engine: Engine) -> bool:
 
 def _seed_patients(engine: Engine) -> bool:
     patients = build_example_patients(build_example_hospital(), datetime.now(UTC))
-    # A list, and not a generator: every patient is loaded, also after the first new one.
-    return any([_seed_patient(engine, example) for example in patients])
+    # All of them first: `any` alone would stop after the first new patient.
+    loaded = [_seed_patient(engine, example) for example in patients]
+    return any(loaded)
 
 
 def _seed_patient(engine: Engine, example: ExamplePatient) -> bool:

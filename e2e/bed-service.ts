@@ -230,6 +230,9 @@ export async function startBedService() {
       rejection_note: bed.state === "awaiting_cleaning" ? "Piso ainda molhado perto da janela" : null,
     }));
 
+  const findBlock = (bedId: string) =>
+    blocked.has(bedId) ? { id: id(950), reason: "maintenance", note: null, started_at: minutesAgo(0) } : undefined;
+
   function read(path: string, query: URLSearchParams): unknown {
     if (path === "/hospitals") {
       return [{ id: id(3), name: "Hospital Modelo", floors: floors.map((floor) => ({ ...floor, departments: [] })) }];
@@ -239,11 +242,7 @@ export async function startBedService() {
     const [, kind, one, what] = path.split("/");
     if (kind === "floors") return floors.find((floor) => floor.id === one);
     if (kind === "beds" && what === "occupant") return occupants.get(one ?? "");
-    if (kind === "beds" && what === "block") {
-      return blocked.has(one ?? "")
-        ? { id: id(950), reason: "maintenance", note: null, started_at: minutesAgo(0) }
-        : undefined;
-    }
+    if (kind === "beds" && what === "block") return findBlock(one ?? "");
     if (kind === "beds" && what === "admission-check") {
       const found = requests.find(({ body }) => body.id === query.get("bed_request_id"));
       const bed = beds.find((bed) => bed.id === one);

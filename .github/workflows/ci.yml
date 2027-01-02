@@ -193,7 +193,7 @@ jobs:
       - *uv
       - name: Documentation links
         run: python3 scripts/check_docs.py
-      - name: Same design in every web app
+      - name: Same copies in every web app
         run: scripts/check-design.sh
       - name: Workflow syntax
         env:

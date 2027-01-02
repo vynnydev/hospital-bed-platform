@@ -179,12 +179,13 @@ function HospitalQueue({ hospital, source, hospitalChoices }: Readonly<HospitalQ
   const card = (task: WorkTask) => {
     const isAsking = action.phase === "asking" && action.taskId === task.id && action.state === task.state;
     const isBusy = action.phase === "busy" && action.taskId === task.id;
+    const freePhase = isAsking ? "asking" : "idle";
     return (
       <TaskCard
         key={task.id}
         task={task}
         now={readAt}
-        phase={isBusy ? "busy" : isAsking ? "asking" : "idle"}
+        phase={isBusy ? "busy" : freePhase}
         isLocked={action.phase === "busy" || action.phase === "unanswered"}
         onAsk={() => {
           setAction({ phase: "asking", taskId: task.id, state: task.state });
@@ -312,6 +313,7 @@ interface FreshnessProps {
 /** How old the queue is. The button stays the same element, so it keeps the focus. */
 function Freshness({ readAt, hasFailed, isReading, onRead }: Readonly<FreshnessProps>) {
   const time = timeOf(readAt);
+  const action = hasFailed ? "Tentar de novo" : "Atualizar";
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p role="alert" className="flex gap-2 empty:hidden">
@@ -330,7 +332,7 @@ function Freshness({ readAt, hasFailed, isReading, onRead }: Readonly<FreshnessP
         className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-raised px-5 aria-disabled:opacity-60"
       >
         <Icon name="again" className="stroke-current" />
-        {isReading ? "Atualizando…" : hasFailed ? "Tentar de novo" : "Atualizar"}
+        {isReading ? "Atualizando…" : action}
       </button>
     </div>
   );
