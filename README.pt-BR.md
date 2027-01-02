@@ -56,7 +56,7 @@ Um leito não fica livre quando o paciente sai. Ainda falta limpar, conferir e l
 
 ![Protótipo de hospitais: prédio isométrico com um andar aberto, cada bloco é um leito](docs/images/hospitals.png)
 
-> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre. Os serviços também já reservam, bloqueiam e limpam leitos, registram a alta e a saída e reservam o novo leito de quem troca de leito no mesmo hospital. As telas para isso são o próximo passo.
+> **Situação: em desenvolvimento.** A base já funciona: serviços, gateway, web e CI. O mapa de leitos já mostra os dados do banco. Pelo mapa, já dá para internar um paciente fictício em um leito livre, e a página da limpeza inicia e conclui a limpeza dos leitos. Os serviços também já reservam e bloqueiam leitos, conferem a limpeza, registram a alta e a saída e reservam o novo leito de quem troca de leito no mesmo hospital. As telas para isso são o próximo passo.
 
 ## Telas
 
@@ -231,6 +231,10 @@ A internação de verdade, com os alertas e a justificativa:
 
 ![Janela Internar paciente na web real: dois alertas e o campo de justificativa](docs/images/admission-app.png)
 
+O menu leva à fila de limpeza, em <http://localhost:5173/limpeza>. A imagem usa os dados dos testes:
+
+![Fila de limpeza na web real: um leito em limpeza e outro na fila, com o motivo da reprovação](docs/images/cleaning-app.png)
+
 Para abrir os protótipos, rode o comando abaixo e acesse <http://localhost:5500/bed-map.html>.
 
 ```bash
@@ -244,6 +248,7 @@ uv run --directory microservices/bed-service pytest -m "not integration"
 npm --prefix gateway test
 npm --prefix microfrontends/shell test
 npm --prefix microfrontends/beds test
+npm --prefix microfrontends/housekeeping test
 npm --prefix e2e test
 ```
 
@@ -251,7 +256,7 @@ O último abre a web em um navegador de verdade, que precisa ser [baixado uma ve
 
 ### Produto inteiro, no GitHub
 
-A cada PR, o GitHub Actions liga um computador temporário com a web, o gateway, o serviço de leitos e um PostgreSQL de verdade. O teste de ponta a ponta (E2E) interna um paciente fictício no navegador, recarrega a página e confere se o leito continua ocupado. No fim, tudo é apagado.
+A cada PR, o GitHub Actions liga um computador temporário com a web, o gateway, o serviço de leitos e um PostgreSQL de verdade. O teste de ponta a ponta (E2E) interna um paciente fictício no navegador, recarrega a página e confere se o leito continua ocupado. Depois, inicia e conclui uma limpeza. No fim, tudo é apagado.
 
 ![Do envio do código ao resultado: o computador temporário, os programas, o banco e os cinco passos do teste](docs/diagrams/architecture/ci-whole-product.png)
 
@@ -265,6 +270,7 @@ Todo PR passa pelas mesmas verificações: testes, conversa entre os apps, links
 | `microservices/bed-service` | Leitos, internações, bloqueios e limpeza |
 | `microfrontends/shell` | Casca da web: abre a página e cada aplicativo |
 | `microfrontends/beds` | Mapa de leitos, [publicado em separado](docs/adr/0012-microfrontends.md) |
+| `microfrontends/housekeeping` | Fila de limpeza, também publicada em separado |
 | `e2e` | Testes do produto inteiro em um navegador de verdade, a única pasta que conhece várias partes |
 | `docs` | Planos, regras, decisões, diagramas e protótipos |
 | `infra` | PostgreSQL local, as imagens rodando juntas e o [Terraform](infra/terraform/README.md) para a AWS, ainda não aplicado |

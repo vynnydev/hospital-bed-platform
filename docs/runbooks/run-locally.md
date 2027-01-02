@@ -36,28 +36,31 @@ Um comando sobe o banco, os serviços e a web:
 ./scripts/dev.sh
 ```
 
-Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos. São 37 pacientes internados e 8 à espera de um leito, todos inventados.
+Abra <http://localhost:5173>. `Ctrl+C` para tudo e mantém os dados do banco. Na primeira vez, o script cria o Hospital Modelo, fictício, com 3 andares e 67 leitos. São 37 pacientes internados e 8 à espera de um leito, todos inventados. Outros 6 já saíram, e os leitos deles estão na limpeza. Um banco criado antes recebe só o que falta.
 
 | Parte | Endereço | Quem chama |
 |---|---|---|
 | Web | <http://localhost:5173> | Você |
 | Mapa de leitos já construído | <http://127.0.0.1:4174/beds/BedMap.js> | A casca da web |
+| Limpeza já construída | <http://127.0.0.1:4175/housekeeping/CleaningQueue.js> | A casca da web |
 | Gateway | <http://127.0.0.1:8000/api/graphql>, com editor de consultas | A web |
 | Serviço de leitos | [Swagger](http://127.0.0.1:8001/docs) ou [ReDoc](http://127.0.0.1:8001/redoc) | O gateway |
 | Banco | `127.0.0.1:5433` | O serviço de leitos |
 
-### Mudar o mapa de leitos
+### Mudar o mapa ou a limpeza
 
-A web tem uma casca, em `microfrontends/shell`, e um aplicativo por assunto. O mapa fica em `microfrontends/beds`. O motivo está na [ADR 0012](../adr/0012-microfrontends.md).
+A web tem uma casca, em `microfrontends/shell`, e um aplicativo por assunto. O mapa fica em `microfrontends/beds`, e a limpeza, em `microfrontends/housekeeping`. O motivo está na [ADR 0012](../adr/0012-microfrontends.md).
 
-- **Com o `dev.sh`:** depois de mudar o mapa, espere o build terminar e recarregue a página.
+- **Com o `dev.sh`:** depois de mudar um aplicativo, espere o build terminar e recarregue a página.
 - **Só o mapa, com a mudança na hora:** com o `dev.sh` ligado, rode em outro terminal e abra <http://localhost:5174/beds/>:
 
 ```bash
 npm --prefix microfrontends/beds run dev
 ```
 
-### Mudar o cabeçalho, o tema ou as cores
+- **Só a limpeza:** o mesmo, com `microfrontends/housekeeping` e <http://localhost:5175/housekeeping/>.
+
+### Mudar o cabeçalho, o menu, o tema ou as cores
 
 Cada aplicativo tem a própria cópia, em `src/design`. Faça a mesma mudança em todos e confira:
 
@@ -77,7 +80,7 @@ Abra <http://localhost:5500/dashboard.html>.
 
 ## Conferir antes de um PR
 
-Um comando por vez, para não travar uma máquina com pouca memória. Os comandos da casca valem para o mapa, com `--prefix microfrontends/beds`, e para o gateway, com `--prefix gateway`.
+Um comando por vez, para não travar uma máquina com pouca memória. Os comandos da casca valem para o mapa, com `--prefix microfrontends/beds`, para a limpeza, com `--prefix microfrontends/housekeeping`, e para o gateway, com `--prefix gateway`.
 
 | Parte | Comando |
 |---|---|
@@ -364,14 +367,14 @@ Depois, baixe o navegador deles, perto de 130 MB:
 npm --prefix e2e exec -- playwright install --only-shell chromium
 ```
 
-- O teste faz o build do `web-beds` e da casca e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
-- O código do gateway roda dentro do teste, então o gateway e os dois aplicativos também precisam do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `e2e/bed-service.ts`, que também sabe perder uma resposta.
+- O teste faz o build da casca, do mapa e da limpeza e abre a página no Chromium, sem janela. Não precisa de banco nem dos outros programas ligados.
+- O código do gateway roda dentro do teste, então o gateway e os três aplicativos da web também precisam do `npm ci`. Só o serviço de leitos é simulado: um servidor HTTP em `e2e/bed-service.ts`, que também sabe perder uma resposta.
 - O esquema do gateway confere cada consulta da web e cada resposta simulada. Se um dos dois mudar sozinho, o teste falha.
-- Roda um teste por vez, sem repetir os que falham. As portas 4173 e 4174 precisam estar livres.
+- Roda um teste por vez, sem repetir os que falham. As portas 4173, 4174 e 4175 precisam estar livres.
 
 ### Com o banco de verdade, só na CI
 
-O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado.
+O job `smoke` liga a web, o gateway, o serviço e o PostgreSQL, sem nada simulado. O teste `e2e/admission.smoke.ts` interna um paciente, recarrega a página e confere o leito ocupado. O `e2e/cleaning.smoke.ts` inicia e conclui a limpeza de um leito do mesmo jeito.
 
 - **Grava no banco**, e a auditoria não pode ser apagada. Por isso, só roda no GitHub Actions e em um banco que começa vazio. O `npm --prefix e2e test` não o inclui.
 - Fora da CI, `scripts/smoke.sh` só aplica as migrações e faz as duas consultas de sempre.
@@ -405,7 +408,7 @@ Para criar só os dados fictícios: `uv run --directory microservices/bed-servic
 | `Field required` para `database_url`, ou `BED_SERVICE_URL must be an http(s) URL` | Falta o `.env`, ou ele está sem uma linha do `.env.example` |
 | `Unexpected error` na resposta do gateway | O motivo está no terminal, com o mesmo código do cabeçalho `x-request-id` |
 | `error getting credentials` ao baixar a imagem no WSL | O WSL não conseguiu falar com o Docker Desktop do Windows. Tente de novo ou reinicie o Docker Desktop |
-| A tela mostra "Esta parte do sistema não abriu" | O `web-beds` não foi construído ou não está rodando na porta 4174. O motivo está no terminal do `dev.sh` |
+| A tela mostra "Esta parte do sistema não abriu" | O aplicativo daquela página não foi construído ou não está rodando: porta 4174 para o mapa, 4175 para a limpeza. O motivo está no terminal do `dev.sh` |
 | Senha recusada depois de mudar o `.env` | O PostgreSQL guarda a senha da primeira vez. `down -v` recria o banco e **apaga os dados locais** |
 
 ## Por que cada dependência existe

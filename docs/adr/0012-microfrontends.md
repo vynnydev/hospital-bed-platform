@@ -1,8 +1,9 @@
 # 0012. Web dividida em microfrontends
 
 - **Situação:** aceita em 29/12/2026
-- **Vale para:** `microfrontends/shell` e os próximos aplicativos da web
+- **Vale para:** `microfrontends/shell` e os aplicativos da web
 - **Ajustada por:** [0013](0013-independent-components.md), em 31/12/2026: cada aplicativo tem as próprias dependências e a própria cópia do visual
+- **Revista em:** 01/01/2027, com o segundo aplicativo
 
 ## Contexto
 
@@ -12,9 +13,10 @@
 
 ## Decisão
 
-- **Uma casca e poucos aplicativos.** Começa com a casca e `web-beds`. `web-housekeeping` nasce com a função de limpeza.
+- **Uma casca e poucos aplicativos.** Hoje, a casca, `web-beds` e `web-housekeeping`, a fila de limpeza.
 - **Um por público e assunto,** não um por microserviço.
 - **Todos falam só com o gateway.** Um aplicativo não importa código de outro: a ligação entre eles é o endereço da página.
+- **Uma página para cada endereço, com links comuns.** `/` é `index.html`, e `/limpeza` é `limpeza.html`. Não há código nem biblioteca de rotas: recarregar, voltar e o foco ficam com o navegador.
 - **Module Federation no modo `hostProvidesAllShared`,** do plugin oficial para Vite. A casca fornece o React, e o navegador liga as partes por um mapa de importação.
 - **Versão exata do plugin,** 1.26.3, a que foi medida.
 - **O estilo de cada aplicativo vai dentro do JavaScript dele.** Chegam juntos ou não chegam, então a tela nunca abre sem estilo. Também é um pedido a menos e não exige exceção na política de segurança de conteúdo.
@@ -34,6 +36,16 @@
 | **Modo escolhido, como entrou** | **125,8 KB** | **+7%** |
 
 Limite definido antes de medir: 20%. Navegador com cache vazio e arquivos comprimidos.
+
+Em 01/01/2027, contra a mesma base de 117,2 KB:
+
+| | Primeiro carregamento | Aumento |
+|---|---:|---:|
+| Mapa, já com a internação, antes do segundo aplicativo | 128,6 KB | +10% |
+| **Mapa, em `/`, com o segundo aplicativo** | **129,2 KB** | **+10%** |
+| **Limpeza, em `/limpeza`** | **124,9 KB** | **+7%** |
+
+Cada endereço baixa só o seu aplicativo. O segundo entrou sem remendo no plugin. O tempo até a tela aparecer não foi medido de novo.
 
 Tempo até o mapa aparecer, em um 4G lento simulado. Mediana de 15 aberturas intercaladas, na mesma máquina:
 
@@ -57,12 +69,14 @@ Um sem o outro não resolve: o tempo volta para perto de 2 s.
 | Um aplicativo só | Mais simples, mas a divisão ficaria mais cara a cada tela |
 | Pacotes juntados no build | Publicar um obriga a publicar todos. É o **plano B**, com as mesmas pastas |
 | Modo padrão do Module Federation | Passou do limite de tamanho |
+| Os dois aplicativos na mesma página, com troca por código | Pede código de rotas e deixa dois estilos na página, um podendo mudar o outro |
 | iframe | Pior para celular, teclado e endereço |
 
 ## Consequências
 
 - **Ganho:** se o `web-beds` não carregar, a casca abre e avisa. Ele também pode ser publicado sozinho, sem refazer a casca.
-- **Custo:** mais builds, mais peças e um recurso experimental. O primeiro carregamento cresce 7%.
+- **Custo:** mudar de página carrega a página de novo, com os arquivos já no cache. O andar escolhido no mapa se perde.
+- **Custo:** mais builds, mais peças e um recurso experimental. O primeiro carregamento cresceu 7% na divisão.
 - **Cache:** mudar só uma cor do mapa faz o navegador baixar de novo o arquivo inteiro do `web-beds`, de cerca de 8 KB.
 - **Ordem de construção:** nenhuma. A casca conhece o `web-beds` por um contrato, e não pelos arquivos dele.
 - **Desenvolvimento:** no `web-beds` sozinho, a mudança aparece na hora. Dentro da casca, é preciso recarregar a página.
@@ -73,13 +87,14 @@ Um sem o outro não resolve: o tempo volta para perto de 2 s.
 ## Como conferimos
 
 - Os 11 testes do Playwright de antes da divisão passaram sem nenhuma linha alterada, e a foto da tela é idêntica.
-- Um teste tira do ar cada arquivo do `web-beds`, um por vez, e exige o aviso. Se o estilo voltar a ser um arquivo à parte, ele falha.
-- Outro teste confere que a página pede o `web-beds` antes de a casca rodar.
+- Um teste tira do ar cada arquivo de cada aplicativo, um por vez, e exige o aviso. Com um fora do ar, o outro continua abrindo. Se o estilo voltar a ser um arquivo à parte, ele falha.
+- Outro teste confere que cada página pede o seu aplicativo antes de a casca rodar, e que não pede o outro.
+- Os testes também abrem, recarregam e voltam entre `/` e `/limpeza`. Um endereço desconhecido responde 404.
 
 ## O que ainda não foi testado
 
-Celular real, Firefox, Safari, dois aplicativos ao mesmo tempo e a navegação entre endereços. A ligação pelo endereço da página é uma decisão, ainda sem prova.
+Celular real, Firefox e Safari. Dois aplicativos na mesma página também não: nenhum endereço faz isso.
 
 ## Quando rever
 
-Trocar pelo plano B se o plugin remover o modo, se a espera incomodar no celular, ou se a segunda parte exigir novos remendos.
+Trocar pelo plano B se o plugin remover o modo, se a espera incomodar no celular, ou se um aplicativo novo exigir remendos.

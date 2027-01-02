@@ -56,7 +56,7 @@ A bed is not free the moment a patient leaves. It still has to be cleaned, check
 
 ![Hospitals prototype: isometric building with one floor open, each block is a bed](docs/images/hospitals.png)
 
-> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed. The services also reserve, block and clean beds, record discharges and departures, and hold a new bed for a patient who changes beds in the same hospital. The screens for that come next.
+> **Status: work in progress.** The foundation runs: services, gateway, web app and CI. The bed map already shows data from the database. From the map, a fictional patient can be admitted to a free bed, and the cleaning page starts and finishes the cleaning of beds. The services also reserve and block beds, check the cleaning, record discharges and departures, and hold a new bed for a patient who changes beds in the same hospital. The screens for that come next.
 
 ## Screens
 
@@ -231,6 +231,10 @@ The real admission, with the warnings and the reason:
 
 ![The Internar paciente window in the real web app: two warnings and the reason field](docs/images/admission-app.png)
 
+The menu leads to the cleaning queue, at <http://localhost:5173/limpeza>. The picture uses the data of the tests:
+
+![Cleaning queue in the real web app: one bed being cleaned and one waiting, with the reason of the rejection](docs/images/cleaning-app.png)
+
 To open the prototypes, run the command below and visit <http://localhost:5500/bed-map.html>.
 
 ```bash
@@ -244,6 +248,7 @@ uv run --directory microservices/bed-service pytest -m "not integration"
 npm --prefix gateway test
 npm --prefix microfrontends/shell test
 npm --prefix microfrontends/beds test
+npm --prefix microfrontends/housekeeping test
 npm --prefix e2e test
 ```
 
@@ -251,7 +256,7 @@ The last one opens the web app in a real browser, which has to be [downloaded on
 
 ### The whole product, on GitHub
 
-On every pull request, GitHub Actions starts a temporary machine with the web app, the gateway, the bed service and a real PostgreSQL. The end-to-end (E2E) test admits a fictional patient in the browser, reloads the page and checks that the bed is still occupied. At the end, everything is erased.
+On every pull request, GitHub Actions starts a temporary machine with the web app, the gateway, the bed service and a real PostgreSQL. The end-to-end (E2E) test admits a fictional patient in the browser, reloads the page and checks that the bed is still occupied. Then it starts and finishes a cleaning. At the end, everything is erased.
 
 ![From the push to the result, in Portuguese: the temporary machine, the programs, the database and the five steps of the test](docs/diagrams/architecture/ci-whole-product.png)
 
@@ -265,6 +270,7 @@ Every pull request goes through the same checks: tests, the apps talking to each
 | `microservices/bed-service` | Beds, admissions, blocks and cleaning |
 | `microfrontends/shell` | Shell of the web app: opens the page and each app |
 | `microfrontends/beds` | Bed map, [published on its own](docs/adr/0012-microfrontends.md) |
+| `microfrontends/housekeeping` | Cleaning queue, also published on its own |
 | `e2e` | Tests of the whole product in a real browser, the only folder that knows several parts |
 | `docs` | Plans, rules, decisions, diagrams and prototypes, in Portuguese |
 | `infra` | Local PostgreSQL, the images running together and [Terraform](infra/terraform/README.md) for AWS, not applied yet |
