@@ -20,7 +20,7 @@ def run_migrations(engine: Engine, revision: str) -> None:
     config = Config(ALEMBIC_INI)
     with engine.connect() as connection:
         config.attributes["connection"] = connection
-        (command.downgrade if revision == "base" else command.upgrade)(config, revision)
+        (command.downgrade if revision in ("base", "-1") else command.upgrade)(config, revision)
 
 
 def schema_version(engine: Engine) -> str | None:

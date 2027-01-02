@@ -110,8 +110,13 @@ bed_reservations = Table(
     Column("outcome", enum_column(ReservationOutcome, "outcome")),
     # Only when the bed is held for a patient who is in another one.
     Column("transfer_id", ForeignKey("bed_transfers.id"), index=True),
+    # With it, the deadline does not count: see Reservation.is_active.
+    Column("transit_started_at", DateTime(timezone=True)),
     CheckConstraint("expires_at > reserved_at", name="deadline_after_start"),
     CheckConstraint("(ended_at IS NULL) = (outcome IS NULL)", name="ended_with_outcome"),
+    CheckConstraint(
+        "transit_started_at IS NULL OR transfer_id IS NOT NULL", name="transit_of_transfer"
+    ),
 )
 
 ONE_OPEN_RESERVATION_PER_BED = one_open(

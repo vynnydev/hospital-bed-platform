@@ -27,6 +27,13 @@ const ending = (name: string, action: string) => ({
   refusals: ["transfer_closed", "step_changed", "reason_required"],
 });
 
+const step = (name: string, action: string, body: object, refusals: string[]) => ({
+  ...ending(name, action),
+  query: (id = TRANSFER_ID) => mutation(name, `transferId: "${id}"`),
+  body,
+  refusals: ["transfer_closed", "step_changed", "reservation_expired", ...refusals],
+});
+
 const actions = [
   {
     name: "requestTransfer",
@@ -60,6 +67,8 @@ const actions = [
   ending("rejectTransfer", "reject"),
   ending("withdrawTransfer", "withdraw"),
   ending("cancelTransfer", "cancel"),
+  step("startTransfer", "start", { justification: "" }, ["justification_required"]),
+  step("completeTransfer", "complete", {}, []),
 ];
 
 for (const { name, query, path, body, answer, reservedUntil, refusals } of actions) {
@@ -132,6 +141,17 @@ test("an approval with warnings asks for a justification, which is sent with the
   });
 });
 
+test("starting sends the justification of a new warning", async (t) => {
+  const { calls, gateway } = await startRecording(t, json(200, { id: TRANSFER_ID }));
+
+  await ask(
+    gateway,
+    mutation("startTransfer", `transferId: "${TRANSFER_ID}", justification: "Combinado"`),
+  );
+
+  assert.deepEqual(JSON.parse(calls[0]?.body ?? ""), { justification: "Combinado" });
+});
+
 const CHECK = (bedId = BED_ID) =>
   `{ transferCheck(transferId: "${TRANSFER_ID}", bedId: "${bedId}") { refusal warnings } }`;
 
@@ -151,7 +171,7 @@ test("the check says what prevents the approval, and null is for what does not e
 });
 
 const LIST = (hospitalId = HOSPITAL_ID) => `{ transfers(hospitalId: "${hospitalId}") {
-  id admissionId state reservedUntil neededSpecialty reason requestedBy requestedAt
+  id admissionId state reservedUntil transitStartedAt neededSpecialty reason requestedBy requestedAt
   dischargeOrderedAt endedAt endReason patient { name }
   origin { bedId bedName roomName departmentName floorId floorName }
   destination { bedId } expiredChoice { expiredAt bed { bedId } }
@@ -191,13 +211,21 @@ test("the list keeps the order of the service and says where each patient goes",
     reserved_until: UNTIL,
     expired_choice: null,
   };
-  const { calls, gateway } = await startRecording(t, json(200, [pending, approved]));
+  const going = {
+    ...approved,
+    id: "t3",
+    state: "in_progress",
+    reserved_until: null,
+    transit_started_at: UNTIL,
+  };
+  const { calls, gateway } = await startRecording(t, json(200, [pending, approved, going]));
 
   const first = {
     id: "t1",
     admissionId: ADMISSION_ID,
     state: "pending",
     reservedUntil: null,
+    transitStartedAt: null,
     neededSpecialty: "surgery",
     reason: REASON,
     requestedBy: "demo-nurse",
@@ -226,6 +254,14 @@ test("the list keeps the order of the service and says where each patient goes",
           id: "t2",
           state: "approved",
           reservedUntil: UNTIL,
+          destination: { bedId: BED_ID },
+          expiredChoice: null,
+        },
+        {
+          ...first,
+          id: "t3",
+          state: "in_progress",
+          transitStartedAt: UNTIL,
           destination: { bedId: BED_ID },
           expiredChoice: null,
         },

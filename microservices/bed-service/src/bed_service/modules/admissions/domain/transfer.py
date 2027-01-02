@@ -10,16 +10,20 @@ from uuid import UUID
 
 from bed_service.modules.admissions.domain.admission import CompatibilityWarning
 from bed_service.modules.beds.domain.layout import Specialty
+from bed_service.modules.beds.domain.reservation import Reservation
 
 
 class TransferOutcome(StrEnum):
     REJECTED = "rejected"
     CANCELLED = "cancelled"
+    COMPLETED = "completed"
 
 
 class TransferState(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
     REJECTED = "rejected"
     CANCELLED = "cancelled"
 
@@ -34,6 +38,7 @@ class TransferRefusal(StrEnum):
     DIFFERENT_HOSPITAL = "different_hospital"
     JUSTIFICATION_REQUIRED = "justification_required"
     INVALID_DURATION = "invalid_duration"
+    RESERVATION_EXPIRED = "reservation_expired"
 
 
 class TransferRefusedError(Exception):
@@ -57,14 +62,21 @@ class Transfer:
     requested_at: datetime
     ended_at: datetime | None = None
     outcome: TransferOutcome | None = None
-    # Null when it ended because the patient left the hospital.
+    # Null when it was completed, or when it ended because the patient left the hospital.
     end_reason: str | None = None
+    # What the bed manager already justified for the chosen bed.
+    accepted_warnings: tuple[CompatibilityWarning, ...] = ()
 
-    def state(self, *, is_bed_held: bool) -> TransferState:
-        """Only the end is saved. So, at the deadline of the reservation, it is pending again."""
+    def state(self, held: Reservation | None) -> TransferState:
+        """Only the end is saved. The rest comes from the active reservation of the chosen bed.
+
+        So, at the deadline of the reservation, it is pending again.
+        """
         if self.outcome:
             return TransferState(self.outcome)
-        return TransferState.APPROVED if is_bed_held else TransferState.PENDING
+        if held is None:
+            return TransferState.PENDING
+        return TransferState.IN_PROGRESS if held.transit_started_at else TransferState.APPROVED
 
     def ensure_open(self) -> None:
         if self.ended_at:

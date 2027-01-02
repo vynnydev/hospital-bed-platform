@@ -147,10 +147,12 @@ def test_only_an_available_bed_becomes_reserved(saved: BedState) -> None:
     later = NOW + AN_INSTANT
     expected = BedState.RESERVED if saved is BedState.AVAILABLE else saved
 
-    assert current_state(saved, later, NOW) is expected
-    assert current_state(saved, None, NOW) is saved
+    assert current_state(saved, later, None, NOW) is expected
+    assert current_state(saved, None, None, NOW) is saved
     # At the exact time, it is already over.
-    assert current_state(saved, NOW, NOW) is saved
+    assert current_state(saved, NOW, None, NOW) is saved
+    # Unless the patient is already on the way.
+    assert current_state(saved, NOW, NOW, NOW) is expected
 
 
 def test_the_reserved_bed_receives_only_its_patient() -> None:

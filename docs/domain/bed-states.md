@@ -84,7 +84,7 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 - O prazo padrão é de 2 horas, configurável por hospital (seção 9).
 - Vale a primeira reserva confirmada. Para dar o leito a outro paciente, o gestor cancela a atual, com motivo.
 - Uma reserva vencida deixa de valer no horário, mesmo que nenhuma rotina tenha rodado ainda. Quem consulta ou usa o leito já o encontra livre.
-- Por isso, o estado "reservado" é calculado pelo prazo e nunca é gravado no leito. O vencimento entra no histórico na próxima ação que usar o leito ou o paciente, com a hora certa.
+- Por isso, o estado "reservado" é calculado pelo prazo e nunca é gravado no leito. A exceção ao prazo é a transferência em andamento (seção 6). O vencimento entra no histórico na próxima ação que usar o leito ou o paciente, com a hora certa.
 - Só o paciente da reserva pode ser internado no leito. Para ir a outro leito, a reserva é cancelada antes.
 - Os alertas da seção 7 aparecem ao reservar. A justificativa só é pedida na internação, que confere tudo de novo.
 - Não há prorrogação nesta fase: o gestor cancela e reserva de novo.
@@ -109,11 +109,12 @@ O PostgreSQL garante as regras 1 a 4 com restrições únicas, e a regra 5 com u
 - A justificativa dos alertas da seção 7 é pedida ao aprovar. Ao iniciar, o sistema confere de novo e só pede outra se surgiu um alerta novo. Ao concluir, um alerta não impede: ele vai para o histórico.
 - A reserva do destino não é cancelada sozinha: cancela-se a transferência.
 - Se a reserva vencer antes do início, o pedido volta para pendente, para escolher outro leito. Vale o horário do prazo, mesmo que ninguém tenha aberto a tela.
-- Em andamento, a reserva do destino não vence.
-- Cancelar depois de aprovada libera o destino. O paciente continua no leito de origem.
+- Em andamento, a reserva do destino não vence. O prazo continua gravado, mas deixa de valer em toda consulta, inclusive no mapa.
+- Cancelar depois de aprovada libera o destino. O paciente continua no leito de origem ou, se já estava a caminho, volta para ele.
+- Concluir muda os dois leitos de uma vez. A internação continua a mesma, com a alta prevista e a alta dada.
 - A alta dada não impede a transferência, e a transferência não impede a alta.
 - A saída do paciente vale sempre. Ela cancela a transferência aberta e libera o destino.
-- Na limpeza do leito de origem, a espera conta desde o início do trajeto, quando o paciente saiu dele.
+- Na limpeza do leito de origem, a espera conta desde o início do trajeto, quando o paciente saiu dele. Vale também quando ele sai do hospital durante o trajeto.
 - Transferência para outro hospital é uma saída, não uma transferência entre leitos.
 
 ## 7. Leito livre que pode não servir

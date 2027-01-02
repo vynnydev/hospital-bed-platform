@@ -108,7 +108,7 @@ test("the duration is sent in minutes", async (t) => {
 });
 
 const QUERY = `{ bedReservation(bedId: "${BED_ID}") {
-  id bedRequestId reason reservedAt expiresAt transferId patient { name }
+  id bedRequestId reason reservedAt expiresAt transferId transitStartedAt patient { name }
 } }`;
 
 test("a reserved bed says for whom and until when", async (t) => {
@@ -133,6 +133,7 @@ test("a reserved bed says for whom and until when", async (t) => {
         reservedAt: "2026-12-31T12:00:00Z",
         expiresAt: EXPIRES_AT,
         transferId: null,
+        transitStartedAt: null,
         patient: { name: "Ana Exemplo" },
       },
     },

@@ -1,4 +1,6 @@
-"""Moving a patient to another bed of the same hospital: from the request to the reserved bed.
+"""A patient gets another bed of the same hospital: from the request to the reserved bed.
+
+The change of beds itself is in move_patient.py.
 
 Each function that changes something runs inside one transaction: everything is saved, or nothing
 is. All of them lock the bed where the patient is, so two never change one transfer together.
@@ -36,6 +38,7 @@ from bed_service.modules.beds.domain.reservation import (
     ReservationOutcome,
     deadline,
 )
+from bed_service.modules.housekeeping.application.cleaning_store import CleaningStore
 
 
 class TransferNotFoundError(Exception):
@@ -49,6 +52,9 @@ class PatientStore(Protocol):
 
     def genders_in(self, bed_ids: Collection[UUID]) -> set[Gender]: ...
 
+    def move(self, admission_id: UUID, to_bed_id: UUID, at: datetime) -> None:
+        """Ends one occupancy and opens the other, in the same admission."""
+
 
 class TransferStore(Protocol):
     def find(self, transfer_id: UUID) -> Transfer | None: ...
@@ -57,7 +63,7 @@ class TransferStore(Protocol):
 
     def add(self, transfer: Transfer) -> None: ...
 
-    def save_end(self, transfer: Transfer) -> None: ...
+    def save(self, transfer: Transfer) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +72,7 @@ class Stores:
     patients: PatientStore
     reservations: ReservationStore
     transfers: TransferStore
+    tasks: CleaningStore
     audit: AuditLog
 
 
@@ -119,7 +126,7 @@ def request_transfer(command: RequestTransfer, stores: Stores) -> UUID:
         requested_at=bed.checked_at,
     )
     stores.transfers.add(transfer)
-    _record(
+    record_transfer(
         stores.audit,
         transfer,
         AuditAction.TRANSFER_REQUESTED,
@@ -138,7 +145,7 @@ def approve_transfer(command: ApproveTransfer, stores: Stores) -> Reservation:
     origin, destination = stores.beds.lock_both(found.from_bed_id, command.bed_id)
     if origin is None or destination is None:
         raise TransferNotFoundError
-    transfer, admission, held = _read_again(found.id, destination, stores)
+    transfer, admission, held = read_again(found.id, destination, stores)
     if held:
         raise TransferRefusedError(TransferRefusal.STEP_CHANGED)
     warnings = _check(transfer, admission, origin, destination, stores.patients)
@@ -157,10 +164,11 @@ def approve_transfer(command: ApproveTransfer, stores: Stores) -> Reservation:
         transfer_id=transfer.id,
     )
     stores.reservations.add(reservation)
+    stores.transfers.save(replace(transfer, accepted_warnings=warnings))
     details: dict[str, object] = {"expires_at": reservation.expires_at.isoformat()}
     if warnings:
         details |= {"warnings": warnings, "justification": command.justification}
-    _record(
+    record_transfer(
         stores.audit,
         transfer,
         AuditAction.TRANSFER_APPROVED,
@@ -195,7 +203,7 @@ def reject_transfer(command: EndTransfer, stores: Stores) -> None:
     _end(
         command,
         stores,
-        TransferState.PENDING,
+        (TransferState.PENDING,),
         TransferOutcome.REJECTED,
         AuditAction.TRANSFER_REJECTED,
     )
@@ -206,18 +214,18 @@ def withdraw_transfer(command: EndTransfer, stores: Stores) -> None:
     _end(
         command,
         stores,
-        TransferState.PENDING,
+        (TransferState.PENDING,),
         TransferOutcome.CANCELLED,
         AuditAction.TRANSFER_WITHDRAWN,
     )
 
 
 def cancel_transfer(command: EndTransfer, stores: Stores) -> None:
-    """The chosen bed is available again, and the patient stays."""
+    """The chosen bed is available again. A patient who was on the way goes back."""
     _end(
         command,
         stores,
-        TransferState.APPROVED,
+        (TransferState.APPROVED, TransferState.IN_PROGRESS),
         TransferOutcome.CANCELLED,
         AuditAction.TRANSFER_CANCELLED,
     )
@@ -231,16 +239,19 @@ def cancel_for_departure(
     reservations: ReservationStore,
     transfers: TransferStore,
     audit: AuditLog,
-) -> None:
-    """A patient who left goes to no other bed. Receives the bed already locked."""
+) -> datetime | None:
+    """A patient who left goes to no other bed. Receives the bed already locked.
+
+    Says since when the bed is empty, if the patient was on the way to the other one.
+    """
     transfer = transfers.find_open(admission.id)
     if transfer is None:
-        return
+        return None
     held = _held_for(transfer, lock_active(bed, admission.bed_request_id, reservations, audit))
     if held:
         reservations.save_end(held.end(ReservationOutcome.CANCELLED, bed.checked_at))
-    transfers.save_end(transfer.end(TransferOutcome.CANCELLED, bed.checked_at, None))
-    _record(
+    transfers.save(transfer.end(TransferOutcome.CANCELLED, bed.checked_at, None))
+    record_transfer(
         audit,
         transfer,
         AuditAction.TRANSFER_CANCELLED,
@@ -249,12 +260,13 @@ def cancel_for_departure(
         {"departure_reason": departure},
         held,
     )
+    return held.transit_started_at if held else None
 
 
 def _end(
     command: EndTransfer,
     stores: Stores,
-    expected: TransferState,
+    expected: Collection[TransferState],
     outcome: TransferOutcome,
     action: AuditAction,
 ) -> None:
@@ -262,19 +274,21 @@ def _end(
     bed = stores.beds.lock(found.from_bed_id) if found else None
     if found is None or bed is None:
         raise TransferNotFoundError
-    transfer, _, held = _read_again(found.id, bed, stores)
-    if transfer.state(is_bed_held=held is not None) is not expected:
+    transfer, _, held = read_again(found.id, bed, stores)
+    if transfer.state(held) not in expected:
         raise TransferRefusedError(TransferRefusal.STEP_CHANGED)
     reason = ensure_explained(command.reason)
 
     if held:
         # Straight to available: nobody used the bed.
         stores.reservations.save_end(held.end(ReservationOutcome.CANCELLED, bed.checked_at))
-    stores.transfers.save_end(transfer.end(outcome, bed.checked_at, reason))
-    _record(stores.audit, transfer, action, command.actor, bed.checked_at, {"reason": reason}, held)
+    stores.transfers.save(transfer.end(outcome, bed.checked_at, reason))
+    record_transfer(
+        stores.audit, transfer, action, command.actor, bed.checked_at, {"reason": reason}, held
+    )
 
 
-def _read_again(
+def read_again(
     transfer_id: UUID, bed: PlacedBed, stores: Stores
 ) -> tuple[Transfer, Admission, Reservation | None]:
     """After the lock: somebody may have changed it while this one waited."""
@@ -302,6 +316,12 @@ def _check(
         raise TransferRefusedError(TransferRefusal.BED_NOT_AVAILABLE)
     if destination.hospital_id != origin.hospital_id:
         raise TransferRefusedError(TransferRefusal.DIFFERENT_HOSPITAL)
+    return find_bed_warnings(transfer, admission, destination, patients)
+
+
+def find_bed_warnings(
+    transfer: Transfer, admission: Admission, destination: PlacedBed, patients: PatientStore
+) -> tuple[CompatibilityWarning, ...]:
     request = patients.find_request(admission.bed_request_id)
     if request is None:
         raise TransferNotFoundError
@@ -313,7 +333,7 @@ def _check(
     )
 
 
-def _record(
+def record_transfer(
     audit: AuditLog,
     transfer: Transfer,
     action: AuditAction,
